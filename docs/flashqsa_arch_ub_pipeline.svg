@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="640" fill="#ffffff" rx="12"/>
+  <text x="560" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">FlashQSA on Ascend 910C — 微架构设计（192 KB UB 编排 · 零 PIPE_ALL 流水线 · 48 核 Split-K）</text>
+
+  <!-- Panel A: 192 KB UB Layout -->
+  <rect x="24" y="54" width="530" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="40" y="78" font-size="13.5" font-weight="700" fill="#1e293b">(A) 单 AIV 核 192 KB Unified Buffer (UB) 手动编排（32B 对齐）</text>
+
+  <!-- UB Bar -->
+  <rect x="40" y="96" width="52" height="58" rx="6" fill="#2563eb"/>
+  <text x="66" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Q/O</text>
+  <text x="66" y="137" text-anchor="middle" font-size="9.5" fill="#dbeafe">~12 KB</text>
+
+  <rect x="96" y="96" width="92" height="58" rx="6" fill="#0284c7"/>
+  <text x="142" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">K/V BF16 Tile</text>
+  <text x="142" y="137" text-anchor="middle" font-size="9.5" fill="#e0f2fe">32 KB (32 tok)</text>
+
+  <rect x="192" y="96" width="154" height="58" rx="6" fill="#059669"/>
+  <text x="269" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">K/V FP32 Tile (Cast)</text>
+  <text x="269" y="137" text-anchor="middle" font-size="9.5" fill="#d1fae5">64 KB · 3-Head 共享!</text>
+
+  <rect x="350" y="96" width="70" height="58" rx="6" fill="#7c3aed"/>
+  <text x="385" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Softmax</text>
+  <text x="385" y="137" text-anchor="middle" font-size="9.5" fill="#ede9fe">~17 KB</text>
+
+  <rect x="424" y="96" width="114" height="58" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="481" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">预留余量</text>
+  <text x="481" y="137" text-anchor="middle" font-size="9.5" fill="#64748b">~67 KB</text>
+
+  <text x="289" y="176" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">总占用 ≈ 125 KB &lt; 192 KB 上限 · 全程常驻片上 · 零 HBM Spill</text>
+
+  <!-- GQA Reuse Box -->
+  <rect x="40" y="194" width="498" height="112" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="56" y="218" font-size="12" font-weight="700" fill="#1e3a8a">GQA 3-Head 共享 K/V Tile（Qwen3.8-Flash-Next TP=8: Hq=3, Hkv=1, D=256）</text>
+  <text x="56" y="242" font-size="11" fill="#1e40af">• 每次 MTE2 按 top_blocks 仅搬入 TILE_BLK = 8 个压缩块（32 tokens）</text>
+  <text x="56" y="264" font-size="11" fill="#1e40af">• 3 个 Q-Head（H0 / H1 / H2）共享同一份片上 K/V → HBM 读带宽直降 3×</text>
+  <text x="56" y="286" font-size="11" fill="#1e40af">• 3 个 Head 各自 32 分数 + (m_old - m_new) 拼为 stride=40，单条 Exp 全算完</text>
+
+  <!-- Panel B: 64K Sparse Gather vs Dense -->
+  <rect x="570" y="54" width="526" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="586" y="78" font-size="13.5" font-weight="700" fill="#1e293b">(B) 64K 稀疏 Gather vs 稠密 FIA（跳过 96.9% HBM）</text>
+  <text x="586" y="98" font-size="10.8" fill="#475569">HBM 64K KV Cache = 16,384 个 4-token 压缩块（绿=Top-512 选中，黄=因果尾 ≤3 tok，灰=跳过）</text>
+
+  <!-- 16x3 mini block grid -->
+  <g transform="translate(586, 108)">
+    <!-- Row 0 -->
+    <rect x="0" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="31" y="0" width="26" height="18" rx="3" fill="#10b981"/>
+    <rect x="62" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="93" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="124" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="155" y="0" width="26" height="18" rx="3" fill="#10b981"/>
+    <rect x="186" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="217" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="248" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="279" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="310" y="0" width="26" height="18" rx="3" fill="#10b981"/><rect x="341" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="372" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="403" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="434" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="465" y="0" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <!-- Row 1 -->
+    <rect x="0" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="31" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="62" y="24" width="26" height="18" rx="3" fill="#10b981"/><rect x="93" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="124" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="155" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="186" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="217" y="24" width="26" height="18" rx="3" fill="#10b981"/>
+    <rect x="248" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="279" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="310" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="341" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="372" y="24" width="26" height="18" rx="3" fill="#10b981"/><rect x="403" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="434" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="465" y="24" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <!-- Row 2 -->
+    <rect x="0" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="31" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="62" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="93" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="124" y="48" width="26" height="18" rx="3" fill="#10b981"/><rect x="155" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="186" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="217" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="248" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="279" y="48" width="26" height="18" rx="3" fill="#10b981"/>
+    <rect x="310" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="341" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="372" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/><rect x="403" y="48" width="26" height="18" rx="3" fill="#e2e8f0"/>
+    <rect x="434" y="48" width="26" height="18" rx="3" fill="#f59e0b"/><rect x="465" y="48" width="26" height="18" rx="3" fill="#f59e0b"/>
+  </g>
+
+  <!-- Comparison Cards -->
+  <rect x="586" y="194" width="236" height="112" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="704" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">旧版 R4 Dense FIA (64K)</text>
+  <text x="704" y="242" text-anchor="middle" font-size="11" fill="#b91c1c">每 Query 读 64 MB KV（全扫）</text>
+  <text x="704" y="264" text-anchor="middle" font-size="11" fill="#b91c1c">物化 4.0 GB 稠密 bool Mask</text>
+  <text x="704" y="288" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">Full 64K → AICORE TIMEOUT</text>
+
+  <rect x="844" y="194" width="236" height="112" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="962" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">FlashQSA Ascend C (64K)</text>
+  <text x="962" y="242" text-anchor="middle" font-size="11" fill="#047857">每 Query 仅读 2 MB KV（32×↓）</text>
+  <text x="962" y="264" text-anchor="middle" font-size="11" fill="#047857">Decode 0 MB / Prefill ≤64 MB Mask</text>
+  <text x="962" y="288" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">Full 64K 217 ms · 显存 &gt;26×↓</text>
+
+  <!-- Panel C: v1 vs v3 Pipeline -->
+  <rect x="24" y="344" width="530" height="272" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="40" y="368" font-size="13.5" font-weight="700" fill="#1e293b">(C) 核内流水线：v1 频繁 PIPE_ALL vs v3 精准 HardEvent::V_S</text>
+
+  <text x="40" y="394" font-size="11.5" font-weight="700" fill="#059669">v3 优化流水线（零 PIPE_ALL · 3-Head 交错 · 单次 V_S 同步）</text>
+  <!-- v3 lanes -->
+  <text x="40" y="418" font-size="10.5" font-weight="700" fill="#334155">MTE2</text>
+  <rect x="92" y="402" width="446" height="24" rx="4" fill="#e2e8f0"/>
+  <rect x="92" y="404" width="84" height="20" rx="3" fill="#0284c7"/><text x="134" y="418" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">Load Tile t</text>
+  <rect x="192" y="404" width="86" height="20" rx="3" fill="#0284c7"/><text x="235" y="418" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">Prefetch t+1</text>
+  <rect x="310" y="404" width="86" height="20" rx="3" fill="#0284c7"/><text x="353" y="418" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">Prefetch t+2</text>
+
+  <text x="40" y="448" font-size="10.5" font-weight="700" fill="#334155">Vector</text>
+  <rect x="92" y="432" width="446" height="24" rx="4" fill="#e2e8f0"/>
+  <rect x="176" y="434" width="38" height="20" rx="3" fill="#059669"/><text x="195" y="448" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Cast</text>
+  <rect x="216" y="434" width="82" height="20" rx="3" fill="#10b981"/><text x="257" y="448" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">3H Mul+Red</text>
+  <rect x="330" y="434" width="36" height="20" rx="3" fill="#0d9488"/><text x="348" y="448" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Exp</text>
+  <rect x="368" y="434" width="76" height="20" rx="3" fill="#059669"/><text x="406" y="448" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">3H Axpy</text>
+  <rect x="448" y="434" width="86" height="20" rx="3" fill="#10b981"/><text x="491" y="448" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Tile t+1...</text>
+
+  <text x="40" y="478" font-size="10.5" font-weight="700" fill="#334155">Scalar</text>
+  <rect x="92" y="462" width="446" height="24" rx="4" fill="#e2e8f0"/>
+  <rect x="298" y="464" width="32" height="20" rx="3" fill="#d97706"/><text x="314" y="478" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">V_S</text>
+
+  <text x="40" y="514" font-size="11.5" font-weight="700" fill="#dc2626">v1 原始流水线（红色 = PIPE_ALL 全核停顿气泡，~2.4× 更慢）</text>
+  <!-- v1 lanes -->
+  <text x="40" y="538" font-size="10.5" font-weight="700" fill="#334155">MTE2</text>
+  <rect x="92" y="522" width="446" height="24" rx="4" fill="#e2e8f0"/>
+  <rect x="92" y="524" width="66" height="20" rx="3" fill="#0284c7"/><text x="125" y="538" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Load B0</text>
+  <rect x="158" y="524" width="34" height="20" rx="3" fill="#ef4444"/><text x="175" y="538" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">ALL</text>
+  <rect x="308" y="524" width="66" height="20" rx="3" fill="#0284c7"/><text x="341" y="538" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Load B1</text>
+  <rect x="374" y="524" width="34" height="20" rx="3" fill="#ef4444"/><text x="391" y="538" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">ALL</text>
+
+  <text x="40" y="568" font-size="10.5" font-weight="700" fill="#334155">Vector</text>
+  <rect x="92" y="552" width="446" height="24" rx="4" fill="#e2e8f0"/>
+  <rect x="192" y="554" width="46" height="20" rx="3" fill="#10b981"/><text x="215" y="568" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">H0 Mul</text>
+  <rect x="238" y="554" width="28" height="20" rx="3" fill="#ef4444"/><text x="252" y="568" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">ALL</text>
+  <rect x="266" y="554" width="42" height="20" rx="3" fill="#059669"/><text x="287" y="568" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Axpy</text>
+  <rect x="408" y="554" width="46" height="20" rx="3" fill="#10b981"/><text x="431" y="568" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">H1 Mul</text>
+  <rect x="454" y="554" width="28" height="20" rx="3" fill="#ef4444"/><text x="468" y="568" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">ALL</text>
+  <rect x="482" y="554" width="46" height="20" rx="3" fill="#059669"/><text x="505" y="568" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Axpy</text>
+
+  <text x="40" y="600" font-size="10.5" fill="#475569">关键收益：1 次批量 HardEvent::V_S 替代数十次 PIPE_ALL；交错 3-Head 消除向量写后读停顿</text>
+
+  <!-- Panel D: 48 AIV Cores Split-K -->
+  <rect x="570" y="344" width="526" height="272" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="586" y="368" font-size="13.5" font-weight="700" fill="#1e293b">(D) 48 AIV 核 Split-K FlashDecoding（Decode B=1 → 0.0396 ms）</text>
+  <text x="586" y="390" font-size="10.8" fill="#475569">Stage 1：512 个选中块切分到全部 48 个 AIV 核并行算局部 (O_k, m_k, l_k)（每核仅 ~11 块）</text>
+
+  <!-- 12x4 cores grid -->
+  <g transform="translate(586, 402)">
+    <!-- 4 rows of 12 green boxes -->
+    <g fill="#10b981" stroke="#065f46" stroke-width="0.6">
+      <rect x="0" y="0" width="37" height="20" rx="4"/><rect x="41" y="0" width="37" height="20" rx="4"/><rect x="82" y="0" width="37" height="20" rx="4"/><rect x="123" y="0" width="37" height="20" rx="4"/><rect x="164" y="0" width="37" height="20" rx="4"/><rect x="205" y="0" width="37" height="20" rx="4"/><rect x="246" y="0" width="37" height="20" rx="4"/><rect x="287" y="0" width="37" height="20" rx="4"/><rect x="328" y="0" width="37" height="20" rx="4"/><rect x="369" y="0" width="37" height="20" rx="4"/><rect x="410" y="0" width="37" height="20" rx="4"/><rect x="451" y="0" width="37" height="20" rx="4"/>
+      <rect x="0" y="25" width="37" height="20" rx="4"/><rect x="41" y="25" width="37" height="20" rx="4"/><rect x="82" y="25" width="37" height="20" rx="4"/><rect x="123" y="25" width="37" height="20" rx="4"/><rect x="164" y="25" width="37" height="20" rx="4"/><rect x="205" y="25" width="37" height="20" rx="4"/><rect x="246" y="25" width="37" height="20" rx="4"/><rect x="287" y="25" width="37" height="20" rx="4"/><rect x="328" y="25" width="37" height="20" rx="4"/><rect x="369" y="25" width="37" height="20" rx="4"/><rect x="410" y="25" width="37" height="20" rx="4"/><rect x="451" y="25" width="37" height="20" rx="4"/>
+      <rect x="0" y="50" width="37" height="20" rx="4"/><rect x="41" y="50" width="37" height="20" rx="4"/><rect x="82" y="50" width="37" height="20" rx="4"/><rect x="123" y="50" width="37" height="20" rx="4"/><rect x="164" y="50" width="37" height="20" rx="4"/><rect x="205" y="50" width="37" height="20" rx="4"/><rect x="246" y="50" width="37" height="20" rx="4"/><rect x="287" y="50" width="37" height="20" rx="4"/><rect x="328" y="50" width="37" height="20" rx="4"/><rect x="369" y="50" width="37" height="20" rx="4"/><rect x="410" y="50" width="37" height="20" rx="4"/><rect x="451" y="50" width="37" height="20" rx="4"/>
+      <rect x="0" y="75" width="37" height="20" rx="4"/><rect x="41" y="75" width="37" height="20" rx="4"/><rect x="82" y="75" width="37" height="20" rx="4"/><rect x="123" y="75" width="37" height="20" rx="4"/><rect x="164" y="75" width="37" height="20" rx="4"/><rect x="205" y="75" width="37" height="20" rx="4"/><rect x="246" y="75" width="37" height="20" rx="4"/><rect x="287" y="75" width="37" height="20" rx="4"/><rect x="328" y="75" width="37" height="20" rx="4"/><rect x="369" y="75" width="37" height="20" rx="4"/><rect x="410" y="75" width="37" height="20" rx="4"/><rect x="451" y="75" width="37" height="20" rx="4"/>
+    </g>
+    <text x="244" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff" style="paint-order:stroke;stroke:#065f46;stroke-width:3px;">C0 ~ C47 全部 48 个 AIV 核 100% 满载并行</text>
+  </g>
+
+  <line x1="833" y1="502" x2="833" y2="532" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrowPurple)"/>
+  <text x="845" y="522" font-size="10.8" font-weight="700" fill="#6d28d9">Stage 2: splitk_reduce_kernel</text>
+
+  <rect x="586" y="538" width="494" height="64" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="833" y="562" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">3 核 Log-Sum-Exp 精确合并（H0 / H1 / H2 并行）</text>
+  <text x="833" y="584" text-anchor="middle" font-size="10.8" font-weight="600" fill="#5b21b6">m = max(m_k) · l = Σ l_k·exp(m_k - m) · O = (Σ O_k·exp(m_k - m)) / l  (cos_sim = 1.000000)</text>
+</svg>

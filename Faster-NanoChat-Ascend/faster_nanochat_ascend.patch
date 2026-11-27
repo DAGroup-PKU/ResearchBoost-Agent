@@ -1,0 +1,187 @@
+diff --git a/nanochat/flash_attention.py b/nanochat/flash_attention.py
+index 7412b91..99e1b69 100644
+--- a/nanochat/flash_attention.py
++++ b/nanochat/flash_attention.py
+@@ -112,7 +112,17 @@ def _sdpa_attention(q, k, v, window_size, enable_gqa):
+ # =============================================================================
+ # Public API: Same interface as FA3
+ # =============================================================================
+-def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1)):
++_NPU_CAUSAL_MASK_CACHE = {}
++
++def _get_npu_causal_mask(seq_len, device):
++    key = (seq_len, device)
++    mask = _NPU_CAUSAL_MASK_CACHE.get(key)
++    if mask is None:
++        mask = torch.triu(torch.ones((seq_len, seq_len), dtype=torch.bool, device=device), diagonal=1)
++        _NPU_CAUSAL_MASK_CACHE[key] = mask
++    return mask
++
++def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1), softmax_scale=None):
+     """
+     Flash Attention for training (no KV cache).
+ 
+@@ -127,6 +137,24 @@ def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1)):
+     if USE_FA3:
+         return _fa3.flash_attn_func(q, k, v, causal=causal, window_size=window_size)
+ 
++    if q.device.type == "npu" and causal:
++        import math, torch_npu
++        B, T, H, D = q.shape
++        scale = (1.0 / math.sqrt(D)) if softmax_scale is None else softmax_scale
++        window = window_size[0]
++        mask = _get_npu_causal_mask(T, q.device)
++        if window < 0 or window >= T:
++            return torch_npu.npu_fusion_attention(
++                q, k, v, H, "BSND",
++                atten_mask=mask, scale=scale, keep_prob=1.0, sparse_mode=2,
++            )[0]
++        else:
++            return torch_npu.npu_fusion_attention(
++                q, k, v, H, "BSND",
++                atten_mask=mask, scale=scale, keep_prob=1.0, sparse_mode=4,
++                pre_tockens=window, next_tockens=0,
++            )[0]
++
+     # SDPA fallback: transpose (B, T, H, D) -> (B, H, T, D)
+     q = q.transpose(1, 2)
+     k = k.transpose(1, 2)
+diff --git a/nanochat/gpt.py b/nanochat/gpt.py
+index 83026a8..ca410e6 100644
+--- a/nanochat/gpt.py
++++ b/nanochat/gpt.py
+@@ -41,6 +41,24 @@ class GPTConfig:
+ 
+ _RMS_ONES_CACHE = {}
+ 
++
++class _FastQKRMSNormFn(torch.autograd.Function):
++    """Unweighted RMSNorm for 4D QK tensors: npu_rms_norm forward + analytical dx backward (skips redundant dw reduction)."""
++    @staticmethod
++    def forward(ctx, x, w):
++        import torch_npu
++        y, rstd = torch_npu.npu_rms_norm(x, w, epsilon=1e-6)
++        ctx.save_for_backward(y, rstd)
++        return y
++
++    @staticmethod
++    def backward(ctx, dy):
++        y, rstd = ctx.saved_tensors
++        m = (dy * y).mean(dim=-1, keepdim=True)
++        dx = rstd.to(dy.dtype) * (dy - y * m)
++        return dx, None
++
++
+ def norm(x):
+     if x.device.type == "npu":
+         import torch_npu
+@@ -49,6 +67,8 @@ def norm(x):
+         if w is None:
+             w = torch.ones(x.size(-1), dtype=x.dtype, device=x.device)
+             _RMS_ONES_CACHE[key] = w
++        if x.ndim == 4 and x.size(-1) <= 256:
++            return _FastQKRMSNormFn.apply(x, w)
+         return torch_npu.npu_rms_norm(x, w, epsilon=1e-6)[0]
+     return F.rms_norm(x, (x.size(-1),)) # note that this will run in bf16, seems ok
+ 
+@@ -68,6 +88,9 @@ def apply_rotary_emb(x, cos, sin):
+     # note: this rotates by -theta, the transpose of the textbook convention. Functionally
+     # equivalent (only the relative q/k rotation matters), kept for checkpoint compatibility.
+     assert x.ndim == 4  # multihead attention
++    if x.device.type == "npu" and cos.shape[-1] == x.shape[-1]:
++        import torch_npu
++        return torch_npu.npu_rotary_mul(x, cos, sin)
+     d = x.shape[3] // 2
+     x1, x2 = x[..., :d], x[..., d:] # split up last dim into two halves
+     y1 = x1 * cos + x2 * sin # rotate pairs of dims
+@@ -110,15 +133,23 @@ class CausalSelfAttention(nn.Module):
+         cos, sin = cos_sin
+         q, k = apply_rotary_emb(q, cos, sin), apply_rotary_emb(k, cos, sin)
+         q, k = norm(q), norm(k) # QK norm
+-        q = q * 1.2  # sharper attention (split scale between Q and K), TODO think through better
+-        k = k * 1.2
+ 
+-        # Flash Attention (FA3 or SDPA fallback)
++        # Flash Attention (FA3 or NPU BSND fusion_attention or SDPA fallback)
+         # window_size is (left, right) tuple: (N, 0) for causal, (-1, 0) for full context
+         if kv_cache is None:
+-            # Training: causal attention with optional sliding window
+-            y = flash_attn.flash_attn_func(q, k, v, causal=True, window_size=window_size)
++            if q.device.type == "npu":
++                # Fold q*1.2 and k*1.2 into softmax_scale = 1.44 / sqrt(head_dim)
++                y = flash_attn.flash_attn_func(
++                    q, k, v, causal=True, window_size=window_size,
++                    softmax_scale=1.44 * (self.head_dim ** -0.5),
++                )
++            else:
++                q = q * 1.2
++                k = k * 1.2
++                y = flash_attn.flash_attn_func(q, k, v, causal=True, window_size=window_size)
+         else:
++            q = q * 1.2
++            k = k * 1.2
+             # Inference: use flash_attn_with_kvcache which handles cache management
+             k_cache, v_cache = kv_cache.get_layer_cache(self.layer_idx)
+             y = flash_attn.flash_attn_with_kvcache(
+@@ -138,6 +169,22 @@ class CausalSelfAttention(nn.Module):
+         return y
+ 
+ 
++class _FastReLU2Fn(torch.autograd.Function):
++    @staticmethod
++    def forward(ctx, x):
++        y = F.relu(x)
++        ctx.save_for_backward(y)
++        return y * y
++
++    @staticmethod
++    def backward(ctx, grad_out):
++        (y,) = ctx.saved_tensors
++        # d/dx [relu(x)^2] = 2 * relu(x) everywhere (0 when x <= 0), eliminating ReluGrad and double Mul+Add
++        dx = grad_out * y
++        dx.mul_(2.0)
++        return dx
++
++
+ class MLP(nn.Module):
+     def __init__(self, config):
+         super().__init__()
+@@ -146,7 +193,7 @@ class MLP(nn.Module):
+ 
+     def forward(self, x):
+         x = self.c_fc(x)
+-        x = F.relu(x).square()
++        x = _FastReLU2Fn.apply(x)
+         x = self.c_proj(x)
+         return x
+ 
+@@ -209,6 +256,8 @@ class GPT(nn.Module):
+         cos, sin = self._precompute_rotary_embeddings(self.rotary_seq_len, head_dim)
+         self.register_buffer("cos", cos, persistent=False) # persistent=False means it's not saved to the checkpoint
+         self.register_buffer("sin", sin, persistent=False)
++        self.register_buffer("cos_full", torch.cat([cos, cos], dim=-1), persistent=False)
++        self.register_buffer("sin_full_neg", torch.cat([-sin, -sin], dim=-1), persistent=False)
+ 
+     @torch.no_grad()
+     def init_weights(self):
+@@ -268,6 +317,8 @@ class GPT(nn.Module):
+         head_dim = self.config.n_embd // self.config.n_head
+         cos, sin = self._precompute_rotary_embeddings(self.rotary_seq_len, head_dim)
+         self.cos, self.sin = cos, sin
++        self.cos_full = torch.cat([cos, cos], dim=-1)
++        self.sin_full_neg = torch.cat([-sin, -sin], dim=-1)
+ 
+         # Cast embeddings to COMPUTE_DTYPE: optimizer can tolerate reduced-precision
+         # embeddings and it saves memory. Exception: fp16 requires fp32 embeddings
+@@ -475,7 +526,10 @@ class GPT(nn.Module):
+         assert self.cos.dtype == COMPUTE_DTYPE, f"Rotary embeddings must be in {COMPUTE_DTYPE}, got {self.cos.dtype}"
+         # if kv cache exists, we need to offset the rotary embeddings to the current position in the cache
+         T0 = 0 if kv_cache is None else kv_cache.get_pos()
+-        cos_sin = self.cos[:, T0:T0+T], self.sin[:, T0:T0+T] # truncate cache to current sequence length
++        if idx.device.type == "npu":
++            cos_sin = self.cos_full[:, T0:T0+T], self.sin_full_neg[:, T0:T0+T]
++        else:
++            cos_sin = self.cos[:, T0:T0+T], self.sin[:, T0:T0+T] # truncate cache to current sequence length
+ 
+         # Embed the tokens
+         x = self.transformer.wte(idx) # embed current token

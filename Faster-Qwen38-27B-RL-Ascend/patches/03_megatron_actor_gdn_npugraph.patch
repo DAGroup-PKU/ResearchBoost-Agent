@@ -1,0 +1,359 @@
+--- <SHARED_FS>	2026-11-21 21:40:33.000000000 +0800
++++ <WORK_DIR>.py	2026-11-27 00:29:54.000000000 +0800
+@@ -167,15 +167,62 @@
+                 torch_chunk_local_cumsum,
+                 torch_solve_tril,
+             )
++            _FWD_H_ONE_SHOT_CACHE = {}
++
++            def _cached_fwd_h(
++                k, w, u, g=None, gk=None, initial_state=None,
++                output_final_state=False, chunk_size=32, save_new_value=True,
++                cu_seqlens=None, chunk_indices=None,
++            ):
++                use_cache = os.environ.get("QWEN38_GDN_CACHE_FWD_H", "1") == "1"
++                key = (
++                    k.data_ptr(),
++                    g.data_ptr() if g is not None else 0,
++                    initial_state.data_ptr() if initial_state is not None else 0,
++                    k.shape,
++                    chunk_size,
++                    save_new_value,
++                )
++                if use_cache:
++                    cached = _FWD_H_ONE_SHOT_CACHE.pop(key, None)
++                    if cached is not None:
++                        return cached[0], cached[1], cached[2]
++                h, v_new, final_state = torch_chunk_gated_delta_rule_fwd_h(
++                    k=k, w=w, u=u, g=g, gk=gk, initial_state=initial_state,
++                    output_final_state=output_final_state, chunk_size=chunk_size,
++                    save_new_value=save_new_value, cu_seqlens=cu_seqlens,
++                    chunk_indices=chunk_indices,
++                )
++                if use_cache:
++                    # Keep at most 1 layer entry so peak HBM stays bounded (< 24 GiB at 256K)
++                    _FWD_H_ONE_SHOT_CACHE.clear()
++                    _FWD_H_ONE_SHOT_CACHE[key] = (h, v_new, final_state)
++                return h, v_new, final_state
++
+             private.chunk_local_cumsum = torch_chunk_local_cumsum
+             private.solve_tril = torch_solve_tril
+-            private.chunk_gated_delta_rule_fwd_h = torch_chunk_gated_delta_rule_fwd_h
++            private.chunk_gated_delta_rule_fwd_h = _cached_fwd_h
+             private.chunk_gated_delta_rule_bwd_dhu = torch_chunk_gated_delta_rule_bwd_dhu
+ 
+         bounded_refs = {
+             ref_name: make_bounded_reference(getattr(private, ref_name), chunk_tiles=chunk_tiles)
+             for ref_name in _REFERENCE_LAYOUTS
+         }
++        _WU_ONE_SHOT_CACHE = {}
++        _orig_wu = bounded_refs["mlp_recompute_w_u_fwd"]
++        def _cached_wu(k, v, beta, A, g=None, gk=None, cu_seqlens=None):
++            use_cache = os.environ.get("QWEN38_GDN_CACHE_FWD_H", "1") == "1"
++            key = (k.data_ptr(), A.data_ptr(), k.shape)
++            if use_cache:
++                cached = _WU_ONE_SHOT_CACHE.pop(key, None)
++                if cached is not None:
++                    return cached, None
++            w, u = _orig_wu(k=k, v=v, beta=beta, A=A, g=g, gk=gk, cu_seqlens=cu_seqlens)
++            if use_cache:
++                _WU_ONE_SHOT_CACHE.clear()
++                _WU_ONE_SHOT_CACHE[key] = w
++            return w, u
++        bounded_refs["mlp_recompute_w_u_fwd"] = _cached_wu
+ 
+         original_fwd = private.chunk_gated_delta_rule_fwd
+         fwd_namespace = dict(original_fwd.__globals__)
+--- <SHARED_FS>	2026-11-22 03:06:44.000000000 +0800
++++ <WORK_DIR>.py	2026-11-27 00:27:20.000000000 +0800
+@@ -134,19 +134,187 @@
+             diag_inv[..., :i, :i].clone(),
+         ).squeeze(-2)
+ 
+-    # Level 2: block forward substitution across the four 8-row panels.
+-    inv = torch.zeros_like(A_mat)
+-    for b in range(NB):
+-        r0, r1 = b * BS, (b + 1) * BS
+-        inv_bb = diag_inv[..., b, :, :]
+-        inv[..., r0:r1, r0:r1] = inv_bb
+-        if r0 > 0:
+-            rhs = torch.matmul(A_mat[..., r0:r1, :r0], inv[..., :r0, :r0].clone())
+-            inv[..., r0:r1, :r0] = -torch.matmul(inv_bb, rhs)
++    # Level 2: 4x4 block forward substitution across the four 8-row panels (explicit, zero .clone()).
++    inv00 = diag_inv[..., 0, :, :]
++    inv11 = diag_inv[..., 1, :, :]
++    inv22 = diag_inv[..., 2, :, :]
++    inv33 = diag_inv[..., 3, :, :]
++    inv10 = -torch.matmul(inv11, torch.matmul(A_mat[..., 8:16, 0:8], inv00))
++    inv20_21 = -torch.matmul(
++        inv22,
++        torch.cat(
++            (
++                torch.matmul(A_mat[..., 16:24, 0:8], inv00) + torch.matmul(A_mat[..., 16:24, 8:16], inv10),
++                torch.matmul(A_mat[..., 16:24, 8:16], inv11),
++            ),
++            dim=-1,
++        ),
++    )
++    inv20, inv21 = inv20_21[..., :8], inv20_21[..., 8:16]
++    inv30_32 = -torch.matmul(
++        inv33,
++        torch.cat(
++            (
++                torch.matmul(A_mat[..., 24:32, 0:8], inv00)
++                + torch.matmul(A_mat[..., 24:32, 8:16], inv10)
++                + torch.matmul(A_mat[..., 24:32, 16:24], inv20),
++                torch.matmul(A_mat[..., 24:32, 8:16], inv11)
++                + torch.matmul(A_mat[..., 24:32, 16:24], inv21),
++                torch.matmul(A_mat[..., 24:32, 16:24], inv22),
++            ),
++            dim=-1,
++        ),
++    )
++    z8 = torch.zeros_like(inv00)
++    row0 = torch.cat((inv00, z8, z8, z8), dim=-1)
++    row1 = torch.cat((inv10, inv11, z8, z8), dim=-1)
++    row2 = torch.cat((inv20, inv21, inv22, z8), dim=-1)
++    row3 = torch.cat((inv30_32, inv33), dim=-1)
++    inv = torch.cat((row0, row1, row2, row3), dim=-2)
+ 
+     return inv.permute(0, 1, 3, 2, 4).reshape(B, T, H, BT).to(out_dtype)
+ 
+ 
++
++# --- RBA Optimization: NPUGraph block-unrolled recurrence with BF16 Cube matmuls ---
++_GDN_FWD_H_GRAPHS: dict = {}
++_GDN_BWD_DHU_GRAPHS: dict = {}
++_GDN_GRAPH_BLOCK = 64
++
++
++def _get_fwd_h_graph(device, H, K, V, BT, has_g, save_new_value, k_dtype, w_dtype, u_dtype):
++    bf16_mode = int(os.environ.get("QWEN38_GDN_BF16_MODE", "0"))
++    key = (str(device), H, K, V, BT, has_g, save_new_value, k_dtype, w_dtype, u_dtype, bf16_mode)
++    entry = _GDN_FWD_H_GRAPHS.get(key)
++    if entry is not None:
++        return entry
++    M = _GDN_GRAPH_BLOCK
++    buf_k_t = torch.empty((M, H, K, BT), dtype=k_dtype, device=device)
++    buf_w_c = torch.empty((M, H, BT, K), dtype=w_dtype, device=device)
++    buf_u_c = torch.empty((M, H, BT, V), dtype=u_dtype, device=device)
++    buf_decay_step = torch.empty((M, H, BT, 1), dtype=torch.float32, device=device) if has_g else None
++    buf_decay_last = torch.empty((M, H, 1, 1), dtype=torch.float32, device=device) if has_g else None
++    buf_b_h = torch.zeros((H, K, V), dtype=torch.float32, device=device)
++    buf_h_out = torch.empty((M, H, K, V), dtype=k_dtype, device=device)
++    buf_v_new_out = torch.empty((M, H, BT, V), dtype=u_dtype, device=device) if save_new_value else None
++
++    def _body():
++        b_h = buf_b_h
++        for i in range(M):
++            b_h_bf16 = b_h.to(k_dtype)
++            buf_h_out[i].copy_(b_h_bf16)
++            if bf16_mode == 4:
++                b_v = buf_u_c[i].float() - torch.matmul(buf_w_c[i].half(), b_h_bf16.half()).float()
++            elif bf16_mode in (1, 2):
++                b_v = buf_u_c[i].float() - torch.matmul(buf_w_c[i], b_h_bf16).float()
++            else:
++                b_v = buf_u_c[i].float() - torch.matmul(buf_w_c[i].float(), b_h_bf16.float())
++            if save_new_value:
++                buf_v_new_out[i].copy_(b_v.to(u_dtype))
++            if has_g:
++                b_v = b_v * buf_decay_step[i]
++                b_h = b_h * buf_decay_last[i]
++            if bf16_mode == 4:
++                b_h = b_h + torch.matmul(buf_k_t[i].half(), b_v.to(k_dtype).half()).float()
++            elif bf16_mode >= 1:
++                b_h = b_h + torch.matmul(buf_k_t[i], b_v.to(k_dtype)).float()
++            else:
++                b_h = b_h + torch.matmul(buf_k_t[i].float(), b_v.to(k_dtype).float())
++        buf_b_h.copy_(b_h)
++
++    buf_k_t.zero_(); buf_w_c.zero_(); buf_u_c.zero_()
++    if has_g:
++        buf_decay_step.fill_(1.0); buf_decay_last.fill_(1.0)
++    stream = torch.npu.Stream(device=device)
++    stream.wait_stream(torch.npu.current_stream(device))
++    with torch.npu.stream(stream):
++        for _ in range(2):
++            _body()
++    torch.npu.current_stream(device).wait_stream(stream)
++    torch.npu.synchronize(device)
++    g = torch.npu.NPUGraph()
++    with torch.npu.graph(g, stream=stream):
++        _body()
++    torch.npu.synchronize(device)
++    entry = (g, buf_k_t, buf_w_c, buf_u_c, buf_decay_step, buf_decay_last, buf_b_h, buf_h_out, buf_v_new_out)
++    _GDN_FWD_H_GRAPHS[key] = entry
++    return entry
++
++
++def _get_bwd_dhu_graph(device, H, K, V, BT, has_g, scale, q_dtype, k_dtype, w_dtype, dv_dtype):
++    bf16_mode = int(os.environ.get("QWEN38_GDN_BF16_MODE", "0"))
++    key = (str(device), H, K, V, BT, has_g, float(scale), q_dtype, k_dtype, w_dtype, dv_dtype, bf16_mode)
++    entry = _GDN_BWD_DHU_GRAPHS.get(key)
++    if entry is not None:
++        return entry
++    M = _GDN_GRAPH_BLOCK
++    buf_k_c = torch.empty((M, H, BT, K), dtype=k_dtype, device=device)
++    buf_w_t = torch.empty((M, H, K, BT), dtype=w_dtype, device=device)
++    buf_do_c = torch.empty((M, H, BT, V), dtype=q_dtype, device=device)
++    buf_dv_c = torch.empty((M, H, BT, V), dtype=dv_dtype, device=device)
++    buf_q_dec_t = torch.empty((M, H, K, BT), dtype=torch.float32, device=device)
++    buf_decay_step = torch.empty((M, H, BT, 1), dtype=torch.float32, device=device) if has_g else None
++    buf_decay_last = torch.empty((M, H, 1, 1), dtype=torch.float32, device=device) if has_g else None
++    buf_b_dh = torch.zeros((H, K, V), dtype=torch.float32, device=device)
++    buf_dh_out = torch.empty((M, H, K, V), dtype=q_dtype, device=device)
++    buf_dv2_out = torch.empty((M, H, BT, V), dtype=dv_dtype, device=device)
++
++    def _body():
++        b_dh = buf_b_dh
++        for i in range(M - 1, -1, -1):
++            b_dh_bf16 = b_dh.to(q_dtype)
++            buf_dh_out[i].copy_(b_dh_bf16)
++            if bf16_mode == 4:
++                b_dv = torch.matmul(buf_k_c[i].half(), b_dh_bf16.half()).float()
++            elif bf16_mode == 2:
++                b_dv = torch.matmul(buf_k_c[i], b_dh_bf16).float()
++            else:
++                b_dv = torch.matmul(buf_k_c[i].float(), b_dh_bf16.float())
++            if has_g:
++                b_dv = b_dv * buf_decay_step[i]
++            b_dv = b_dv + buf_dv_c[i].float()
++            b_dv_bf16 = b_dv.to(dv_dtype)
++            buf_dv2_out[i].copy_(b_dv_bf16)
++            if has_g:
++                b_dh = b_dh * buf_decay_last[i]
++            if bf16_mode == 4:
++                b_dh = (
++                    b_dh
++                    + torch.matmul(buf_q_dec_t[i].half(), buf_do_c[i].half()).float() * scale
++                    - torch.matmul(buf_w_t[i].half(), b_dv_bf16.half()).float()
++                )
++            elif bf16_mode == 2:
++                b_dh = (
++                    b_dh
++                    + torch.matmul(buf_q_dec_t[i], buf_do_c[i].float()) * scale
++                    - torch.matmul(buf_w_t[i], b_dv_bf16).float()
++                )
++            else:
++                b_dh = (
++                    b_dh
++                    + torch.matmul(buf_q_dec_t[i], buf_do_c[i].float()) * scale
++                    - torch.matmul(buf_w_t[i].float(), b_dv_bf16.float())
++                )
++        buf_b_dh.copy_(b_dh)
++
++    buf_k_c.zero_(); buf_w_t.zero_(); buf_do_c.zero_(); buf_dv_c.zero_(); buf_q_dec_t.zero_()
++    if has_g:
++        buf_decay_step.fill_(1.0); buf_decay_last.fill_(1.0)
++    stream = torch.npu.Stream(device=device)
++    stream.wait_stream(torch.npu.current_stream(device))
++    with torch.npu.stream(stream):
++        for _ in range(2):
++            _body()
++    torch.npu.current_stream(device).wait_stream(stream)
++    torch.npu.synchronize(device)
++    g = torch.npu.NPUGraph()
++    with torch.npu.graph(g, stream=stream):
++        _body()
++    torch.npu.synchronize(device)
++    entry = (g, buf_k_c, buf_w_t, buf_do_c, buf_dv_c, buf_q_dec_t, buf_decay_step, buf_decay_last, buf_b_dh, buf_dh_out, buf_dv2_out)
++    _GDN_BWD_DHU_GRAPHS[key] = entry
++    return entry
++
+ def torch_chunk_gated_delta_rule_fwd_h(
+     k: torch.Tensor,
+     w: torch.Tensor,
+@@ -183,10 +351,9 @@
+         NT = (B * T) // BT
+ 
+     N = len(offsets) - 1
+-    k_c = k[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).float()
+-    w_c = w[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).float()
+-    u_c = u[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).float()
+-    k_t = k_c.transpose(-1, -2).contiguous()
++    k_t = k[0].reshape(NT, BT, H, K).permute(0, 2, 3, 1).contiguous()
++    w_c = w[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).contiguous()
++    u_c = u[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).contiguous()
+ 
+     if g is not None:
+         g_c = g[0].float().reshape(NT, BT, H).permute(0, 2, 1)
+@@ -207,7 +374,29 @@
+             b_h = initial_state[s].float().clone()
+         else:
+             b_h = torch.zeros((H, K, V), dtype=torch.float32, device=k.device)
+-        for i_t in range(cs, ce):
++        use_graph = (k.device.type == "npu" and (ce - cs) >= _GDN_GRAPH_BLOCK and hasattr(torch.npu, "NPUGraph"))
++        cur = cs
++        if use_graph:
++            M = _GDN_GRAPH_BLOCK
++            g_obj, b_kt, b_wc, b_uc, b_ds, b_dl, b_bh, b_hout, b_vout = _get_fwd_h_graph(
++                k.device, H, K, V, BT, decay_step is not None, save_new_value, k.dtype, w.dtype, u.dtype
++            )
++            b_bh.copy_(b_h)
++            while cur + M <= ce:
++                nxt = cur + M
++                b_kt.copy_(k_t[cur:nxt])
++                b_wc.copy_(w_c[cur:nxt])
++                b_uc.copy_(u_c[cur:nxt])
++                if decay_step is not None:
++                    b_ds.copy_(decay_step[cur:nxt])
++                    b_dl.copy_(decay_last[cur:nxt])
++                g_obj.replay()
++                h_flat[cur:nxt].copy_(b_hout)
++                if save_new_value:
++                    v_new_c[cur:nxt].copy_(b_vout)
++                cur = nxt
++            b_h = b_bh.clone()
++        for i_t in range(cur, ce):
+             h_flat[i_t].copy_(b_h.to(k.dtype))
+             b_v = u_c[i_t] - torch.matmul(w_c[i_t], b_h.to(w.dtype).float())
+             if save_new_value:
+@@ -269,11 +458,11 @@
+         NT = (B * T) // BT
+ 
+     N = len(offsets) - 1
+-    q_c = q[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).float()
+-    k_c = k[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).float()
+-    w_t = w[0].reshape(NT, BT, H, K).permute(0, 2, 3, 1).float().contiguous()
+-    do_c = do[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).float()
+-    dv_c = dv[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).float()
++    q_c = q[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3)
++    k_c = k[0].reshape(NT, BT, H, K).permute(0, 2, 1, 3).contiguous()
++    w_t = w[0].reshape(NT, BT, H, K).permute(0, 2, 3, 1).contiguous()
++    do_c = do[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).contiguous()
++    dv_c = dv[0].reshape(NT, BT, H, V).permute(0, 2, 1, 3).contiguous()
+ 
+     if g is not None:
+         g_c = g[0].float().reshape(NT, BT, H).permute(0, 2, 1)
+@@ -296,7 +485,30 @@
+             b_dh = dht[s].float().clone()
+         else:
+             b_dh = torch.zeros((H, K, V), dtype=torch.float32, device=q.device)
+-        for i_t in range(ce - 1, cs - 1, -1):
++        use_graph = (q.device.type == "npu" and (ce - cs) >= _GDN_GRAPH_BLOCK and hasattr(torch.npu, "NPUGraph"))
++        cur = ce
++        if use_graph:
++            M = _GDN_GRAPH_BLOCK
++            g_obj, b_kc, b_wt, b_doc, b_dvc, b_qdt, b_ds, b_dl, b_bdh, b_dhout, b_dv2out = _get_bwd_dhu_graph(
++                q.device, H, K, V, BT, decay_step is not None, scale, q.dtype, k.dtype, w.dtype, dv.dtype
++            )
++            b_bdh.copy_(b_dh)
++            while cur - M >= cs:
++                prv = cur - M
++                b_kc.copy_(k_c[prv:cur])
++                b_wt.copy_(w_t[prv:cur])
++                b_doc.copy_(do_c[prv:cur])
++                b_dvc.copy_(dv_c[prv:cur])
++                b_qdt.copy_(q_decayed_t[prv:cur])
++                if decay_step is not None:
++                    b_ds.copy_(decay_step[prv:cur])
++                    b_dl.copy_(decay_last[prv:cur])
++                g_obj.replay()
++                dh_flat[prv:cur].copy_(b_dhout)
++                dv2_c[prv:cur].copy_(b_dv2out)
++                cur = prv
++            b_dh = b_bdh.clone()
++        for i_t in range(cur - 1, cs - 1, -1):
+             dh_flat[i_t].copy_(b_dh.to(q.dtype))
+             b_dv = torch.matmul(k_c[i_t], b_dh.to(k.dtype).float())
+             if decay_step is not None:

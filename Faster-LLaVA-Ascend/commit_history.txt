@@ -1,0 +1,8 @@
+1e77591 r6b: exact loss-preserving cross-rank token-length load balancing -> 3537.5ms (5.306x), PASS (N1)
+c62deb5 r5: selective 50% activation checkpointing (16/32 layers) + FSDP prefetch -> 4233.9ms (4.433x)
+fe4335f r4: Ascend 910C fused kernels (npu_rms_norm, zero-transpose npu_rotary_mul, npu_swiglu, CLIP FA) -> 4585.0ms (4.094x)
+049635e r3: supervised-row-only lm_head + CE loss -> 5391.4ms (3.481x), peak HBM 19.62GiB
+c47f623 r2: unpadded sequence packing + Ascend 910C npu_fusion_attention (TND, sparse_mode=3) -> 5468.4ms (3.432x)
+c34e83e fix: profile step 2 directly with torch_npu.profiler context manager
+64fa20b fix: use prof.start()/stop() + ExportType.Text for Ascend profiler
+bc1d20b baseline: clean pytorch_npu port of LLaVA-1.5-7B

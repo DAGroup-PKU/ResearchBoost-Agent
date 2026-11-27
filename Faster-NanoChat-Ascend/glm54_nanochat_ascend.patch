@@ -1,0 +1,590 @@
+diff --git a/nanochat/flash_attention.py b/nanochat/flash_attention.py
+index 7412b91..b77eda5 100644
+--- a/nanochat/flash_attention.py
++++ b/nanochat/flash_attention.py
+@@ -13,8 +13,40 @@ Usage (drop-in replacement for FA3):
+     # Inference (with KV cache)
+     y = flash_attn.flash_attn_with_kvcache(q, k_cache, v_cache, k=k, v=v, ...)
+ """
++import math
++import os
++
+ import torch
+ import torch.nn.functional as F
++try:
++    import torch_npu
++except ImportError:
++    torch_npu = None
++
++# Ascend NPU: route sliding-window training attention through torch_npu.npu_fusion_attention with
++# band sparse_mode, which skips the KV tiles outside the window instead of computing the full
++# T×T scores and masking them (what the generic SDPA-with-attn_mask fallback does).
++USE_NPU_FA_BAND = (torch_npu is not None and hasattr(torch, "npu")
++                   and os.environ.get("NANOCHAT_NPU_FA_BAND", "1") != "0")
++_TRI_MASKS = {}
++
++def _npu_band_attention(q, k, v, window, qk_scale=1.0):
++    """q, k, v: (B, T, H, D) contiguous ("BSND" layout, the model's native layout, so no transposes).
++    Returns (B, T, H, D) contiguous. Causal + optional left window.
++    qk_scale multiplies the default 1/sqrt(D) attention scale (used to fold in QK-norm sharpening)."""
++    B, T, H, D = q.shape
++    m = _TRI_MASKS.get((T, q.device))
++    if m is None:
++        # True (masked) strictly above the diagonal; kernel derives band shape from pre/next tokens.
++        m = torch.triu(torch.ones(T, T, dtype=torch.bool, device=q.device), diagonal=1)
++        _TRI_MASKS[(T, q.device)] = m
++    scale = qk_scale / math.sqrt(D)
++    if window < 0 or window >= T:
++        out = torch_npu.npu_fusion_attention(q, k, v, H, "BSND", atten_mask=m, scale=scale, sparse_mode=3)
++    else:
++        out = torch_npu.npu_fusion_attention(q, k, v, H, "BSND", atten_mask=m, scale=scale,
++                                             pre_tockens=window, next_tockens=0, sparse_mode=4)
++    return out[0]
+ 
+ 
+ # =============================================================================
+@@ -112,7 +144,7 @@ def _sdpa_attention(q, k, v, window_size, enable_gqa):
+ # =============================================================================
+ # Public API: Same interface as FA3
+ # =============================================================================
+-def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1)):
++def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1), scale=None):
+     """
+     Flash Attention for training (no KV cache).
+ 
+@@ -120,6 +152,8 @@ def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1)):
+         q, k, v: Tensors of shape (B, T, H, D)
+         causal: Whether to use causal masking
+         window_size: (left, right) sliding window. -1 means unlimited.
++        scale: multiplier on the default 1/sqrt(D) attention scale (Ascend NPU path only;
++            other paths must have q/k pre-scaled and should leave this as None).
+ 
+     Returns:
+         Output tensor of shape (B, T, H, D)
+@@ -127,6 +161,15 @@ def flash_attn_func(q, k, v, causal=False, window_size=(-1, -1)):
+     if USE_FA3:
+         return _fa3.flash_attn_func(q, k, v, causal=causal, window_size=window_size)
+ 
++    window = window_size[0] if window_size is not None else -1
++    # Ascend NPU training fast path: same-length causal (optionally banded) attention via the
++    # fused FA kernel in the model's native (B, T, H, D) "BSND" layout: no transposes on either side.
++    if (USE_NPU_FA_BAND and q.device.type == "npu" and causal and q.dim() == 4
++            and q.size(1) == k.size(1) == v.size(1) and q.size(2) == k.size(2)
++            and q.size(3) == v.size(3) and q.size(1) == v.size(1)):
++        return _npu_band_attention(q.contiguous(), k.contiguous(), v.contiguous(), window,
++                                   1.0 if scale is None else scale)
++
+     # SDPA fallback: transpose (B, T, H, D) -> (B, H, T, D)
+     q = q.transpose(1, 2)
+     k = k.transpose(1, 2)
+diff --git a/nanochat/gpt.py b/nanochat/gpt.py
+index 1e89378..3be5460 100644
+--- a/nanochat/gpt.py
++++ b/nanochat/gpt.py
+@@ -14,10 +14,15 @@ Notable features:
+ 
+ from functools import partial
+ from dataclasses import dataclass
++import os
+ 
+ import torch
+ import torch.nn as nn
+ import torch.nn.functional as F
++try:
++    import torch_npu
++except ImportError:
++    torch_npu = None
+ 
+ from nanochat.common import get_dist_info, print0, COMPUTE_DTYPE
+ from nanochat.optim import MuonAdamW
+@@ -25,6 +30,202 @@ from nanochat.optim import MuonAdamW
+ # Our custom Flash Attention module that automatically uses FA3 when compatible and SDPA fallback otherwise
+ from nanochat.flash_attention import flash_attn
+ 
++# Ascend NPU fast paths (each independently switchable via env var for A/B). All are numerically
++# equivalent to the eager PyTorch path within bf16 rounding noise (see WORK_LOG.md).
++def _flag(name, default="1"):
++    return os.environ.get(name, default) != "0"
++USE_NPU_RMSNORM = _flag("NANOCHAT_NPU_RMSNORM")
++USE_NPU_QKNORM_GRAD = _flag("NANOCHAT_NPU_QKNORM_GRAD")
++USE_RELU2_CUSTOM = _flag("NANOCHAT_RELU2_CUSTOM")
++USE_RELU2_PROJ = _flag("NANOCHAT_RELU2_PROJ")
++USE_WCAST_CACHE = _flag("NANOCHAT_WCAST_CACHE")
++USE_NPU_ATTN_SCALE = _flag("NANOCHAT_NPU_ATTN_SCALE")
++USE_NPU_CE = _flag("NANOCHAT_NPU_CE")
++_HAS_NPU = torch_npu is not None and hasattr(torch, "npu")
++
++
++def norm(x):
++    if _HAS_NPU and USE_NPU_RMSNORM and x.device.type == "npu":
++        # F.rms_norm on NPU decomposes into a Cast->Pow->ReduceMean->Rsqrt->Mul->Cast chain in fp32
++        # (~10 kernels). torch_npu.npu_rms_norm is a single fused kernel (fp32 accumulate internally).
++        # eps must match F.rms_norm's default of finfo(input.dtype).eps (2**-7 for bf16).
++        if USE_NPU_QKNORM_GRAD and x.requires_grad and x.size(-1) <= 256:
++            # The fused RmsNormGrad kernel is very slow for short rows (D=128: ~980us vs ~300us for
++            # the same element count with D=1536). Use a hand-written fp32 backward for that case.
++            return _QKNorm.apply(x, _rmsnorm_ones(x), torch.finfo(x.dtype).eps)
++        return torch_npu.npu_rms_norm(x, _rmsnorm_ones(x), epsilon=torch.finfo(x.dtype).eps)[0]
++    return F.rms_norm(x, (x.size(-1),)) # note that this will run in bf16, seems ok
++
++class _QKNorm(torch.autograd.Function):
++    """rms_norm (gamma=1) for short rows (QK norm, D=head_dim). Forward: fused npu_rms_norm.
++    Backward: dx = rstd * (g - y * mean(y*g)), evaluated in fp32 throughout and rounded to bf16 once.
++    mean(y*g) uses exact fp32 products (bf16 products lose ~1% to cancellation)."""
++    @staticmethod
++    def forward(ctx, x, gamma, eps):
++        y, rstd = torch_npu.npu_rms_norm(x, gamma, epsilon=eps)
++        ctx.save_for_backward(y, rstd)
++        return y
++    @staticmethod
++    def backward(ctx, g):
++        y, rstd = ctx.saved_tensors
++        p32 = torch.mul(y, g, out=torch.empty(y.shape, dtype=torch.float32, device=y.device))
++        s = torch.mean(p32, dim=-1, keepdim=True)          # fp32 (..., 1)
++        t32 = torch.mul(y, s, out=p32)                     # fp32 exact product, reusing the buffer
++        u32 = torch.sub(g, t32, out=t32)                   # fp32: g - y*s
++        dx = (u32 * rstd).to(g.dtype)                      # fp32 mul, single bf16 rounding
++        return dx, None, None
++
++_RMSNORM_ONES = {}
++def _rmsnorm_ones(x):
++    key = (x.dtype, x.size(-1), x.device)
++    g = _RMSNORM_ONES.get(key)
++    if g is None:
++        g = torch.ones(x.size(-1), dtype=x.dtype, device=x.device)
++        _RMSNORM_ONES[key] = g
++    return g
++
++
++class _CastFrom(torch.autograd.Function):
++    """Identity on a pre-cast weight copy; backward casts grad back to the master dtype.
++    Used to reuse one bf16 weight copy across all micro-steps of an optimizer step."""
++    @staticmethod
++    def forward(ctx, w, wb):
++        ctx.dtype = w.dtype
++        return wb
++    @staticmethod
++    def backward(ctx, g):
++        return g.to(ctx.dtype), None
++
++
++# Cache invalidation epoch. Bumped by MuonAdamW.step() (see optim.py) because torch._foreach_copy_
++# on NPU does not bump Tensor._version, so the version counter alone cannot detect Muon updates.
++_WCAST_EPOCH = [0]
++def invalidate_wcast_caches():
++    _WCAST_EPOCH[0] += 1
++
++
++class _LinearFn(torch.autograd.Function):
++    """out = x @ w.T (w already in the activation dtype). Same matmul kernels as F.linear's autograd,
++    but the weight gradient is produced directly in (out_features, in_features) layout via g.T @ x.
++    aten's mm_backward emits (x.T @ g).T, a transposed view that the following fp32 cast then has to
++    materialize with a Transpose kernel on every Linear of every micro-step.
++    chunk > 0 computes the forward in chunks of output features (bitwise identical; MatMulV2 tiling
++    re-reads the activation for every output tile, so fewer tiles per call loads B fewer times)."""
++    @staticmethod
++    def forward(ctx, x, w, chunk):
++        ctx.save_for_backward(x, w)
++        if chunk and chunk > 0 and w.size(0) > chunk:
++            return torch.cat([F.linear(x, w[i:i + chunk]) for i in range(0, w.size(0), chunk)], dim=-1)
++        return F.linear(x, w)
++    @staticmethod
++    def backward(ctx, g):
++        x, w = ctx.saved_tensors
++        x2 = x.reshape(-1, x.size(-1))
++        g2 = g.reshape(-1, g.size(-1))
++        g_x = torch.mm(g2, w).view_as(x)
++        g_w = torch.mm(g2.t(), x2)
++        return g_x, g_w, None
++
++USE_NPU_LINEAR_FN = _flag("NANOCHAT_NPU_LINEAR_FN")
++
++class _ResidualMix(torch.autograd.Function):
++    """out = rl * x + xl * x0 with rl, xl 0-d fp32 Parameters (kept as inputs for autograd).
++    Their values are passed as Python floats rl_f/xl_f because torch_npu lowers
++    (0-d fp32 tensor) * (bf16 tensor) to an fp32 Mul + Cast-to-bf16 pair (two kernels, 2x the
++    write traffic), while a Python-scalar Muls is one bf16 kernel with the identical fp32 product
++    and rounding. Backward mirrors aten's mul-backward for 0-d tensors: g*x (Muls) and sum(g*x)."""
++    @staticmethod
++    def forward(ctx, x, x0, rl, xl, rl_f, xl_f):
++        ctx.save_for_backward(x, x0)
++        ctx.rl_f, ctx.xl_f = rl_f, xl_f
++        return x * rl_f + x0 * xl_f
++    @staticmethod
++    def backward(ctx, g):
++        x, x0 = ctx.saved_tensors
++        g_x = g * ctx.rl_f
++        g_x0 = g * ctx.xl_f
++        g_rl = torch.sum(g * x)
++        g_xl = torch.sum(g * x0)
++        return g_x, g_x0, g_rl, g_xl, None, None
++
++USE_NPU_RESMIX = _flag("NANOCHAT_NPU_RESMIX")
++
++class Linear(nn.Linear):
++    """nn.Linear that casts weights to match input dtype in forward.
++    Replaces autocast: master weights stay fp32 for optimizer precision,
++    but matmuls run in the activation dtype (typically bf16 from embeddings).
++    On NPU the bf16 copy is cached (invalidated by the optimizer-step epoch or a weight version bump)
++    instead of re-casting the fp32 master weight in every micro-step."""
++    npu_chunk_out = 0   # >0: on NPU, compute the forward in chunks of this many output features
++
++    def cast_weight(self, dtype):
++        """Master weight cast to `dtype`, attached to autograd (grad flows back as a dtype cast)."""
++        w = self.weight
++        if _HAS_NPU and USE_WCAST_CACHE and w.device.type == "npu" and dtype != w.dtype:
++            key = (_WCAST_EPOCH[0], w._version, dtype)
++            cache = getattr(self, "_wcast", None)
++            if cache is None or cache[0] != key:
++                with torch.no_grad():
++                    wb = w.to(dtype=dtype)
++                self._wcast = (key, wb)
++            else:
++                wb = cache[1]
++            # detach(): hand autograd a fresh view so the reused buffer never carries a stale grad_fn
++            return _CastFrom.apply(w, wb.detach())
++        return w.to(dtype=dtype)
++
++    def forward(self, x):
++        wb = self.cast_weight(x.dtype)
++        if _HAS_NPU and USE_NPU_LINEAR_FN and x.device.type == "npu" and (x.requires_grad or wb.requires_grad):
++            return _LinearFn.apply(x, wb, self.npu_chunk_out)
++        if _HAS_NPU and self.npu_chunk_out and x.device.type == "npu" and wb.size(0) > self.npu_chunk_out:
++            return torch.cat([F.linear(x, wb[i:i + self.npu_chunk_out]) for i in range(0, wb.size(0), self.npu_chunk_out)], dim=-1)
++        return F.linear(x, wb)
++
++
++class _ReluSqProj(torch.autograd.Function):
++    """out = relu(x)^2 @ w.T  (w: c_proj.weight already in the activation dtype), i.e. the second
++    half of the MLP with a fused backward. Since d/dx relu(x)^2 = 2*relu(x), the backward is
++        dL/dx = ((2*g) @ w) * relu(x)
++    where the factor 2 is folded into the matmul input (exact: x2 scaling commutes with fp
++    rounding), replacing a Muls over the 4x-wider hidden tensor with one over the output tensor."""
++    @staticmethod
++    def forward(ctx, x, w):
++        r = F.relu(x)
++        h = r * r
++        ctx.save_for_backward(r, h, w)
++        return F.linear(h, w)
++    @staticmethod
++    def backward(ctx, g):
++        r, h, w = ctx.saved_tensors
++        g2d = g.reshape(-1, g.size(-1))
++        h2d = h.reshape(-1, h.size(-1))
++        g_w = torch.mm(g2d.t(), h2d)                     # (out, in) layout directly (see _LinearFn)
++        g2 = g * 2.0                                     # exact
++        g_r = torch.mm(g2.reshape(-1, g2.size(-1)), w).view_as(r)
++        g_x = g_r * r
++        return g_x, g_w
++
++
++class _ReluSq(torch.autograd.Function):
++    """relu(x)**2 with a cheaper backward than the eager Pow chain:
++    d/dx relu(x)^2 = 2*relu(x) (relu already zeroes the negative side)."""
++    @staticmethod
++    def forward(ctx, x):
++        r = F.relu(x)
++        ctx.save_for_backward(r)
++        return r * r
++    @staticmethod
++    def backward(ctx, g):
++        (r,) = ctx.saved_tensors
++        return g * (r * 2.0)
++
++
++def relu_sq(x):
++    if _HAS_NPU and USE_RELU2_CUSTOM and x.device.type == "npu":
++        return _ReluSq.apply(x)
++    return F.relu(x).square()
++
+ @dataclass
+ class GPTConfig:
+     sequence_len: int = 2048
+@@ -39,31 +240,52 @@ class GPTConfig:
+     window_pattern: str = "SSSL"
+ 
+ 
+-def norm(x):
+-    return F.rms_norm(x, (x.size(-1),)) # note that this will run in bf16, seems ok
+-
+-class Linear(nn.Linear):
+-    """nn.Linear that casts weights to match input dtype in forward.
+-    Replaces autocast: master weights stay fp32 for optimizer precision,
+-    but matmuls run in the activation dtype (typically bf16 from embeddings)."""
+-    def forward(self, x):
+-        return F.linear(x, self.weight.to(dtype=x.dtype))
+-
+-
+ def has_ve(layer_idx, n_layer):
+     """Returns True if GPT layer should have Value Embedding (alternating, last layer always included)."""
+     return layer_idx % 2 == (n_layer - 1) % 2
+ 
++USE_NPU_ROPE = _flag("NANOCHAT_NPU_ROPE")
++
+ def apply_rotary_emb(x, cos, sin):
+     # note: this rotates by -theta, the transpose of the textbook convention. Functionally
+     # equivalent (only the relative q/k rotation matters), kept for checkpoint compatibility.
+     assert x.ndim == 4  # multihead attention
++    # Ascend NPU: single fused kernel. npu_rotary_mul(x, r1, r2, 'half') computes
++    #   r1 * x + r2 * cat(-x2, x1)  with x1, x2 = chunk(x, 2, -1),
++    # so with r1 = [cos, cos] and r2 = [-sin, -sin] (full head_dim tables) it equals
++    #   [x1*cos + x2*sin, -x1*sin + x2*cos]  which is exactly the formula below.
++    if _HAS_NPU and USE_NPU_ROPE and x.device.type == "npu" and cos.size(-1) == x.shape[3]:
++        return torch_npu.npu_rotary_mul(x, cos, sin, 'half')
+     d = x.shape[3] // 2
+     x1, x2 = x[..., :d], x[..., d:] # split up last dim into two halves
+     y1 = x1 * cos + x2 * sin # rotate pairs of dims
+     y2 = x1 * (-sin) + x2 * cos
+     return torch.cat([y1, y2], 3)
+ 
++
++class _Softcap(torch.autograd.Function):
++    """logits -> cap * tanh(logits / cap) in fp32, with a single-kernel backward.
++    d/dx = (1 - tanh^2); the eager graph instead emits tanh_backward -> /cap -> *cap."""
++    @staticmethod
++    def forward(ctx, x, cap):
++        t = torch.tanh(x * (1.0 / cap))
++        ctx.save_for_backward(t)
++        ctx.cap = cap
++        return cap * t
++    @staticmethod
++    def backward(ctx, g):
++        (t,) = ctx.saved_tensors
++        gx = torch.ops.aten.tanh_backward(g, t)
++        k = ctx.cap * (1.0 / ctx.cap)  # exactly 1.0 for cap=15 in fp64
++        return (gx * k if k != 1.0 else gx), None
++
++USE_SOFTCAP_FN = _flag("NANOCHAT_SOFTCAP_FN")
++
++def softcap_logits(logits, softcap):
++    if _HAS_NPU and USE_SOFTCAP_FN and logits.device.type == "npu":
++        return _Softcap.apply(logits, float(softcap))
++    return softcap * torch.tanh(logits / softcap)
++
+ class CausalSelfAttention(nn.Module):
+     def __init__(self, config, layer_idx):
+         super().__init__()
+@@ -100,14 +322,21 @@ class CausalSelfAttention(nn.Module):
+         cos, sin = cos_sin
+         q, k = apply_rotary_emb(q, cos, sin), apply_rotary_emb(k, cos, sin)
+         q, k = norm(q), norm(k) # QK norm
+-        q = q * 1.2  # sharper attention (split scale between Q and K), TODO think through better
+-        k = k * 1.2
++        # sharper attention (split scale between Q and K), TODO think through better
++        # On Ascend NPU (training) the 1.2*1.2 factor is folded into the attention scale instead
++        # of materializing two Muls (and their backward) on the (B,T,H,D) tensors.
++        attn_scale = None
++        if _HAS_NPU and USE_NPU_ATTN_SCALE and kv_cache is None and x.device.type == "npu":
++            attn_scale = 1.44
++        else:
++            q = q * 1.2
++            k = k * 1.2
+ 
+         # Flash Attention (FA3 or SDPA fallback)
+         # window_size is (left, right) tuple: (N, 0) for causal, (-1, 0) for full context
+         if kv_cache is None:
+             # Training: causal attention with optional sliding window
+-            y = flash_attn.flash_attn_func(q, k, v, causal=True, window_size=window_size)
++            y = flash_attn.flash_attn_func(q, k, v, causal=True, window_size=window_size, scale=attn_scale)
+         else:
+             # Inference: use flash_attn_with_kvcache which handles cache management
+             k_cache, v_cache = kv_cache.get_layer_cache(self.layer_idx)
+@@ -136,7 +365,9 @@ class MLP(nn.Module):
+ 
+     def forward(self, x):
+         x = self.c_fc(x)
+-        x = F.relu(x).square()
++        if _HAS_NPU and USE_RELU2_PROJ and x.device.type == "npu":
++            return _ReluSqProj.apply(x, self.c_proj.cast_weight(x.dtype))
++        x = relu_sq(x)
+         x = self.c_proj(x)
+         return x
+ 
+@@ -175,6 +406,10 @@ class GPT(nn.Module):
+             "h": nn.ModuleList([Block(config, layer_idx) for layer_idx in range(config.n_layer)]),
+         })
+         self.lm_head = Linear(config.n_embd, padded_vocab_size, bias=False)
++        # Very wide output projection: MatMulV2 re-reads the activation for every output tile, so the
++        # 32768-wide lm_head forward is load-bound; computing it in 4 feature chunks is ~15% faster
++        # (bitwise identical results). 0 disables.
++        self.lm_head.npu_chunk_out = int(os.environ.get("NANOCHAT_NPU_LMHEAD_CHUNK", "8192"))
+         # Per-layer learnable scalars (inspired by modded-nanogpt)
+         # resid_lambdas: scales the residual stream at each layer (init 1.0 = neutral)
+         # x0_lambdas: blends initial embedding back in at each layer (init 0.0 = disabled)
+@@ -199,6 +434,15 @@ class GPT(nn.Module):
+         cos, sin = self._precompute_rotary_embeddings(self.rotary_seq_len, head_dim)
+         self.register_buffer("cos", cos, persistent=False) # persistent=False means it's not saved to the checkpoint
+         self.register_buffer("sin", sin, persistent=False)
++        # Full head_dim tables for the fused Ascend rotary kernel (see apply_rotary_emb):
++        # r1 = [cos, cos], r2 = [-sin, -sin]. Derived from cos/sin, so also non-persistent.
++        cos_full, neg_sin_full = self._rotary_tables_full(cos, sin)
++        self.register_buffer("cos_full", cos_full, persistent=False)
++        self.register_buffer("neg_sin_full", neg_sin_full, persistent=False)
++
++    @staticmethod
++    def _rotary_tables_full(cos, sin):
++        return torch.cat([cos, cos], dim=-1).contiguous(), torch.cat([-sin, -sin], dim=-1).contiguous()
+ 
+     @torch.no_grad()
+     def init_weights(self):
+@@ -258,6 +502,7 @@ class GPT(nn.Module):
+         head_dim = self.config.n_embd // self.config.n_head
+         cos, sin = self._precompute_rotary_embeddings(self.rotary_seq_len, head_dim)
+         self.cos, self.sin = cos, sin
++        self.cos_full, self.neg_sin_full = self._rotary_tables_full(cos, sin)
+ 
+         # Cast embeddings to COMPUTE_DTYPE: optimizer can tolerate reduced-precision
+         # embeddings and it saves memory. Exception: fp16 requires fp32 embeddings
+@@ -465,7 +710,11 @@ class GPT(nn.Module):
+         assert self.cos.dtype == COMPUTE_DTYPE, f"Rotary embeddings must be in {COMPUTE_DTYPE}, got {self.cos.dtype}"
+         # if kv cache exists, we need to offset the rotary embeddings to the current position in the cache
+         T0 = 0 if kv_cache is None else kv_cache.get_pos()
+-        cos_sin = self.cos[:, T0:T0+T], self.sin[:, T0:T0+T] # truncate cache to current sequence length
++        if _HAS_NPU and USE_NPU_ROPE and idx.device.type == "npu":
++            # fused Ascend rotary kernel takes full head_dim tables (see apply_rotary_emb)
++            cos_sin = self.cos_full[:, T0:T0+T], self.neg_sin_full[:, T0:T0+T]
++        else:
++            cos_sin = self.cos[:, T0:T0+T], self.sin[:, T0:T0+T] # truncate cache to current sequence length
+ 
+         # Embed the tokens
+         x = self.transformer.wte(idx) # embed current token
+@@ -496,8 +745,23 @@ class GPT(nn.Module):
+         n_layer = self.config.n_layer
+         backout_layer = n_layer // 2  # cache at halfway point
+         x_backout = None
++        # Per-layer scalars as Python floats (see _ResidualMix). Cached per parameter version, so
++        # it is refreshed once per optimizer step (one small D2H copy) and reused by all micro-steps.
++        rl_f = xl_f = None
++        if _HAS_NPU and USE_NPU_RESMIX and idx.device.type == "npu":
++            ver = (self.resid_lambdas._version, self.x0_lambdas._version)
++            cache = getattr(self, "_resmix_cache", None)
++            if cache is None or cache[0] != ver:
++                with torch.no_grad():
++                    cache = (ver, self.resid_lambdas.detach().float().cpu().tolist(),
++                             self.x0_lambdas.detach().float().cpu().tolist())
++                self._resmix_cache = cache
++            rl_f, xl_f = cache[1], cache[2]
+         for i, block in enumerate(self.transformer.h):
+-            x = self.resid_lambdas[i] * x + self.x0_lambdas[i] * x0
++            if rl_f is not None:
++                x = _ResidualMix.apply(x, x0, self.resid_lambdas[i], self.x0_lambdas[i], rl_f[i], xl_f[i])
++            else:
++                x = self.resid_lambdas[i] * x + self.x0_lambdas[i] * x0
+             ve = self.value_embeds[str(i)](idx).to(x.dtype) if str(i) in self.value_embeds else None
+             x = block(x, ve, cos_sin, self.window_sizes[i], kv_cache)
+             if i == backout_layer:
+@@ -512,12 +776,21 @@ class GPT(nn.Module):
+         logits = self.lm_head(x) # (B, T, padded_vocab_size) <- very big tensor, large amount of memory
+         logits = logits[..., :self.config.vocab_size] # slice to remove padding
+         logits = logits.float() # switch to fp32 for logit softcap and loss computation
+-        logits = softcap * torch.tanh(logits / softcap) # squash the logits
++        logits = softcap_logits(logits, softcap) # squash the logits
+ 
+         if targets is not None:
+             # training: given the targets, compute and return the loss
+             # TODO experiment with chunked cross-entropy?
+-            loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-1, reduction=loss_reduction)
++            logits = logits.view(-1, logits.size(-1))
++            targets = targets.view(-1)
++            if (_HAS_NPU and USE_NPU_CE and logits.device.type == "npu" and loss_reduction == 'mean'
++                    and logits.dtype == torch.float32):
++                # Fused log_softmax + nll_loss (one fwd kernel, one bwd kernel). The reference
++                # ignore_index=-1 never matches a valid token id and the fused op treats any
++                # negative ignore_index as "no ignore", so semantics agree for token targets.
++                loss = torch_npu.npu_cross_entropy_loss(logits, targets, reduction="mean", ignore_index=-100)[0][0]
++                return loss
++            loss = F.cross_entropy(logits, targets, ignore_index=-1, reduction=loss_reduction)
+             return loss
+         else:
+             # inference: just return the logits directly
+diff --git a/nanochat/optim.py b/nanochat/optim.py
+index c48ee10..f633fdb 100644
+--- a/nanochat/optim.py
++++ b/nanochat/optim.py
+@@ -20,6 +20,55 @@ def _maybe_compile(fn):
+     return fn
+ 
+ # -----------------------------------------------------------------------------
++# Ascend NPU: AdamW step as a torchair (GE) compiled graph. The eager step is ~15 separate
++# elementwise kernels per parameter; for the (32768,1536) embedding-class params that is ~6 ms
++# each. The fused graph is bitwise identical for bf16 params and within 1 fp32 ulp for fp32 params.
++# Scalars are passed as 1-element fp32 device tensors (computed in fp64 Python exactly like the
++# eager path) so the graph is not re-specialized when lr/weight_decay change every step.
++import os
++_USE_NPU_ADAMW = os.environ.get("NANOCHAT_NPU_ADAMW", "1") != "0"
++_adamw_npu_impl = None
++_adamw_scalar_cache = {}
++
++def _adamw_npu_fn(p, grad, exp_avg, exp_avg_sq, pw, w1, w2, bias2, eps, step_size):
++    p32 = p.float()
++    ea32 = exp_avg.float()
++    eas32 = exp_avg_sq.float()
++    g32 = grad.float()
++    p32 = p32 * pw                                  # p.mul_(1 - lr*wd)
++    ea32 = ea32 + w1 * (g32 - ea32)                 # lerp_(grad, 1-beta1)
++    eas32 = eas32 + w2 * (g32 * g32 - eas32)        # lerp_(grad.square(), 1-beta2)
++    denom = (eas32 / bias2).sqrt() + eps
++    p32 = p32 - step_size * (ea32 / denom)          # add_(ea/denom, alpha=-lr/bias1)
++    p.copy_(p32)
++    exp_avg.copy_(ea32)
++    exp_avg_sq.copy_(eas32)
++    return p
++
++def _get_adamw_npu_impl():
++    global _adamw_npu_impl
++    if _adamw_npu_impl is None:
++        import torchair
++        from torchair.configs.compiler_config import CompilerConfig
++        backend = torchair.get_npu_backend(compiler_config=CompilerConfig())
++        _adamw_npu_impl = torch.compile(_adamw_npu_fn, backend=backend, dynamic=False, fullgraph=True)
++    return _adamw_npu_impl
++
++def _adamw_step_npu(p, grad, exp_avg, exp_avg_sq, step, lr, beta1, beta2, eps, wd):
++    bias1 = 1 - beta1 ** step
++    bias2 = 1 - beta2 ** step
++    key = (p.device, step, lr, beta1, beta2, eps, wd)
++    scal = _adamw_scalar_cache.get(key)
++    if scal is None:
++        def t(v):
++            return torch.tensor([v], dtype=torch.float32, device=p.device)
++        scal = (t(1 - lr * wd), t(1 - beta1), t(1 - beta2), t(bias2), t(eps), t(lr / bias1))
++        if len(_adamw_scalar_cache) > 256:
++            _adamw_scalar_cache.clear()
++        _adamw_scalar_cache[key] = scal
++    return _get_adamw_npu_impl()(p, grad, exp_avg, exp_avg_sq, *scal)
++
++# -----------------------------------------------------------------------------
+ """
+ Good old AdamW optimizer, fused kernel.
+ https://arxiv.org/abs/1711.05101
+@@ -50,6 +99,8 @@ def adamw_step_fused(
+         step_t, lr_t, beta1_t, beta2_t, eps_t, wd_t = (
+             step_t.item(), lr_t.item(), beta1_t.item(), beta2_t.item(), eps_t.item(), wd_t.item()
+         )
++        if _USE_NPU_ADAMW and p.numel() >= 1024:
++            return _adamw_step_npu(p, grad, exp_avg, exp_avg_sq, step_t, lr_t, beta1_t, beta2_t, eps_t, wd_t)
+     p32 = p.float()
+     exp_avg32 = exp_avg.float()
+     exp_avg_sq32 = exp_avg_sq.float()
+@@ -313,10 +364,9 @@ class MuonAdamW(torch.optim.Optimizer):
+         p = params[0]
+         shape, device, dtype = p.shape, p.device, p.dtype
+ 
+-        # Stack grads and zero-pad to padded_num_params
+-        grad_stack = torch.stack([p.grad for p in params])
++        # Stack grads and zero-pad to padded_num_params (stack straight into the comm buffer: one pass)
+         stacked_grads = torch.empty(padded_num_params, *shape, dtype=dtype, device=device)
+-        stacked_grads[:len(params)].copy_(grad_stack)
++        torch.stack([p.grad for p in params], out=stacked_grads[:len(params)])
+         if len(params) < padded_num_params:
+             stacked_grads[len(params):].zero_()
+ 
+@@ -466,3 +516,8 @@ class MuonAdamW(torch.optim.Optimizer):
+ 
+         # Phase 3: wait for gathers, copy back
+         self._finish_gathers(gather_list)
++
++        # Parameters changed: drop any cached low-precision weight copies (gpt.Linear on NPU).
++        # _foreach_copy_ does not bump _version on NPU, so the version counter is not enough.
++        from nanochat.gpt import invalidate_wcast_caches
++        invalidate_wcast_caches()

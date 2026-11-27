@@ -1,0 +1,150 @@
+--- <SHARED_FS>	2026-09-23 17:32:40.000000000 +0800
++++ <WORK_DIR>.py	2026-11-26 16:18:30.000000000 +0800
+@@ -31,6 +31,7 @@
+         self.output_buffers: Dict[str, torch.Tensor] = {}
+ 
+         self._graph: Optional[torch.cuda.CUDAGraph] = None
++        self.gdn_state_indices_buf: Optional[torch.Tensor] = None
+         self._is_encoder_decoder_model = is_encoder_decoder_model
+         self.use_mla = vllm_config.model_config.use_mla
+         self.enable_mla_hw_ifa = vllm_config.model_config.enable_mla_hw_ifa
+@@ -166,6 +167,18 @@
+             self.input_buffers["encoder_positions"].copy_(
+                 kwargs['encoder_positions'], non_blocking=True)
+ 
++        # Copy dynamic GDN state slot indices into the static captured buffer (padding -> scratch slot 0).
++        if self.gdn_state_indices_buf is not None:
++            gdn_meta_dict = getattr(get_forward_context(), "gdn_attn_metadata", None)
++            if gdn_meta_dict is not None:
++                gdn_meta = gdn_meta_dict.get("__gdn_shared__")
++                if gdn_meta is not None:
++                    n_dec = gdn_meta.num_decodes
++                    real_slots = gdn_meta.non_spec_state_indices_tensor[:n_dec]
++                    if n_dec < self.gdn_state_indices_buf.shape[0]:
++                        self.gdn_state_indices_buf.zero_()
++                    self.gdn_state_indices_buf[:n_dec].copy_(real_slots, non_blocking=True)
++
+         # Run the graph.
+         self.graph.replay()
+         if (not self.use_mla) or self.enable_mla_hw_ifa:
+--- <SHARED_FS>	2026-11-21 19:41:35.000000000 +0800
++++ <WORK_DIR>.py	2026-11-26 16:28:25.000000000 +0800
+@@ -30,8 +30,8 @@
+         unsupported.append("V1 multiprocessing (set VLLM_ENABLE_V1_MULTIPROCESSING=0)")
+     if model.dtype != torch.bfloat16:
+         unsupported.append("non-BF16 model dtype")
+-    if not model.enforce_eager:
+-        unsupported.append("NPU graphs (set enforce_eager=True)")
++    if not model.enforce_eager and getattr(model, "npu_graph_type", "eager") != "acl_graph":
++        unsupported.append("non-ACLGraph NPU graphs (set enforce_eager=True or npu_graph_type=acl_graph)")
+     if getattr(model, "enable_sleep_mode", False):
+         unsupported.append("sleep mode")
+     if getattr(cache, "enable_prefix_caching", False) or getattr(cache, "ares_id_caching", False):
+@@ -205,6 +205,96 @@
+                 for state in module.kv_cache:
+                     state.zero_()
+ 
++
++    def capture_model(self) -> None:
++        import time
++        from ares.engines._vllm_0_8_5.forward_context import set_forward_context
++        from ares.engines._vllm_0_8_5.utils import GiB_bytes
++        
++        from ares.engines.vllm_plugins.ascend.worker.acl_graph import ACLGraphRunner
++        from ares.engines.vllm_plugins.ascend.worker.model_runner_v1 import EPMetadata, graph_capture
++
++        assert not self.model_config.enforce_eager
++        start_time = time.perf_counter()
++        start_free_gpu_memory = torch.cuda.mem_get_info()[0]
++
++        all_sizes = self.vllm_config.compilation_config.cudagraph_capture_sizes
++        capture_sizes = [bs for bs in all_sizes if bs <= self.max_num_reqs]
++        if not capture_sizes:
++            capture_sizes = [self.max_num_reqs]
++        max_batch_size = max(capture_sizes)
++        input_tokens = torch.zeros(max_batch_size, dtype=torch.long, device=self.device)
++        input_positions = torch.zeros(max_batch_size, dtype=torch.long, device=self.device)
++
++        try:
++            with self.attn_metadata_builder.graph_capture(max_batch_size), graph_capture(
++                    self.device) as graph_capture_context:
++                for batch_size in capture_sizes:
++                    attn_metadata = (
++                        self.attn_metadata_builder.graph_capture_get_metadata_for_batch(
++                            batch_size,
++                            is_encoder_decoder_model=self.model_config.is_encoder_decoder))
++
++                    graph_runner = ACLGraphRunner(
++                        self.model, self.attn_backend.get_name(),
++                        self.attn_metadata_builder.graph_clone(batch_size),
++                        self.model_config.is_encoder_decoder,
++                        self.vllm_config)
++
++                    # Static GDN decode metadata pointing to scratch slot 0
++                    static_state_indices = torch.zeros(batch_size, dtype=torch.int32, device=self.device)
++                    static_offsets = torch.arange(batch_size + 1, dtype=torch.int64, device=self.device)
++                    static_seq_lens = torch.cat((
++                        torch.zeros(1, dtype=torch.int32),
++                        torch.ones(batch_size, dtype=torch.int32),
++                    )).to(self.device)
++                    gdn_meta = GDNAttentionMetadata(
++                        num_prefills=0,
++                        num_prefill_tokens=0,
++                        num_decodes=batch_size,
++                        num_decode_tokens=batch_size,
++                        num_actual_tokens=batch_size,
++                        has_initial_state=None,
++                        non_spec_query_start_loc=static_offsets,
++                        non_spec_state_indices_tensor=static_state_indices,
++                        chunk_indices=None,
++                        chunk_offsets=None,
++                    )
++                    gdn_meta.recurrent_actual_seq_lengths = static_seq_lens
++                    self._gdn_metadata = {"__gdn_shared__": gdn_meta}
++
++                    capture_inputs = {
++                        "input_ids": input_tokens[:batch_size],
++                        "positions": input_positions[..., :batch_size],
++                        "hidden_or_intermediate_states": None,
++                        "intermediate_inputs": None,
++                        "kv_caches": None,
++                        "attn_metadata": attn_metadata,
++                        "memory_pool": self.graph_memory_pool,
++                        "stream": graph_capture_context.stream,
++                    }
++
++                    ep_metadata = EPMetadata(batch_size, True, False, True).post_init(self.vllm_config)
++                    with set_forward_context(
++                            attn_metadata, self.vllm_config, ep_metadata=ep_metadata,
++                            dcp_full_layer_parallel_sq=self._full_layer_parallel_sq(attn_metadata)):
++                        graph_runner.capture(**capture_inputs)
++
++                    graph_runner.gdn_state_indices_buf = static_state_indices
++                    graph_runner.register_forward_pre_hook(self._attach_gdn_metadata)
++                    self.graph_memory_pool = graph_runner.graph.pool()
++                    self.graph_runners[batch_size] = graph_runner
++        finally:
++            self._gdn_metadata = None
++            for module in self.gdn_layers.values():
++                for state in module.kv_cache:
++                    state[0].zero_()
++
++        elapsed_time = time.perf_counter() - start_time
++        end_free_gpu_memory = torch.cuda.mem_get_info()[0]
++        cuda_graph_size = start_free_gpu_memory - end_free_gpu_memory
++        print(f"[Qwen35 ACLGraph] Captured sizes={capture_sizes} in {elapsed_time:.1f}s, took {cuda_graph_size / GiB_bytes:.2f} GiB", flush=True)
++
+     def _clear_slot(self, slot):
+         for module in self.gdn_layers.values():
+             for state in module.kv_cache:
+--- <SHARED_FS>	2026-09-23 17:32:40.000000000 +0800
++++ <WORK_DIR>.py	2026-11-26 16:32:40.000000000 +0800
+@@ -37,7 +37,7 @@
+         decode_metadata.context_lens_list.extend(repeat(0, pad_size))
+     if hasattr(decode_metadata, "_actual_seq_lens_list"):
+         decode_metadata._actual_seq_lens_list.extend(repeat(0, pad_size))
+-    if hasattr(runner, "batch_seq_mask") and decode_metadata.batch_seq_mask is not None:
++    if hasattr(runner, "batch_seq_mask") and getattr(decode_metadata, "batch_seq_mask", None) is not None:
+         runner.batch_seq_mask[attn_metadata.num_decode_tokens:num_input_tokens].fill_(False)
+         decode_metadata.batch_seq_mask = runner.batch_seq_mask[:num_input_tokens]
+ 

@@ -1,0 +1,7 @@
+c650076 r6: custom _FastQKRMSNormFn skipping redundant 196k-row dw reduction in 4D QK-norm backward (1.6233x, PASS N1)
+0629107 r5: custom _FastReLU2Fn analytical backward eliminating ReluGrad and double Mul+Add (1.5523x, PASS N1)
+15a4094 r4: replace F.relu(x).square() with y=F.relu(x); y*y to eliminate Pow kernel (1.4673x, PASS N1)
+0e9e01b r3: fused torch_npu.npu_rotary_mul with precomputed cos_full/sin_full_neg (1.3832x, PASS N1)
+93a416c r2: native BSND npu_fusion_attention + sparse_mode=4 sliding window + folded QK scale (1.3073x, PASS N1)
+12b89ce r1: fused torch_npu.npu_rms_norm (1.1941x, PASS N1)
+03e1b2b baseline: clean pytorch_npu port of nanochat D24

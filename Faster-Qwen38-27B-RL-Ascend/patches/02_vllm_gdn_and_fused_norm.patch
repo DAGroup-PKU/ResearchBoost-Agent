@@ -1,0 +1,369 @@
+--- <SHARED_FS>	2026-09-23 17:32:40.000000000 +0800
++++ <WORK_DIR>.py	2026-11-27 01:37:11.000000000 +0800
+@@ -1,11 +1,5 @@
+ # SPDX-License-Identifier: Apache-2.0
+-"""Small Ascend-only primitives for Qwen3.5/3.8 gated delta attention.
+-
+-The repository's bundled GDN implementation is CUDA/Triton specific.  Keep the
+-fallback here deliberately narrow: causal convolution uses ordinary PyTorch
+-NPU tensors, prefill uses the TorchNPU fused chunk operator, and one-token
+-decode keeps the recurrent state in FP32 with ordinary tensor operations.
+-"""
++"""Optimized Ascend primitives for Qwen3.5/3.8 gated delta attention (RBA Track 3)."""
+ 
+ from __future__ import annotations
+ 
+@@ -15,6 +9,10 @@
+ import torch.nn.functional as F
+ 
+ 
++_PREFILL_REC_GRAPHS: dict = {}
++_PREFILL_GRAPH_M = 64
++
++
+ def _as_int_list(values: torch.Tensor | Sequence[int]) -> list[int]:
+     if isinstance(values, torch.Tensor):
+         return [int(value) for value in values.tolist()]
+@@ -137,52 +135,89 @@
+     return query, key, value, g, beta
+ 
+ 
+-def chunk_gdn_prefill(
+-    query: torch.Tensor,
+-    key: torch.Tensor,
+-    value: torch.Tensor,
+-    g: torch.Tensor,
+-    beta: torch.Tensor,
+-    initial_state: torch.Tensor,
+-    query_start_loc: torch.Tensor,
+-    scale: float,
+-) -> tuple[torch.Tensor, torch.Tensor]:
+-    """Run packed GDN prefill, preferring the TorchNPU fused operator.
++def _batched_solve_unit_lower_tri(L_strict: torch.Tensor) -> torch.Tensor:
++    prev_hf32 = getattr(torch.npu.matmul, "allow_hf32", None) if hasattr(torch, "npu") else None
++    if prev_hf32 is True:
++        torch.npu.matmul.allow_hf32 = False
++    try:
++        return _batched_solve_unit_lower_tri_impl(L_strict)
++    finally:
++        if prev_hf32 is True:
++            torch.npu.matmul.allow_hf32 = True
++
+ 
+-    The older, deeply customized 910C image used by ARES exposes the recurrent
+-    operator but not ``npu_chunk_gated_delta_rule``.  Keep a local tensor-only
+-    fallback so this model does not require upgrading vLLM or vllm-ascend.
++def _batched_solve_unit_lower_tri_impl(L_strict: torch.Tensor) -> torch.Tensor:
++    """Compute (I + L_strict)^{-1} for strictly lower-triangular [..., N, N] in FP32.
++
++    Uses 2-level (8x8 block) forward substitution via pure NPU matmuls, avoiding
++    slow torch.linalg.solve_triangular fallback on Ascend 910C.
+     """
+-    try:
+-        import torch_npu
+-    except ImportError as exc:  # pragma: no cover - exercised in the 910C image
+-        raise RuntimeError("Qwen GDN on Ascend requires torch_npu") from exc
+-    operator = getattr(torch_npu, "npu_chunk_gated_delta_rule", None)
+-    if operator is None:
+-        return torch_chunk_gdn_prefill(
+-            query,
+-            key,
+-            value,
+-            g,
+-            beta,
+-            initial_state,
+-            query_start_loc,
+-            scale,
+-        )
+-    if query.dtype != torch.bfloat16 or key.dtype != torch.bfloat16 or value.dtype != torch.bfloat16:
+-        raise TypeError("npu_chunk_gated_delta_rule requires BF16 Q/K/V")
+-    actual_seq_lengths = (query_start_loc[1:] - query_start_loc[:-1]).to(torch.int32)
+-    output, final_state = operator(
+-        query.contiguous(),
+-        key.contiguous(),
+-        value.contiguous(),
+-        beta=beta.to(torch.bfloat16).contiguous(),
+-        initial_state=initial_state.to(torch.bfloat16).contiguous(),
+-        actual_seq_lengths=actual_seq_lengths,
+-        scale=scale,
+-        g=g.float().contiguous(),
++    N = L_strict.shape[-1]
++    BS = 8
++    NB = N // BS
++    # Level 1: exact forward substitution on NB diagonal BSxBS blocks
++    diag_L = torch.stack(
++        [L_strict[..., b * BS : (b + 1) * BS, b * BS : (b + 1) * BS] for b in range(NB)],
++        dim=-3,
+     )
+-    return output, final_state
++    diag_inv = torch.zeros_like(diag_L)
++    diag_inv.diagonal(dim1=-2, dim2=-1).fill_(1.0)
++    for i in range(1, BS):
++        diag_inv[..., i, :i] = -torch.matmul(
++            diag_L[..., i : i + 1, :i],
++            diag_inv[..., :i, :i].clone(),
++        ).squeeze(-2)
++
++    # Level 2: block forward substitution across NB panels of BS rows
++    inv = torch.zeros_like(L_strict)
++    for b in range(NB):
++        r0, r1 = b * BS, (b + 1) * BS
++        inv_bb = diag_inv[..., b, :, :]
++        inv[..., r0:r1, r0:r1] = inv_bb
++        if r0 > 0:
++            rhs = torch.matmul(L_strict[..., r0:r1, :r0], inv[..., :r0, :r0].clone())
++            inv[..., r0:r1, :r0] = -torch.matmul(inv_bb, rhs)
++    return inv
++
++
++def _get_prefill_rec_graph(device, H: int, C: int, Dk: int, Dv: int):
++    key = (str(device), H, C, Dk, Dv)
++    entry = _PREFILL_REC_GRAPHS.get(key)
++    if entry is not None:
++        return entry
++    M = _PREFILL_GRAPH_M
++    buf_v = torch.empty((M, H, C, Dv), dtype=torch.float32, device=device)
++    buf_dk = torch.empty((M, H, C, Dk), dtype=torch.float32, device=device)
++    buf_qd = torch.empty((M, H, C, Dk), dtype=torch.float32, device=device)
++    buf_attn = torch.empty((M, H, C, C), dtype=torch.float32, device=device)
++    buf_kd_t = torch.empty((M, H, Dk, C), dtype=torch.float32, device=device)
++    buf_elg = torch.empty((M, H, 1, 1), dtype=torch.float32, device=device)
++    buf_state = torch.zeros((H, Dk, Dv), dtype=torch.float32, device=device)
++    buf_out = torch.empty((M, H, C, Dv), dtype=torch.float32, device=device)
++
++    def _body():
++        st = buf_state
++        for i in range(M):
++            adj_v = buf_v[i] - torch.matmul(buf_dk[i], st)
++            buf_out[i].copy_(torch.matmul(buf_qd[i], st) + torch.matmul(buf_attn[i], adj_v))
++            st = st * buf_elg[i] + torch.matmul(buf_kd_t[i], adj_v)
++        buf_state.copy_(st)
++
++    buf_v.zero_(); buf_dk.zero_(); buf_qd.zero_(); buf_attn.zero_(); buf_kd_t.zero_(); buf_elg.fill_(1.0)
++    stream = torch.npu.Stream(device=device)
++    stream.wait_stream(torch.npu.current_stream(device))
++    with torch.npu.stream(stream):
++        for _ in range(2):
++            _body()
++    torch.npu.current_stream(device).wait_stream(stream)
++    torch.npu.synchronize(device)
++    g = torch.npu.NPUGraph()
++    with torch.npu.graph(g, stream=stream):
++        _body()
++    torch.npu.synchronize(device)
++    entry = (g, buf_v, buf_dk, buf_qd, buf_attn, buf_kd_t, buf_elg, buf_state, buf_out)
++    _PREFILL_REC_GRAPHS[key] = entry
++    return entry
+ 
+ 
+ def _single_sequence_chunk_gdn(
+@@ -195,83 +230,106 @@
+     scale: float,
+     chunk_size: int = 64,
+ ) -> tuple[torch.Tensor, torch.Tensor]:
+-    """Tensor-only chunk GDN for one sequence.
+-
+-    Internally the state is transposed to ``[H, Dk, Dv]`` so the chunk update
+-    is expressed as batched matrix multiplies. The public/cache layout stays
+-    ``[H, Dv, Dk]``, matching the model runner's state shape.
+-    """
++    """Vectorized chunk-parallel GDN prefill on NPU with fast solve_tril + NPUGraph recurrence."""
+     output_dtype = value.dtype
++    sequence_length = query.shape[0]
+     key_heads = query.shape[1]
+     value_heads = value.shape[1]
+     if value_heads % key_heads:
+         raise ValueError("GDN value heads must be divisible by key heads")
+     repeats = value_heads // key_heads
+-    query = query.float().repeat_interleave(repeats, dim=1).transpose(0, 1)
+-    key = key.float().repeat_interleave(repeats, dim=1).transpose(0, 1)
+-    value = value.float().transpose(0, 1)
+-    g = g.float().transpose(0, 1)
+-    beta = beta.float().transpose(0, 1)
+-
+-    sequence_length = query.shape[1]
+-    pad = (-sequence_length) % chunk_size
+-    if pad:
+-        query = F.pad(query, (0, 0, 0, pad))
+-        key = F.pad(key, (0, 0, 0, pad))
+-        value = F.pad(value, (0, 0, 0, pad))
+-        g = F.pad(g, (0, pad))
+-        beta = F.pad(beta, (0, pad))
+ 
+-    query = query.mul(scale)
++    query = query.float().repeat_interleave(repeats, dim=1) * scale
++    key = key.float().repeat_interleave(repeats, dim=1)
++    value = value.float()
++    g = g.float()
++    beta = beta.float()
++
++    query = query.transpose(0, 1).contiguous()
++    key = key.transpose(0, 1).contiguous()
++    value = value.transpose(0, 1).contiguous()
++    g = g.transpose(0, 1).contiguous()
++    beta = beta.transpose(0, 1).contiguous()
++
++    pad_len = (chunk_size - sequence_length % chunk_size) % chunk_size
++    if pad_len:
++        query = F.pad(query, (0, 0, 0, pad_len))
++        key = F.pad(key, (0, 0, 0, pad_len))
++        value = F.pad(value, (0, 0, 0, pad_len))
++        g = F.pad(g, (0, pad_len))
++        beta = F.pad(beta, (0, pad_len))
++
+     value_beta = value * beta.unsqueeze(-1)
+     key_beta = key * beta.unsqueeze(-1)
+-    tensors = (query, key, value, key_beta, value_beta)
++    num_chunks = query.shape[1] // chunk_size
++    Dk = query.shape[-1]
++    Dv = value.shape[-1]
+     query, key, value, key_beta, value_beta = (
+-        tensor.reshape(value_heads, -1, chunk_size, tensor.shape[-1])
+-        for tensor in tensors
++        tensor.reshape(value_heads, num_chunks, chunk_size, tensor.shape[-1])
++        for tensor in (query, key, value, key_beta, value_beta)
+     )
+-    g = g.reshape(value_heads, -1, chunk_size).cumsum(dim=-1)
++    g = g.reshape(value_heads, num_chunks, chunk_size).cumsum(dim=-1)
+ 
+     upper_with_diagonal = torch.triu(
+         torch.ones((chunk_size, chunk_size), dtype=torch.bool, device=query.device)
+     )
+     upper = torch.triu(upper_with_diagonal, diagonal=1)
+-    identity = torch.eye(chunk_size, dtype=torch.float32, device=query.device)
+     decay = torch.exp((g.unsqueeze(-1) - g.unsqueeze(-2)).tril()).tril()
+-    correction = -((key_beta @ key.transpose(-1, -2)) * decay)
+-    correction.masked_fill_(upper_with_diagonal, 0)
+-    correction = torch.linalg.solve_triangular(
+-        identity - correction,
+-        correction,
+-        upper=False,
+-    )
+-    correction = correction + identity
++
++    # Exact (I - C)^{-1} where C = -tril((key_beta @ key^T) * decay, -1)
++    # => I - C = I + tril((key_beta @ key^T) * decay, -1)
++    L_strict = ((key_beta @ key.transpose(-1, -2)) * decay).masked_fill(upper_with_diagonal, 0)
++    correction = _batched_solve_unit_lower_tri(L_strict)
++
+     value = correction @ value_beta
+-    decayed_key = correction @ (key_beta * torch.exp(g).unsqueeze(-1))
++    exp_g = torch.exp(g)
++    decayed_key = correction @ (key_beta * exp_g.unsqueeze(-1))
++
++    # Hoist all state-independent per-chunk ops out of the recurrence loop!
++    attention = ((query @ key.transpose(-1, -2)) * decay).masked_fill(upper, 0)
++    q_decayed = query * exp_g.unsqueeze(-1)
++    last_g = g[:, :, -1]
++    exp_last_g = torch.exp(last_g).unsqueeze(-1).unsqueeze(-1)  # [H, NC, 1, 1]
++    k_decayed_t = (key * torch.exp(last_g.unsqueeze(-1) - g).unsqueeze(-1)).transpose(-1, -2)
+ 
+-    # Convert cache layout [H,Dv,Dk] to the matmul-friendly [H,Dk,Dv].
++    # Convert cache layout [H,Dv,Dk] to matmul-friendly [H,Dk,Dv]
+     state = initial_state.float().transpose(-1, -2).contiguous()
+-    output = torch.empty_like(value)
+-    for chunk_index in range(query.shape[1]):
+-        q_i = query[:, chunk_index]
+-        k_i = key[:, chunk_index]
+-        v_i = value[:, chunk_index]
+-        decay_i = decay[:, chunk_index]
+-        attention = (q_i @ k_i.transpose(-1, -2)) * decay_i
+-        attention.masked_fill_(upper, 0)
+-        adjusted_value = v_i - decayed_key[:, chunk_index] @ state
+-        recurrent_output = (
+-            q_i * torch.exp(g[:, chunk_index]).unsqueeze(-1)
+-        ) @ state
+-        output[:, chunk_index] = recurrent_output + attention @ adjusted_value
+-        last_g = g[:, chunk_index, -1]
+-        state = state * torch.exp(last_g).unsqueeze(-1).unsqueeze(-1)
+-        state = state + (
+-            k_i
+-            * torch.exp(last_g.unsqueeze(-1) - g[:, chunk_index]).unsqueeze(-1)
+-        ).transpose(-1, -2) @ adjusted_value
+ 
+-    output = output.reshape(value_heads, -1, value.shape[-1])[:, :sequence_length]
++    # Chunk-first layout [NC, H, ...] for contiguous block slices into NPUGraph
++    v_cf = value.transpose(0, 1).contiguous()
++    dk_cf = decayed_key.transpose(0, 1).contiguous()
++    qd_cf = q_decayed.transpose(0, 1).contiguous()
++    attn_cf = attention.transpose(0, 1).contiguous()
++    kdt_cf = k_decayed_t.transpose(0, 1).contiguous()
++    elg_cf = exp_last_g.transpose(0, 1).contiguous()
++    out_cf = torch.empty_like(v_cf)
++
++    cur = 0
++    if query.device.type == "npu" and num_chunks >= _PREFILL_GRAPH_M and hasattr(torch.npu, "NPUGraph"):
++        M = _PREFILL_GRAPH_M
++        g_obj, bv, bdk, bqd, battn, bkdt, belg, bst, bout = _get_prefill_rec_graph(
++            query.device, value_heads, chunk_size, Dk, Dv
++        )
++        bst.copy_(state)
++        while cur + M <= num_chunks:
++            nxt = cur + M
++            bv.copy_(v_cf[cur:nxt])
++            bdk.copy_(dk_cf[cur:nxt])
++            bqd.copy_(qd_cf[cur:nxt])
++            battn.copy_(attn_cf[cur:nxt])
++            bkdt.copy_(kdt_cf[cur:nxt])
++            belg.copy_(elg_cf[cur:nxt])
++            g_obj.replay()
++            out_cf[cur:nxt].copy_(bout)
++            cur = nxt
++        state = bst.clone()
++
++    for chunk_index in range(cur, num_chunks):
++        adj_v = v_cf[chunk_index] - torch.matmul(dk_cf[chunk_index], state)
++        out_cf[chunk_index] = torch.matmul(qd_cf[chunk_index], state) + torch.matmul(attn_cf[chunk_index], adj_v)
++        state = state * elg_cf[chunk_index] + torch.matmul(kdt_cf[chunk_index], adj_v)
++
++    output = out_cf.transpose(0, 1).reshape(value_heads, -1, Dv)[:, :sequence_length]
+     return (
+         output.transpose(0, 1).contiguous().to(output_dtype),
+         state.transpose(-1, -2).contiguous(),
+@@ -322,23 +380,35 @@
+     state_indices: torch.Tensor,
+     scale: float,
+ ) -> torch.Tensor:
+-    """One-token GDN recurrence with FP32 request state on NPU tensors."""
++    """Optimized one-token GDN recurrence with FP32 request state on NPU tensors."""
+     indices = state_indices.to(dtype=torch.long)
+     output_dtype = value.dtype
+-    state = recurrent_state.index_select(0, indices).float()
+-    num_key_heads = query.shape[1]
++    state = recurrent_state.index_select(0, indices)
++    if state.dtype != torch.float32:
++        state = state.float()
++    B, num_key_heads, Dk = query.shape
+     num_value_heads = value.shape[1]
++    Dv = value.shape[2]
+     if num_value_heads % num_key_heads:
+         raise ValueError("GDN value heads must be divisible by key heads")
+     repeats = num_value_heads // num_key_heads
+-    query = query.float().repeat_interleave(repeats, dim=1)
+-    key = key.float().repeat_interleave(repeats, dim=1)
+-    value = value.float()
++    query_f = query.float().repeat_interleave(repeats, dim=1)
++    key_f = key.float().repeat_interleave(repeats, dim=1)
++    value_f = value.float()
+ 
+     state.mul_(torch.exp(g.float()).unsqueeze(-1).unsqueeze(-1))
+-    prediction = torch.matmul(state, key.unsqueeze(-1)).squeeze(-1)
+-    delta = (value - prediction) * beta.float().unsqueeze(-1)
+-    state.add_(delta.unsqueeze(-1) * key.unsqueeze(-2))
+-    output = torch.matmul(state, query.unsqueeze(-1)).squeeze(-1) * scale
+-    recurrent_state.index_copy_(0, indices, state.to(recurrent_state.dtype))
++    BH = B * num_value_heads
++    st_3d = state.view(BH, Dv, Dk)
++    k_3d = key_f.reshape(BH, Dk, 1)
++    prediction = torch.bmm(st_3d, k_3d).view(B, num_value_heads, Dv)
++    delta = (value_f - prediction) * beta.float().unsqueeze(-1)
++    # In-place rank-1 update via baddbmm_: eliminates [B, Hv, Dv, Dk] outer-product temp!
++    st_3d.baddbmm_(delta.reshape(BH, Dv, 1), key_f.reshape(BH, 1, Dk))
++    output = torch.bmm(st_3d, query_f.reshape(BH, Dk, 1)).view(B, num_value_heads, Dv) * scale
++    if recurrent_state.dtype == torch.float32:
++        recurrent_state.index_copy_(0, indices, state)
++    else:
++        recurrent_state.index_copy_(0, indices, state.to(recurrent_state.dtype))
+     return output.to(output_dtype)
++
++chunk_gdn_prefill = torch_chunk_gdn_prefill

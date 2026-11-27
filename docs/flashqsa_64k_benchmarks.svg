@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" width="1120" height="380" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <rect width="1120" height="380" fill="#ffffff" rx="12"/>
+  <text x="560" y="32" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">FlashQSA Ascend C 实测性能（Ascend 910C-64G · 真权重 Qwen3.8-Flash-Next 176.7B）</text>
+
+  <!-- Chart A: Prefill HBM -->
+  <rect x="20" y="50" width="346" height="310" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="36" y="74" font-size="13" font-weight="700" fill="#1e293b">(A) 单层 QSA Prefill 显存对比 (GiB)</text>
+  <!-- Legend -->
+  <rect x="36" y="84" width="12" height="10" rx="2" fill="#f87171"/><text x="52" y="93" font-size="10" fill="#475569">R4 稠密 FIA</text>
+  <rect x="130" y="84" width="12" height="10" rx="2" fill="#10b981"/><text x="146" y="93" font-size="10" fill="#475569">FlashQSA (Ascend C)</text>
+  <!-- Baseline axis -->
+  <line x1="48" y1="316" x2="346" y2="316" stroke="#64748b" stroke-width="1.2"/>
+  <!-- 4K -->
+  <rect x="64" y="314" width="22" height="2" fill="#f87171"/><rect x="88" y="315" width="22" height="1" fill="#10b981"/>
+  <text x="87" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">4K</text>
+  <!-- 16K (2.67 vs 0.41, scale 4.5px/GiB) -->
+  <rect x="136" y="304" width="22" height="12" fill="#f87171"/><rect x="160" y="314" width="22" height="2" fill="#10b981"/>
+  <text x="159" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">16K</text>
+  <text x="171" y="300" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">6.5×↓</text>
+  <!-- 32K (10.3 vs 0.78) -->
+  <rect x="208" y="270" width="22" height="46" fill="#f87171"/><rect x="232" y="312" width="22" height="4" fill="#10b981"/>
+  <text x="231" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">32K</text>
+  <text x="243" y="298" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">13.2×↓</text>
+  <!-- 64K (>40 vs 1.52) -->
+  <rect x="280" y="136" width="22" height="180" fill="#f87171"/><rect x="304" y="309" width="22" height="7" fill="#10b981"/>
+  <text x="303" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">64K Full</text>
+  <text x="291" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">&gt;40G OOM</text>
+  <text x="316" y="296" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">1.52G (&gt;26×↓)</text>
+
+  <!-- Chart B: Single-layer 64K Decode Latency -->
+  <rect x="386" y="50" width="346" height="310" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="402" y="74" font-size="13" font-weight="700" fill="#1e293b">(B) 单层 QSA 64K Decode 耗时 (ms)</text>
+  <rect x="402" y="84" width="12" height="10" rx="2" fill="#f87171"/><text x="418" y="93" font-size="10" fill="#475569">R4 稠密 FIA</text>
+  <rect x="496" y="84" width="12" height="10" rx="2" fill="#2563eb"/><text x="512" y="93" font-size="10" fill="#475569">FlashQSA Split-K</text>
+  <line x1="414" y1="316" x2="712" y2="316" stroke="#64748b" stroke-width="1.2"/>
+  <!-- scale: 14px / ms -->
+  <!-- B=1: 1.79 vs 1.24 -->
+  <rect x="444" y="291" width="28" height="25" fill="#f87171"/><rect x="476" y="299" width="28" height="17" fill="#2563eb"/>
+  <text x="474" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">B=1 (eager)</text>
+  <text x="490" y="280" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">1.44× (核0.04ms)</text>
+  <!-- B=16: 6.41 vs 1.27 -->
+  <rect x="542" y="226" width="28" height="90" fill="#f87171"/><rect x="574" y="298" width="28" height="18" fill="#2563eb"/>
+  <text x="572" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">B=16</text>
+  <text x="588" y="290" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">5.05×</text>
+  <!-- B=32: 12.52 vs 2.33 -->
+  <rect x="636" y="141" width="28" height="175" fill="#f87171"/><rect x="668" y="283" width="28" height="33" fill="#2563eb"/>
+  <text x="666" y="334" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">B=32</text>
+  <text x="682" y="275" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">5.36×</text>
+
+  <!-- Chart C: 8-NPU 48-Layer Speedup Breakdown -->
+  <rect x="752" y="50" width="348" height="310" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="768" y="74" font-size="13" font-weight="700" fill="#1e293b">(C) 8 卡 48 层真权重 64K 相对 R4 再加速</text>
+  <!-- Horizontal bars (scale 31px / 1x) -->
+  <g font-size="10.5" font-weight="700">
+    <text x="768" y="122" fill="#334155">QSA Indexer (12L)</text>
+    <rect x="878" y="106" width="187" height="24" rx="4" fill="#0ea5e9"/><text x="1071" y="122" fill="#0f172a">6.04×</text>
+
+    <text x="768" y="168" fill="#334155">8卡 64K Decode B1</text>
+    <rect x="878" y="152" width="102" height="24" rx="4" fill="#059669"/><text x="986" y="168" fill="#0f172a">3.29×</text>
+
+    <text x="768" y="214" fill="#334155">QSA 总计 (12L)</text>
+    <rect x="878" y="198" width="79" height="24" rx="4" fill="#0284c7"/><text x="963" y="214" fill="#0f172a">2.54×</text>
+
+    <text x="768" y="260" fill="#334155">GDN 36L (C=256)</text>
+    <rect x="878" y="244" width="58" height="24" rx="4" fill="#6366f1"/><text x="942" y="260" fill="#0f172a">1.86×</text>
+
+    <text x="768" y="306" fill="#334155">8卡 64K Prefill</text>
+    <rect x="878" y="290" width="47" height="24" rx="4" fill="#10b981"/><text x="931" y="306" fill="#0f172a">1.52×</text>
+  </g>
+  <text x="768" y="346" font-size="10" fill="#475569">注：以上全部是在已提速 45×/16× 的 R4 基础上再叠加速</text>
+</svg>
