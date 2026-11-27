@@ -40,7 +40,9 @@ Under identical 8 × Ascend 910C hardware, identical frozen `bench.py` judges, s
 
 ---
 
-## Distilled Ascend 910C Engineering Playbook (8 Reusable Skills)
+## Distilled Ascend 910C Engineering Playbook (Progressive-Disclosure Skill Package)
+
+See **[`skills/ascend-opt/SKILL.md`](./skills/ascend-opt/SKILL.md)** for the full progressive-disclosure Ascend 910C skill package (`SKILL.md` router + 6 surgical reference cards under `skills/ascend-opt/references/`), ready to drop directly into ResearchBoost-Agent / Claude Code / Antigravity:
 
 1. **Zero-Friction CANN `8.2.RC1` Ascend C Build Chain**: Use `include(compiler/tikcpp/ascendc_kernel_cmake/ascendc.cmake)` + `ascendc_library()` + `TORCH_LIBRARY(..., PrivateUse1)` — avoids missing `bishengcc`/`ASCConfig.cmake` traps.
 2. **192 KB UB Layout + Zero-`PIPE_ALL` Synchronization**: 32B-aligned `UbAlloc`, GQA multi-head K/V reuse (`3×` HBM savings), interleaved `Mul/Axpy`, and single batched `HardEvent::V_S` replacing `PipeBarrier<PIPE_ALL>()`.
