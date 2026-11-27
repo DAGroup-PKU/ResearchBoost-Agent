@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
+  <rect width="1120" height="560" fill="#ffffff" rx="12"/>
+  <text x="560" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Round-by-Round Optimization Trajectories (Profile → Hypothesize → Implement → Frozen Gate)</text>
+
+  <!-- Panel A: NanoChat D24 -->
+  <rect x="24" y="52" width="528" height="236" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="76" font-size="13" font-weight="700" fill="#1e293b">(A) NanoChat D24 Speedrun (8×910C) — Step Latency (ms, lower is better)</text>
+  <line x1="70" y1="250" x2="520" y2="250" stroke="#64748b"/>
+  <line x1="70" y1="95" x2="70" y2="250" stroke="#64748b"/>
+  <g font-size="9.5" fill="#64748b" text-anchor="end">
+    <text x="64" y="254">4,000</text><text x="64" y="202">5,200</text><text x="64" y="150">6,400</text><text x="64" y="100">7,600</text>
+  </g>
+  <line x1="70" y1="225" x2="520" y2="225" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="515" y="219" text-anchor="end" font-size="9.5" font-weight="700" fill="#2563eb">Neon Best: 4,588 ms (1.623×)</text>
+  <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="90,102 158,198 226,217 294,224 362,228 430,230 498,234"/>
+  <g fill="#d97706">
+    <circle cx="90" cy="102" r="4.5"/><circle cx="158" cy="198" r="4.5"/><circle cx="226" cy="217" r="4.5"/>
+    <circle cx="294" cy="224" r="4.5"/><circle cx="362" cy="228" r="4.5"/><circle cx="430" cy="230" r="4.5"/><circle cx="498" cy="234" r="5"/>
+  </g>
+  <g font-size="9.2" font-weight="700" fill="#92400e" text-anchor="middle">
+    <text x="90" y="94">7,448</text><text x="158" y="190">5,210</text><text x="226" y="209">4,767</text>
+    <text x="294" y="216">4,616</text><text x="362" y="244">4,521</text><text x="430" y="244">4,456</text><text x="492" y="246">4,383 (1.70×)</text>
+  </g>
+  <g font-size="9.5" fill="#475569" text-anchor="middle">
+    <text x="90" y="268">Base</text><text x="158" y="268">R1</text><text x="226" y="268">R2</text><text x="294" y="268">R3</text>
+    <text x="362" y="268">R4</text><text x="430" y="268">R5</text><text x="498" y="268">R6</text>
+  </g>
+
+  <!-- Panel B: LLaVA-1.5-7B -->
+  <rect x="568" y="52" width="528" height="236" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="584" y="76" font-size="13" font-weight="700" fill="#1e293b">(B) LLaVA-1.5-7B Multimodal SFT (8×910C) — Step Latency (ms)</text>
+  <line x1="614" y1="250" x2="1064" y2="250" stroke="#64748b"/>
+  <line x1="614" y1="95" x2="614" y2="250" stroke="#64748b"/>
+  <g font-size="9.5" fill="#64748b" text-anchor="end">
+    <text x="608" y="254">0</text><text x="608" y="215">5K</text><text x="608" y="176">10K</text><text x="608" y="137">15K</text><text x="608" y="100">20K</text>
+  </g>
+  <line x1="614" y1="223" x2="1064" y2="223" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1058" y="242" text-anchor="end" font-size="9.5" font-weight="700" fill="#059669">Neon Best: 3,538 ms (5.31× · Real MFU 47.4%)</text>
+  <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="660,105 785,208 910,214 1035,217"/>
+  <g fill="#d97706">
+    <circle cx="660" cy="105" r="4.5"/><circle cx="785" cy="208" r="4.5"/><circle cx="910" cy="214" r="4.5"/><circle cx="1035" cy="217" r="5"/>
+  </g>
+  <g font-size="9.3" font-weight="700" fill="#92400e" text-anchor="middle">
+    <text x="678" y="100">18,770</text><text x="785" y="198">5,376 (3.49×)</text><text x="910" y="204">4,624 (4.06×)</text><text x="1028" y="207">4,284 (4.38×)</text>
+  </g>
+  <g font-size="9.5" fill="#475569" text-anchor="middle">
+    <text x="660" y="268">Base</text><text x="785" y="268">R1 (TND FA)</text><text x="910" y="268">R2 (Fused)</text><text x="1035" y="268">R3a (Ckpt)</text>
+  </g>
+
+  <!-- Panel C: Faster-3DGS -->
+  <rect x="24" y="304" width="528" height="236" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="328" font-size="13" font-weight="700" fill="#1e293b">(C) Faster-3DGS (CUDA → Ascend C) — Per-Iteration Time (ms)</text>
+  <line x1="70" y1="502" x2="520" y2="502" stroke="#64748b"/>
+  <line x1="70" y1="347" x2="70" y2="502" stroke="#64748b"/>
+  <g font-size="9.5" fill="#64748b" text-anchor="end">
+    <text x="64" y="506">0</text><text x="64" y="454">150</text><text x="64" y="402">300</text><text x="64" y="352">460</text>
+  </g>
+  <polyline fill="none" stroke="#10b981" stroke-width="2.8" points="115,357 240,496 365,496 485,497"/>
+  <g fill="#059669">
+    <circle cx="115" cy="357" r="5"/><circle cx="240" cy="496" r="5"/><circle cx="365" cy="496" r="4.5"/><circle cx="485" cy="497" r="5.5"/>
+  </g>
+  <g font-size="9.5" font-weight="700" fill="#065f46" text-anchor="middle">
+    <text x="155" y="355">430.2 ms (1.30 GB)</text>
+    <text x="240" y="482">17.48 ms (24.6×)</text>
+    <text x="365" y="468">R3 V_S Micro-Opt</text>
+    <text x="468" y="484">13.44 ms (32.0×)</text>
+  </g>
+  <g font-size="9.3" fill="#475569" text-anchor="middle">
+    <text x="115" y="520">Baseline</text><text x="240" y="520">R1-2 Raster</text><text x="365" y="520">R3 V_S Sync</text><text x="485" y="520">R4 +Preproc</text>
+  </g>
+
+  <!-- Panel D: Flash-Next 176.7B Decode B=1 -->
+  <rect x="568" y="304" width="528" height="236" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="584" y="328" font-size="13" font-weight="700" fill="#1e293b">(D) Real Flash-Next 176.7B (8×910C) — Decode B=1 Latency (ms/tok)</text>
+  <line x1="614" y1="502" x2="1064" y2="502" stroke="#64748b"/>
+  <line x1="614" y1="347" x2="614" y2="502" stroke="#64748b"/>
+  <g font-size="9.5" fill="#64748b" text-anchor="end">
+    <text x="608" y="506">0</text><text x="608" y="454">180</text><text x="608" y="402">360</text><text x="608" y="352">550</text>
+  </g>
+  <polyline fill="none" stroke="#2563eb" stroke-width="2.8" points="650,359 748,467 846,467 944,472 1042,493"/>
+  <g fill="#2563eb">
+    <circle cx="650" cy="359" r="5"/><circle cx="748" cy="467" r="4.5"/><circle cx="846" cy="467" r="4.5"/><circle cx="944" cy="472" r="4.5"/><circle cx="1042" cy="493" r="5.5"/>
+  </g>
+  <g font-size="9.2" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+    <text x="678" y="356">507.1 ms</text>
+    <text x="748" y="455">125.4 (4.0×)</text>
+    <text x="846" y="441">L4096 41.9×</text>
+    <text x="944" y="460">108.0 (4.7×)</text>
+    <text x="1028" y="482">31.4 (16.1×)</text>
+  </g>
+  <g font-size="9.2" fill="#475569" text-anchor="middle">
+    <text x="650" y="520">Base</text><text x="748" y="520">R1 MoE</text><text x="846" y="520">R2 GDN/QSA</text><text x="944" y="520">R3 Fused</text><text x="1042" y="520">R4 Graph</text>
+  </g>
+</svg>
