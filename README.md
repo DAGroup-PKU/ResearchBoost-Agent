@@ -4,7 +4,11 @@
 
 ---
 
-## 1. At-a-Glance Results (Ascend 910C-64G, `376 TFLOPS/die` BF16 Peak)
+## 1. At-a-Glance Results & Speedup Charts (Ascend 910C-64G, `376 TFLOPS/die` BF16 Peak)
+
+![Ascend 910C Speedup Overview](./docs/speedup_overview_bar.svg)
+
+![Round-by-Round Optimization Trajectories](./docs/round_progression_curves.svg)
 
 | Project | What It Runs | Hardware | Before → After | Speedup | Memory / Exact MFU | Real-World Verification |
 |---|---|---|---|---:|---|---|
@@ -63,7 +67,20 @@
 
 ---
 
-## 4. Agentic Head-to-Head (`GLM-5.4` vs `Neon`) & Reusable Skill Package
+## 4. How We Evaluate (RSI-Infra-Bench Frozen-Judge Protocol) & Open-Sourced Traces
+
+![RBA-Ascend Evaluation Protocol](./docs/evaluation_protocol.svg)
+
+Every speedup in this repository is governed by a strict **RSI-Infra-Bench / RBA frozen-judge protocol**:
+- **Immutable Reference & Judge**: Agents may *only* edit `candidate/` (or build new Ascend C extensions in `ascendc_ext/`). `targets/reference/` and `bench/` are strictly frozen and audited.
+- **Strict Precision Floor**: `allow_hf32=False`, strict BF16 compute + FP32 master/optimizer/softmax state for LLM/VLM/RL, full FP32 for 3DGS — **zero FP8/INT8 downgrade**.
+- **3-Tier Anti-Cheat Verification**: (1) Kernel-level FP32 Golden Reference (`cos_sim = 1.000000`), (2) Frozen Judge `N0`/`N1` check, and (3) End-to-End Real Weights & Real Data Parity (`ClimbMix-400B` Val Loss, Official `Vicuna-7B + mix665k` Val PPL, 33,020-token RL Token-Forcing Logprob Parity, 64K Needle-in-a-Haystack recall, and COLMAP from-scratch 3DGS PSNR/SSIM).
+- **Honest MFU Accounting**: Lookup-only embeddings (`wte`, `value_embeds`, PLE N-gram tables) are excluded via `num_matmul_params()` and measured against Ascend 910C's `376 TFLOPS/die` BF16 Cube peak.
+- **Full Round-by-Round Traces Open-Sourced**: Browse **[`traces/`](./traces/README.md)** for complete sanitized engineering logs (including rejected dead ends) across all 7 runs.
+
+---
+
+## 5. Agentic Head-to-Head (`GLM-5.4` vs `Neon`) & Reusable Skill Package
 
 | Track | Agent | Final Step Time | Speedup | Exact BF16 MFU | Peak HBM | Parity |
 |---|---|---:|---:|---:|---:|---|

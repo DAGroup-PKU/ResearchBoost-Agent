@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 460" width="1120" height="460" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <rect width="1120" height="460" fill="#ffffff" rx="12"/>
+  <text x="560" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Ascend 910C 全栈 RBA 加速比总览（各赛道端到端实测 · 严格 BF16/FP32）</text>
+  <text x="560" y="55" text-anchor="middle" font-size="12" fill="#475569">注：横轴采用对数刻度以同时清晰展示 1.7× 预训练优化与 45.3×/74.1× 算子级突破</text>
+
+  <!-- Grid lines (log scale: x = 290 + log10(val) * 390, val in [1, 100]) -->
+  <!-- 1x: 290, 2x: 407, 5x: 563, 10x: 680, 20x: 797, 50x: 953, 80x: 1032 -->
+  <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3">
+    <line x1="290" y1="74" x2="290" y2="410"/>
+    <line x1="407" y1="74" x2="407" y2="410"/>
+    <line x1="563" y1="74" x2="563" y2="410"/>
+    <line x1="680" y1="74" x2="680" y2="410"/>
+    <line x1="797" y1="74" x2="797" y2="410"/>
+    <line x1="953" y1="74" x2="953" y2="410"/>
+  </g>
+  <g font-size="11" fill="#64748b" text-anchor="middle" font-weight="600">
+    <text x="290" y="430">1×</text>
+    <text x="407" y="430">2×</text>
+    <text x="563" y="430">5×</text>
+    <text x="680" y="430">10×</text>
+    <text x="797" y="430">20×</text>
+    <text x="953" y="430">50×</text>
+  </g>
+
+  <!-- Bars: width = log10(val)*390 -->
+  <g font-size="11.5" font-weight="700">
+    <!-- 1. 3DGS Forward 74.1x: log10(74.1)=1.87 -> 729 -->
+    <text x="278" y="99" text-anchor="end" fill="#1e293b">Faster-3DGS · Forward (Ascend C)</text>
+    <rect x="290" y="83" width="729" height="22" rx="4" fill="#059669"/>
+    <text x="1026" y="99" fill="#065f46">74.1× (352.6 → 4.76 ms)</text>
+
+    <!-- 2. Flash-Next L4096 45.32x: log10=1.656 -> 646 -->
+    <text x="278" y="133" text-anchor="end" fill="#1e293b">Flash-Next 176.7B · L4096 Prefill (8卡)</text>
+    <rect x="290" y="117" width="646" height="22" rx="4" fill="#2563eb"/>
+    <text x="943" y="133" fill="#1e3a8a">45.32× (5,334 tok/s)</text>
+
+    <!-- 3. 3DGS E2E 32.01x: log10=1.505 -> 587 -->
+    <text x="278" y="167" text-anchor="end" fill="#1e293b">Faster-3DGS · 端到端单步 &amp; 1K 训练</text>
+    <rect x="290" y="151" width="587" height="22" rx="4" fill="#10b981"/>
+    <text x="884" y="167" fill="#065f46">32.01× (738s → 23s, 30.5dB)</text>
+
+    <!-- 4. Flash-Next B=1 16.13x: log10=1.208 -> 471 -->
+    <text x="278" y="201" text-anchor="end" fill="#1e293b">Flash-Next 176.7B · B=1 Decode (8卡)</text>
+    <rect x="290" y="185" width="471" height="22" rx="4" fill="#0284c7"/>
+    <text x="768" y="201" fill="#0c4a6e">16.13× (507 → 31.4 ms)</text>
+
+    <!-- 5. Qwen3.8 RL Rollout Wall 6.98x: log10=0.844 -> 329 -->
+    <text x="278" y="235" text-anchor="end" fill="#1e293b">Qwen3.8-27B 256K RL · Rollout Wall</text>
+    <rect x="290" y="219" width="329" height="22" rx="4" fill="#7c3aed"/>
+    <text x="626" y="235" fill="#4c1d95">6.98× (167.7 → 24.0 s)</text>
+
+    <!-- 6. FlashQSA 64K Decode B=32 5.36x: log10=0.729 -> 284 -->
+    <text x="278" y="269" text-anchor="end" fill="#1e293b">FlashQSA 64K · 单层 Decode B=32</text>
+    <rect x="290" y="253" width="284" height="22" rx="4" fill="#0ea5e9"/>
+    <text x="581" y="269" fill="#0369a1">5.36× (另 64K Full 显存 &gt;26×↓)</text>
+
+    <!-- 7. LLaVA Bench 5.31x: log10=0.725 -> 283 -->
+    <text x="278" y="303" text-anchor="end" fill="#1e293b">Faster-LLaVA 7B · 8卡训练 (Bench/真数据)</text>
+    <rect x="290" y="287" width="283" height="22" rx="4" fill="#d97706"/>
+    <text x="580" y="303" fill="#92400e">5.31× bench / 4.20× 真权重 (MFU 47.4%)</text>
+
+    <!-- 8. Qwen3.8 Actor GDN 3.77x: log10=0.576 -> 225 -->
+    <text x="278" y="337" text-anchor="end" fill="#1e293b">Qwen3.8-27B 256K · Actor GDN (N0 精确)</text>
+    <rect x="290" y="321" width="225" height="22" rx="4" fill="#8b5cf6"/>
+    <text x="522" y="337" fill="#5b21b6">3.77× (9,972 → 2,647 ms, 0.0 误差)</text>
+
+    <!-- 9. FlashQSA 64K 8-NPU Decode 3.29x: log10=0.517 -> 202 -->
+    <text x="278" y="371" text-anchor="end" fill="#1e293b">FlashQSA 64K · 8卡 48层 Decode (叠 R4)</text>
+    <rect x="290" y="355" width="202" height="22" rx="4" fill="#06b6d4"/>
+    <text x="499" y="371" fill="#155e75">3.29× over R4 (131.5 → 40.0 ms)</text>
+
+    <!-- 10. NanoChat D24 1.70x / 1.62x: log10=0.230 -> 90 -->
+    <text x="278" y="405" text-anchor="end" fill="#1e293b">Faster-NanoChat D24 · 8卡预训练</text>
+    <rect x="290" y="389" width="90" height="22" rx="4" fill="#f59e0b"/>
+    <text x="387" y="405" fill="#92400e">1.70× GLM-5.4 / 1.62× Neon (MFU 38.0%)</text>
+  </g>
+</svg>
