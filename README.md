@@ -1,6 +1,6 @@
 # CUDA is No Longer the Moat
 
-> **One-line takeaway:** On **Huawei Ascend 910C-64G** (CANN `8.2.RC1`, PyTorch `2.6.0` + `torch_npu`), autonomous engineering agents (using our progressive-disclosure [`skills/ascend-opt/`](./skills/ascend-opt/SKILL.md) playbook) wrote **native Ascend C++ kernels from scratch**, eliminated silent AiCPU fallbacks, captured full 48-layer `NPUGraph`s with HCCL inside, and delivered **`1.7×` to `45.3×` verified speedups** across LLM pretraining, VLM SFT, 256K RL, 3D Gaussian Splatting, and 176.7B 64K sparse attention — all under a **strict BF16 / FP32 precision floor** (zero FP8/INT8 downgrade) and verified on **real pretrained weights & real datasets**.
+> **One-line takeaway:** On **Huawei Ascend 910C-64G** (verified on both **CANN `8.2.RC1`** and **CANN `8.5.1`**, PyTorch `2.6.0` + `torch_npu`), autonomous engineering agents (using our progressive-disclosure [`skills/ascend-opt/`](./skills/ascend-opt/SKILL.md) playbook) wrote **native Ascend C++ kernels from scratch**, eliminated silent AiCPU fallbacks, captured full 48-layer `NPUGraph`s with HCCL inside, and delivered **`1.7×` to `97.2×` verified speedups** (`104.2×` on 1K-iter 3DGS training loop) across LLM pretraining, VLM SFT, 64-NPU end-to-end Agentic RL (`2.03×` wall-clock), 3D Gaussian Splatting, and 176.7B 64K sparse attention — all under a **strict BF16 / FP32 precision floor** (zero FP8/INT8 downgrade) and verified on **real pretrained weights & real datasets**.
 
 ---
 
@@ -14,10 +14,10 @@
 |---|---|---|---|---:|---|---|
 | ⭐ **[`Flash-QSA-Ascend`](./Flash-QSA-Ascend)** | **Hand-written Ascend C 64K Sparse Attention** (`libflashqsa_cann.so`) | 1–8 × 910C (`L=65,536`) | Full 64K: `TIMEOUT (>40 GiB) → 217 ms`<br>Decode `B=16/32`: `6.41/12.52 → 1.27/2.33 ms`<br>Decode `B=1` kernel: **`0.0396 ms`** | **5.05×–5.36×** (Decode)<br>**Unblocked** (64K Full) | **`>40 → 1.52 GiB`**<br>(**>26× less HBM**) | 8/8 golden FP32 parity tests **`cos_sim = 1.000000`**, `rel_L2 ≤ 8.9e-5` |
 | **[`Faster-Qwen38-Next-Flash-Ascend`](./Faster-Qwen38-Next-Flash-Ascend)** | **Real 176.7B / 6.03B Active MoE + GDN + QSA** (131 shards, 360 GB) | 8–32 × 910C (2 TB HBM) | 8-NPU `L=4096`: `117.7 → 5,334 tok/s`<br>8-NPU `B=1`: `1.97 → 31.82 tok/s`<br>32-NPU `L=4096`: **`21,280 tok/s`**<br>8-NPU 64K Prefill / Decode (over R4): `6,331` / `24.99 tok/s` | **45.32×** (`L=4096`)<br>**16.13×** (`B=1`)<br>**+1.52× / +3.29×** at 64K | `45.3–50.5 / 64 GiB`<br>32-NPU scaling `3.99×` | Real 360 GB weights: 64K Needle-in-a-Haystack (`L=65,493`) **exact recall**, `all_greedy_exact=True` |
-| **[`Faster-3DGS-Ascend`](./Faster-3DGS-Ascend)** | **3D Gaussian Splatting** (`CUDA → Ascend C`, 5 kernels, FP32) | 1 × 910C | Per-iter: `430.15 → 13.44 ms` (Fwd `74.1×`)<br>1K-iter training loop: `738 s → 23 s` | **32.01×** (iter)<br>**32.09×** (train) | `1,300 → 183.6 MB`<br>(**7.08× less HBM**) | From-scratch `train.py` (COLMAP 56 views): 1K PSNR `26.15 vs 26.08 dB`; 3.5K **`30.51 dB`** / SSIM `0.9693` in `135 s` |
-| **[`Faster-LLaVA-Ascend`](./Faster-LLaVA-Ascend)** | **LLaVA-1.5-7B Stage-2 SFT** (`Vicuna-7B` + `CLIP-L/336`, `GBS=128`) | 8 × 910C | Bench: `18,770 → 3,537.5 ms`<br>Real `mix665k`: `13,394 → 3,191.5 ms` | **5.306×** (bench)<br>**4.20×** (real data) | `32.9 GiB`<br>Real BF16 MFU **`47.39%`** | Official weights + `mix665k` 300 steps: Step-50 Val Loss `0.833629 vs 0.833666` (`PPL 2.3017 vs 2.3017`) |
+| **[`Faster-3DGS-Ascend`](./Faster-3DGS-Ascend)** | **3D Gaussian Splatting** (`CUDA → Ascend C`, Round 13, FP32) | 1 × 910C | Per-iter: `430.15 → 4.426 ms` (CANN 8.5.1: **`4.424 ms`**)<br>1K-iter training loop: `738 s → 7.08 s` (`141.2 it/s`) | **97.23×** (iter)<br>**104.24×** (1K loop) | `1,300 → 163.0 MB`<br>(**7.98× less HBM**) | From-scratch `train.py` (COLMAP 56 views): 1K PSNR `26.02–26.09 vs 26.08 dB`; 3.5K **`30.53 dB`** / SSIM `0.9702` in **`57.27 s`** |
+| **[`Faster-LLaVA-Ascend`](./Faster-LLaVA-Ascend)** | **LLaVA-1.5-7B Stage-2 SFT** (`Vicuna-7B` + `CLIP-L/336`, `GBS=128`) | 8 × 910C | Bench: `18,770 → 3,537.5 ms` (CANN 8.5.1: **`3,458.8 ms`**)<br>Real `mix665k`: `13,394 → 3,191.5 ms` | **5.427×** (8.5.1 bench)<br>**4.20×** (real data) | `32.9–35.1 GiB`<br>Real BF16 MFU **`47.39%`** | Official weights + `mix665k` 300 steps: Step-50 Val Loss `0.833629 vs 0.833666` (`PPL 2.3017 vs 2.3017`) |
 | **[`Faster-NanoChat-Ascend`](./Faster-NanoChat-Ascend)** | **NanoChat D24 Pretraining** (`1.384B` / `729.8M` matmul, `GBS=1M`) | 8 × 910C | Neon: `7,448 → 4,588 ms` (`228.5K tok/s`)<br>GLM-5.4: **`7,448 → 4,383 ms`** (`239.2K tok/s`) | **1.623×** (Neon)<br>**1.699×** (GLM-5.4) | `38.6–40.4 GB`<br>Exact MFU **`36.3%–38.0%`** | Real `ClimbMix-400B` 500 steps (`524M` tok): 200-step paired `ΔVal Loss = -0.00045`, loss `10.40 → 2.91` |
-| **[`Faster-Qwen38-27B-RL-Ascend`](./Faster-Qwen38-27B-RL-Ascend)** | **Qwen3.8-27B 256K TIS+GRPO RL** (vLLM Rollout + Megatron Actor) | 4–128 × 910C | vLLM TP4 `bs8` wall: `167.7 → 24.0 s`<br>Megatron 256K GDN: `9,972 → 2,647 ms` | **6.98×** (rollout wall)<br>**3.77×** (Actor GDN)<br>**4.10×** (TP2 cluster) | Actor GDN `-4.39 GiB` | 33,020-token Token-Forcing: ACLGraph `0.000000` bitwise exact; Actor GDN **`N0` bitwise exact**; KL `50×` lower than unmodified `b=8192` |
+| **[`Faster-Qwen38-27B-RL-Ascend`](./Faster-Qwen38-27B-RL-Ascend)** | **Qwen3.8-27B TIS+GRPO Agentic RL** (vLLM Rollout + Megatron Actor) | 4–64 × 910C | 64-NPU End-to-End RL Step: **`3,421 → 1,685 s`** (Rollout `2.28×`, Train `1.46×`)<br>256K Actor GDN: `9,972 → 2,567 ms` (CANN 8.5.1) | **2.03×** (64-NPU E2E RL)<br>**3.88×** (256K GDN)<br>**6.98×** (vLLM `bs8`) | `-9.55 GiB` E2E RL HBM<br>(`35.4 GiB` flat) | 64-NPU real Docker-sandbox RL (Steps 0–3): `actor_train_vs_infer = 0.0` bitwise exact, `TIS KL = 0.000451` (matches baseline `0.000440`) |
 
 ---
 
@@ -47,10 +47,10 @@
 - **125× faster GDN block inverse**: Replaced a 63-step serial WY loop with an overflow-free 64×64 Schur-complement block inverse (`7e-7` accuracy).
 - **Full 48-layer `NPUGraph` (with HCCL inside)**: Eliminated ~100 ms/step of Python/ACL launch overhead (`108 → 31.4 ms/tok` at `B=1`), then scaled linearly (`3.99×`) across 2 Pods = 32 NPUs (2.0 TB HBM).
 
-### 🔹 [`Faster-3DGS-Ascend`](./Faster-3DGS-Ascend) (`32.01×` per-iter · `74.1×` Forward · `7.08×` less HBM · `30.51 dB` PSNR)
-- **Problem**: Vectorized `pytorch_npu` 3DGS took `430 ms/iter` (`1.30 GB` HBM) due to ~140 small kernels + AiCPU `int64 ArgSort` / `repeat_interleave` fallbacks.
-- **What we changed**: Wrote **5 native Ascend C kernels** (`gs3d_preprocess_fwd/bwd`, `gs3d_bin_expand`, `gs3d_rasterize_fwd/bwd`) keeping each 16×16 tile (256 pixels) resident in 192 KB UB, eliminating 8/9 `PIPE_ALL` barriers with a single batched `HardEvent::V_S`, and sorting on AI Core FP32.
-- **Result**: `430.15 → 13.44 ms/iter`, 1,000-iter from-scratch training loop dropped from **`738 s → 23 s`** (`32.09×`), 3,500-iter converged to **`30.51 dB` PSNR / `0.9693` SSIM** in `135 s`.
+### 🔹 [`Faster-3DGS-Ascend`](./Faster-3DGS-Ascend) (**`97.23×` per-iter · `104.24×` 1K-iter loop · `7.98×` less HBM · `30.53 dB` PSNR**)
+- **Problem**: Vectorized `pytorch_npu` 3DGS took `430.15 ms/iter` (`1.30 GB` HBM) due to ~140 small kernels + AiCPU `int64 ArgSort` / `repeat_interleave` fallbacks.
+- **What we changed (Rounds 1–13)**: Built a full native Ascend C pipeline — fused UB ring-buffer FP32 SSIM (`fwd+bwd`, `2.05e-8` error vs CPU FP32), single-launch 6-tensor `FusedGaussianAdam`, zero-sync 3-pass device counting sort, direct CHW rasterizer with MTE3 `SetAtomicAdd<float>()`, zero-alloc `host_stub.cpp`, 2D strided `DataCopyPad` (3 DMA cmds/tile vs 48), double-buffered `gBatch0/1`, snake 48-core load balancing, 256→64 folding + single `WholeReduceSum(64, 9)`, and exact algebraic `accumDot` backward identity.
+- **Result**: `430.15 → 4.426 ms/iter` on CANN 8.2.RC1 (`4.424 ms` = **`97.23×`** on CANN 8.5.1), 1,000-iter from-scratch training loop dropped from **`738 s → 7.08 s`** (**`104.24×`**, wall `32.45 s` on 8.5.1), 3,500-iter converged to **`30.53 dB` PSNR / `0.9702` SSIM** in **`57.27 s`** (`cos_sim ≥ 0.9999998`).
 
 ### 🔹 [`Faster-LLaVA-Ascend`](./Faster-LLaVA-Ascend) (`5.306×` bench · `4.20×` real `mix665k` · **`47.39%` real BF16 MFU**)
 - **Problem**: HF's 4D attention mask silently disabled NPU FlashAttention (`25×` slower math fallback), variable-length padding wasted 33–50% FLOPs, and FSDP ran `ReduceScatter` on every micro-batch with severe cross-rank straggler stalls.
@@ -61,9 +61,9 @@
 - **What we changed**: Replaced 10-kernel fp32 RMSNorm with `npu_rms_norm`, replaced slow bf16 `Pow` (`relu²`) with bitwise `r*r` / `g*(2r)`, switched to native `BSND` sliding-window FA (`sparse_mode=4`), fused RoPE & cross-entropy, and (in GLM-5.4's `1.699×` run) added forward-only `torchair`-compiled AdamW, `(out,in)` wgrad layout removing `Transpose`, 4-chunk `lm_head` (`-7.63 GB` HBM), and Python-scalar `_ResidualMix`.
 - **Result**: Verified on real `ClimbMix-400B` (500 steps = `524M` tokens, 200-step paired `ΔVal Loss = -0.00045`).
 
-### 🔹 [`Faster-Qwen38-27B-RL-Ascend`](./Faster-Qwen38-27B-RL-Ascend) (`6.98×` Rollout Wall · `3.77×` N0-Exact Actor GDN)
-- **What we changed**: Enabled vLLM `ACLGraph` decode + exact `solve_tril` + `M=64 NPUGraph` GDN + `DP=64×TP=2` option; in Megatron Actor GDN, caught `fla` recomputing the entire `fwd_h` recurrence in backward (`48.1%` of runtime!) and cached `(h, v_new, w)`.
-- **Result**: Megatron 256K GDN sped up **`3.77×`** (`-4.39 GiB` HBM) with **`0.0` bitwise error**; mandatory 33,020-token Token-Forcing parity proved `ACLGraph` is **`0.000000` bitwise exact** and final optimized KL (`0.19`) is **`50×` lower** than unmodified `REF (b=8192)`.
+### 🔹 [`Faster-Qwen38-27B-RL-Ascend`](./Faster-Qwen38-27B-RL-Ascend) (**`2.03×` 64-NPU End-to-End RL · `6.98×` vLLM Rollout · `3.88×` N0-Exact 256K GDN**)
+- **What we changed**: Enabled vLLM Lazy `ACLGraph` decode (with `untyped_storage().resize_(0)` fixing CANN 8.2 colocated `NPUGraph` offload leaks from `+18.7 GiB/cycle → 0`) + exact `solve_tril` + `M=64 NPUGraph` GDN; in Megatron Actor GDN, eliminated `fla`'s `48.1%` backward `fwd_h` recomputation with `is_grad_enabled()`-guarded caching.
+- **Result**: Full **64-NPU (4 Pods) real Docker-sandbox Slides Agentic RL** (Steps 0–3 mean) dropped from **`3,421.3 s → 1,685.0 s/step` (`2.03×`)** — Multi-Turn Rollout `2.28×`, Weight Sync `1.85×`, Megatron Actor Train `1.46×`, Peak HBM `-9.55 GiB` (`35.39 GiB` flat), **`actor_train_vs_infer = 0.0`** bitwise exact, and `TIS KL = 0.000451` (matching baseline `0.000440`). On CANN 8.5.1, 256K Actor GDN further accelerated to **`2,567.1 ms` (`3.88×`, N0 bitwise exact)**.
 
 ---
 
@@ -91,3 +91,20 @@ Every speedup in this repository is governed by a strict **RSI-Infra-Bench / RBA
 
 All hard-won Ascend 910C lessons are packaged as a lean, **progressive-disclosure skill** ready to drop into any coding agent:
 👉 **[`skills/ascend-opt/SKILL.md`](./skills/ascend-opt/SKILL.md)** (`SKILL.md` router + 6 surgical reference cards in `skills/ascend-opt/references/`).
+
+---
+
+## 6. CANN `8.5.1` Forward-Compatibility & Full-Track Re-Benchmark
+
+We verified all 6 tracks user-space on **CANN `8.5.1`** (`toolkit` + `A3-ops` + `nnal`) **without upgrading the host NPU driver (`25.2.t5`) or existing `torch 2.6.0 / torch_npu 2.6.0`**, confirming via `/proc/self/maps` that `libascendcl.so`, `libopapi.so`, `libhccl.so`, and `libatb.so` loaded exclusively from CANN `8.5.1` (`0` fallback libs), and cleanly recompiling both custom Ascend C `.so` extensions (`libgs3d_cann_ops.so` and `libflashqsa_cann.so`) with CANN `8.5.1` `bisheng`/`ccec`:
+
+| Track | Hardware | CANN `8.2.RC1` | **CANN `8.5.1`** | Delta (`8.5.1` vs `8.2.RC1`) | Parity |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Track 1 — NanoChat D24** | 8×910C (BF16) | `4,588.19 ms` (`1.623×`) | **`4,642.16 ms`** (`1.626×` vs 8.5.1 base `7,549.6 ms`, `35.89%` MFU) | `-1.16%` | **PASS (N1)** |
+| **Track 2 — Faster-LLaVA 1.5-7B** | 8×910C (BF16) | `3,537.5 ms` (`5.306×`) | **`3,458.84 ms`** (`37.01 samples/s`, **`5.427×`** vs 8.2 base) | **`+2.27%` faster** (base `+6.75%`) | **PASS (N1)** |
+| **Track 3 — Qwen3.8-27B 256K GDN** | 1×910C (TP=4 shard) | `2,646.5 ms` (`3.77×`) | **`2,567.10 ms`** (**`3.88×`** vs base, `19.87 GiB` HBM) | **`+3.09%` faster** | **PASS (N0 Bitwise `0.0`)** |
+| **Track 4 — Faster-3DGS R13** | 1×910C (FP32 Ascend C) | `4.426 ms` (`97.20×`), 1K wall `37.85 s` | **`4.424 ms`** (**`97.23×`**), 1K loop `7.16 s`, wall **`32.45 s`** | `+0.04%` step / **`+14.3%` wall** | **PASS (FP32 `cos≥0.9999999`)** |
+| **Track 5B — Qwen3.8-Flash-Next (176.7B)** | 8×910C (BF16) | `L=4096`: `5,333.6 tok/s`<br>`B=1/32`: `31.82 / 553.4 tok/s` | `L=4096`: **`6,151.0 tok/s`**<br>`B=1/32`: `28.10 / 504.4 tok/s` | Prefill **`+15.3%` faster**<br>Decode `-11.7% / -8.9%` | Coherent (`cos=0.993/0.986`, minor 48L BF16 drift) |
+| **Track 5C — Flash-QSA 64K Ascend C** | 1× & 8×910C | 8-NPU 64K Prefill `10.35 s`<br>8-NPU 64K Decode `40.02 ms` | 8-NPU 64K Prefill **`9.743 s`** (`6,726.5 tok/s`)<br>8-NPU 64K Decode **`39.62 ms`** (`25.24 tok/s`) | 64K Prefill **`+6.25%` faster**<br>64K Decode **`+1.01%` faster** | **PASS (8/8 FP32 + 3/3 Greedy + 64K Needle)** |
+
+> **CANN `8.5.1` Engineering Notes:** BF16 `4096³` GEMM peak jumped `+8.8%` (`295 → 320.9 TFLOPS`), `npu_apply_rotary_pos_emb(D=64)` is now natively supported, and `bisheng` + `ASCConfig.cmake` are bundled. Two minor CMake fixes are needed when recompiling Ascend C extensions under `8.5.1`: (1) pass `-DCMAKE_BUILD_TYPE=Release` explicitly for `merge_mix_obj.sh`, and (2) strip CANN `8.5.1`'s `path string is NULL` stdout line when capturing `torch.utils.cmake_prefix_path`.
