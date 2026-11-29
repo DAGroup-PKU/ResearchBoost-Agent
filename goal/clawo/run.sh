@@ -9,6 +9,11 @@
 #   ENGINE              codex | claude   (default: what setup_home.sh recorded in $WORK/<task>/engine, else codex)
 #   BENCH               the bench entry point inside ws/   (default bench/bench.py; RAE uses bench/run.py)
 #   CHECK_TIMEOUT_MIN   wall clock for the final full check   (default 360)
+#   REAL_PATH           optional: the owner's real-path script, written at formulation (template:
+#                       goal/templates/real_path.sh.example). Copied into $WORK/<task>/clawo/ at launch and run by
+#                       real_path.sh on the candidate after the final full check passed: a short real training run
+#                       through the paths the judge does not exercise (checkpoint save and resume, the real data)
+#   REAL_PATH_TIMEOUT_MIN   wall clock for it   (default 60)
 #   MAX_REPAIRS         times a failed final check is sent back to the same thread   (default 1)
 #   TOKEN_BUDGET        tokens the goal may spend   (default: none)
 #   GOAL_TIMEOUT_MIN    wall clock for one goal pass   (default: none)
@@ -17,7 +22,8 @@
 #   CLAWO               the clawo CLI   (default clawo on PATH); `clawo serve` is started if it is not running
 #   ASSETS, LOCAL, CODEX_ENV, CLAUDE_ENV, TOOLS, SANDBOX_MODE, SANDBOX_NET, BWRAP, RO_PATHS   passed on to sandbox.sh when set
 #
-# Writes $WORK/<task>/clawo/{objective.txt,contract.json,judge.sha256,run_id}. Follow the run with status.sh.
+# Writes $WORK/<task>/clawo/{objective.txt,contract.json,judge.sha256,run_id} (and real-path.sh with REAL_PATH).
+# Follow the run with status.sh.
 set -euo pipefail
 TASK=$1; GPUS=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -56,6 +62,14 @@ line += (' Keep FINAL.json in the workspace root at all times as {"tree": "<cand
 open(sys.argv[2], 'w').write(line + '\n')
 PY
 
+# The real-path script as it is now: the run keeps its own copy (read-only inside the sandbox), and the check pins
+# that copy, so an edit to the original after launch changes nothing and an edit to the copy fails the check.
+RP=
+if [ -n "${REAL_PATH:-}" ]; then
+  [ -f "$REAL_PATH" ] || { echo "REAL_PATH=$REAL_PATH does not exist"; exit 1; }
+  RP=$C/real-path.sh; install -m 644 "$REAL_PATH" "$RP"
+fi
+
 # The judge as it is now, file by file: accept.py refuses a verdict from a judge that changed since launch.
 (cd "$W" && find bench numerics task -type f ! -path '*/__pycache__/*' -print0 | sort -z | xargs -0 sha256sum) \
   > "$C/judge.sha256"
@@ -69,14 +83,16 @@ done
 
 # The checks are written here, by the caller; the agent never sees or edits them.
 python3 - "$C/contract.json" "$HERE" "$SANDBOX" "$TASK" "$GPUS" "${BENCH:-bench/bench.py}" "$MIN_SPEEDUP" \
-  "${CHECK_TIMEOUT_MIN:-360}" "${ENVP[@]}" <<'PY'
+  "${CHECK_TIMEOUT_MIN:-360}" "$RP" "${REAL_PATH_TIMEOUT_MIN:-60}" "${ENVP[@]}" <<'PY'
 import hashlib, json, os, sys
-out, here, sandbox, task, gpus, bench, min_speedup, minutes, *envp = sys.argv[1:]
+out, here, sandbox, task, gpus, bench, min_speedup, minutes, real_path, real_minutes, *envp = sys.argv[1:]
 # The final check's own programs, and the judge digests accept.py compares against, as they are now. The digests
 # go into the check's arguments, so they are kept in clawo's run record (outside the sandbox, whose HOME is a
 # tmpfs) and in the contract's fingerprint: a script or judge.sha256 that changed since launch, by a pull of this
 # repository or otherwise, fails this check, which runs first, so the full check is not spent on it.
 pinned = [f'{here}/judge.sh', f'{here}/accept.py', sandbox, os.path.join(os.path.dirname(out), 'judge.sha256')]
+if real_path:
+    pinned += [f'{here}/real_path.sh', real_path]
 digests = [f'{hashlib.sha256(open(p, "rb").read()).hexdigest()}  {p}' for p in pinned]
 json.dump({
     'id': f'{task}-final-check',
@@ -89,7 +105,12 @@ json.dump({
          'args': [*envp[1:], f'{here}/judge.sh', task, gpus, bench], 'timeoutMs': int(float(minutes) * 60_000)},
         {'id': 'accept', 'type': 'command', 'cmd': envp[0],
          'args': [*envp[1:], 'python3', f'{here}/accept.py', task, min_speedup], 'timeoutMs': 60_000},
-    ],
+    ] + ([
+        # The owner's short real training run on the accepted candidate: runs only after a full check that passed.
+        {'id': 'real-path', 'type': 'command', 'cmd': envp[0],
+         'args': [*envp[1:], f'{here}/real_path.sh', task, gpus, real_path],
+         'timeoutMs': int(float(real_minutes) * 60_000)},
+    ] if real_path else []),
 }, open(out, 'w'), indent=1)
 PY
 
