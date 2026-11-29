@@ -33,4 +33,4 @@ For a domain not listed yet, add a new block in the same form. Commit with an em
 
 ## Other contributions
 
-Bug reports, fixes and documentation are welcome as issues or pull requests. Questions: [Discord](https://discord.gg/5k7Rr9hut) or the [WeChat group](docs/assets/wechat-group.png).
+Bug reports, fixes and documentation are welcome as issues or pull requests. Questions: [Discord](https://discord.gg/qE7u3j9xzg) or the [WeChat group](docs/assets/wechat-group.png).

@@ -16,7 +16,7 @@
 <a href="https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/bench-RSI--Infra-D9480F?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
-<a href="https://discord.gg/5k7Rr9hut"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+<a href="https://discord.gg/qE7u3j9xzg"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 <a href="#community"><img alt="WeChat group" src="https://img.shields.io/badge/WeChat-group-07C160?style=flat-square&logo=wechat&logoColor=white"></a>
 </p>
 
@@ -267,7 +267,7 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 <table>
 <tr>
 <td align="center" width="270"><img src="docs/assets/wechat-group.png" alt="WeChat group QR code" width="240"><br><sub>WeChat group · the QR code is refreshed weekly</sub></td>
-<td valign="middle">Questions, ideas, or a run that went sideways? Join us on <a href="https://discord.gg/5k7Rr9hut">Discord</a> or scan the QR code to join the WeChat group.<br><br>Bug reports, fixes and new cases are welcome as issues or pull requests: see <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>.</td>
+<td valign="middle">Questions, ideas, or a run that went sideways? Join us on <a href="https://discord.gg/qE7u3j9xzg">Discord</a> or scan the QR code to join the WeChat group.<br><br>Bug reports, fixes and new cases are welcome as issues or pull requests: see <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>.</td>
 </tr>
 </table>
 

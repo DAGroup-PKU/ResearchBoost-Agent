@@ -16,7 +16,7 @@
 <a href="https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/bench-RSI--Infra-D9480F?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
-<a href="https://discord.gg/5k7Rr9hut"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+<a href="https://discord.gg/qE7u3j9xzg"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 <a href="#交流社区"><img alt="WeChat group" src="https://img.shields.io/badge/WeChat-group-07C160?style=flat-square&logo=wechat&logoColor=white"></a>
 </p>
 
@@ -267,7 +267,7 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
 <table>
 <tr>
 <td align="center" width="270"><img src="docs/assets/wechat-group.png" alt="微信群二维码" width="240"><br><sub>微信群 · 二维码每周更新</sub></td>
-<td valign="middle">有问题、想法，或者运行遇到了意外？欢迎加入 <a href="https://discord.gg/5k7Rr9hut">Discord</a>，或扫码加入微信群。<br><br>也欢迎通过 issue 或 pull request 报告问题、提交修复和新案例，见 <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>（英文）。</td>
+<td valign="middle">有问题、想法，或者运行遇到了意外？欢迎加入 <a href="https://discord.gg/qE7u3j9xzg">Discord</a>，或扫码加入微信群。<br><br>也欢迎通过 issue 或 pull request 报告问题、提交修复和新案例，见 <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>（英文）。</td>
 </tr>
 </table>
 
