@@ -6,6 +6,7 @@
 Edit PROJECTS (keep it sorted by speedup) or SHOWCASE when a result is added or changes, then run:
 
     python3 docs/figures/make_results_overview.py
+    python3 docs/figures/check_results.py   # every listing of the results agrees with PROJECTS
 """
 from pathlib import Path
 
@@ -201,8 +202,9 @@ def leaderboard(lang):
     a(f'<text x="{PAD}" y="84" class="sub">{t["sub"].format(n=n, d=len({p[1] for p in PROJECTS}))}</text>')
     # legend
     for x, y, color, label in legend:
-        a(f'<rect x="{x}" y="{y}" width="12" height="12" rx="3" fill="{color}"/>')
-        a(f'<text x="{x + 18}" y="{y + 11}" class="leg">{label}</text>')
+        # fixed precision: float sums differ in the last digits across Python versions
+        a(f'<rect x="{x:.1f}" y="{y}" width="12" height="12" rx="3" fill="{color}"/>')
+        a(f'<text x="{x + 18:.1f}" y="{y + 11}" class="leg">{label}</text>')
     if community_x > PAD:
         a(f'<line x1="{community_x - 6:.1f}" y1="{community_y - 2}" x2="{community_x - 6:.1f}" y2="{community_y + 14}" stroke="{GRAY_BAR}" stroke-width="1"/>')
     a(people(community_x + 10, community_y + 6, MUTED))

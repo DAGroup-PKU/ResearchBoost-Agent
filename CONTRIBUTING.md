@@ -39,17 +39,20 @@ python3 scripts/verify_case.py --repo https://github.com/you/Faster-Project --co
 
 Change only the docs; your code stays in your repository.
 
-- `README.md` and `README.zh-CN.md`: one row in the domain's table, and the counts above it.
+- `README.md` and `README.zh-CN.md`: one row in the domain's table, the count and project list in the domain's summary line, and the project count in the image alt texts and in the repository layout.
 
   ```markdown
   | [Faster-Project](https://github.com/you/Faster-Project) by [@you](https://github.com/you) | One-line workload | **2.10×** |
   ```
 
-- `docs/results/<domain>.md`: a section in the same layout as the others (speedup, hardware, measurement scope, validation, links).
+- `docs/results/<domain>.md`: a section in the same layout as the others (speedup, hardware, measurement scope, validation, links), and the project in the list under the title.
 - `docs/results/README.md`: the project in its domain row, and the counts.
-- `docs/figures/make_results_overview.py`: a row in `PROJECTS`, kept sorted by speedup; run `python3 docs/figures/make_results_overview.py` to redraw the result figures in both READMEs. If the top speedup changes, update the results card text in `docs/assets/readme/render.py` and rerun it too.
+- `docs/figures/make_results_overview.py`: a row in `PROJECTS`, kept sorted by speedup, and the project's name in `COMMUNITY`; run `python3 docs/figures/make_results_overview.py` to redraw the result figures in both READMEs.
+- `docs/assets/readme/render.py`: the project count in the results card text, and the top speedup or the domain count if they change. With Google Chrome installed, run `python3 docs/assets/readme/render.py card-results` to redraw the cards; otherwise take them from the check below.
 
-For a domain not listed yet, add a new block in the same form. Commit with an email linked to your GitHub account; otherwise GitHub cannot credit you as a contributor.
+For a domain not listed yet, add a new block in the same form, and an entry in `DOMAINS` in both Python files: its name and color in `make_results_overview.py`, its tile on the results card in `render.py`. Commit with an email linked to your GitHub account; otherwise GitHub cannot credit you as a contributor.
+
+Before you push, run `python3 docs/figures/check_results.py`. It compares all of the above with `PROJECTS` (counts, each domain's projects, speedups, estimate and contributor marks) and lists every disagreement with its file and line. The same check runs on the pull request, which also redraws the SVG figures and, if the card text changed, the PNG cards. If the committed figures differ, the check fails, and the run's `results-figures` artifact holds the redrawn files: copy them into your branch at the same paths. Writing the listings is up to you; the figures can come from the check. After a merge, the figures are redrawn on `main` and any change is proposed in a pull request.
 
 ## Other contributions
 

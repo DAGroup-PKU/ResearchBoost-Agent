@@ -6,8 +6,8 @@
 <rect x="0.5" y="0.5" width="999" height="1221" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
 <text x="36" y="56" class="title">加速比（均相对各项目自身的基线）</text>
 <text x="36" y="84" class="sub">30 个项目 · 8 个研究领域 · 越长越快</text>
-<rect x="36" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
-<text x="54" y="117" class="leg">语言模型</text>
+<rect x="36.0" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
+<text x="54.0" y="117" class="leg">语言模型</text>
 <rect x="132.0" y="106" width="12" height="12" rx="3" fill="#1baf7a"/>
 <text x="150.0" y="117" class="leg">多模态模型</text>
 <rect x="241.5" y="106" width="12" height="12" rx="3" fill="#eb6834"/>

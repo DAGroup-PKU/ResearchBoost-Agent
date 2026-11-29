@@ -6,22 +6,22 @@
 <rect x="0.5" y="0.5" width="999" height="1245" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
 <text x="36" y="56" class="title">Speedup over each project's own baseline</text>
 <text x="36" y="84" class="sub">30 projects · 8 research domains · higher is faster</text>
-<rect x="36" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
-<text x="54" y="117" class="leg">LLM</text>
+<rect x="36.0" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
+<text x="54.0" y="117" class="leg">LLM</text>
 <rect x="99.3" y="106" width="12" height="12" rx="3" fill="#1baf7a"/>
 <text x="117.3" y="117" class="leg">MLLM</text>
 <rect x="169.7" y="106" width="12" height="12" rx="3" fill="#eb6834"/>
 <text x="187.7" y="117" class="leg">Image generation</text>
-<rect x="325.29999999999995" y="106" width="12" height="12" rx="3" fill="#eda100"/>
-<text x="343.29999999999995" y="117" class="leg">Video generation</text>
+<rect x="325.3" y="106" width="12" height="12" rx="3" fill="#eda100"/>
+<text x="343.3" y="117" class="leg">Video generation</text>
 <rect x="480.9" y="106" width="12" height="12" rx="3" fill="#6250d6"/>
 <text x="498.9" y="117" class="leg">Embodied AI</text>
 <rect x="601.0" y="106" width="12" height="12" rx="3" fill="#e87ba4"/>
 <text x="619.0" y="117" class="leg">AI for Science</text>
 <rect x="742.4" y="106" width="12" height="12" rx="3" fill="#087f86"/>
 <text x="760.4" y="117" class="leg">Computer vision</text>
-<rect x="36" y="130" width="12" height="12" rx="3" fill="#333333"/>
-<text x="54" y="141" class="leg">3D reconstruction</text>
+<rect x="36.0" y="130" width="12" height="12" rx="3" fill="#333333"/>
+<text x="54.0" y="141" class="leg">3D reconstruction</text>
 <line x1="192.7" y1="128" x2="192.7" y2="144" stroke="#D9CFCF" stroke-width="1"/>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="218.3" cy="133.2" r="2.1"/><path d="M215.1 141.5Q215.5 136.6 218.3 136.6Q221.3 136.6 221.9 141.5Z"/></g><circle cx="213.7" cy="133.9" r="2.5"/><path d="M209.3 142.0Q209.7 137.4 213.7 137.4Q217.7 137.4 218.1 142.0Z"/></g>
 <text x="228.7" y="141" class="leg">Community case</text>
