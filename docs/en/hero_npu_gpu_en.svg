@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 445" width="1140" height="445" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif">
+<rect width="1140" height="445" rx="12" fill="#f7f6f2" stroke="#d6d3cb" stroke-width="1"/>
+<rect x="18" y="18" width="538" height="366" rx="8" fill="#fbfaf7" stroke="#e4e1d9" stroke-width="1"/>
+<text x="34" y="42" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#c8361f" letter-spacing="0.8">PART A · ASCEND 910C (CANN 8.5.1)</text>
+<text x="34" y="64" font-size="16" font-weight="700" fill="#151412">Migration Fixes to End-to-End Speedups</text>
+<text x="34" y="82" font-size="12" fill="#5b5851">Strict BF16 / FP32 precision floor · zero quantization downgrade (log scale)</text>
+<line x1="178.0" y1="98" x2="178.0" y2="358" stroke="#e4e1d9" stroke-width="1"/>
+<text x="178.0" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">1×</text>
+<line x1="237.7" y1="98" x2="237.7" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="237.7" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">3×</text>
+<line x1="303.1" y1="98" x2="303.1" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="303.1" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">10×</text>
+<line x1="390.5" y1="98" x2="390.5" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="390.5" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">50×</text>
+<line x1="465.8" y1="98" x2="465.8" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="465.8" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">200×</text>
+<text x="34" y="114" font-size="12.5" font-weight="700" fill="#151412">3DGS garden</text>
+<text x="34" y="128" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Fix 139x/185x AiCPU</text>
+<path d="M178.0,105 L462.7,105 Q466.7,105 466.7,109 L466.7,119 Q466.7,123 462.7,123 L178.0,123 Z" fill="#c8361f" opacity="0.95"/>
+<text x="474.7" y="118" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">203.5×</text>
+<text x="34" y="158" font-size="12.5" font-weight="700" fill="#151412">Qwen3.8-FN 4K Pre</text>
+<text x="34" y="172" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Fix 1,933x AiCPU</text>
+<path d="M178.0,149 L388.9,149 Q392.9,149 392.9,153 L392.9,163 Q392.9,167 388.9,167 L178.0,167 Z" fill="#c8361f" opacity="0.95"/>
+<text x="400.9" y="162" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">52.30×</text>
+<text x="34" y="202" font-size="12.5" font-weight="700" fill="#151412">LLaVA-1.5-7B</text>
+<text x="34" y="216" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Fix 4D mask FA</text>
+<path d="M178.0,193 L251.9,193 Q255.9,193 255.9,197 L255.9,207 Q255.9,211 251.9,211 L178.0,211 Z" fill="#c8361f" opacity="0.85"/>
+<text x="263.9" y="206" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">4.20×</text>
+<text x="34" y="246" font-size="12.5" font-weight="700" fill="#151412">Qwen3.8-FN bs=8*</text>
+<text x="34" y="260" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">11 Ascend C ops</text>
+<path d="M178.0,237 L240.6,237 Q244.6,237 244.6,241 L244.6,251 Q244.6,255 240.6,255 L178.0,255 Z" fill="#c8361f" opacity="0.85"/>
+<text x="252.6" y="250" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">3.41×</text>
+<text x="34" y="290" font-size="12.5" font-weight="700" fill="#151412">256K Agentic RL</text>
+<text x="34" y="304" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Fix 18.7G leak</text>
+<path d="M178.0,281 L230.3,281 Q234.3,281 234.3,285 L234.3,295 Q234.3,299 230.3,299 L178.0,299 Z" fill="#c8361f" opacity="0.85"/>
+<text x="242.3" y="294" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">2.82×</text>
+<text x="34" y="334" font-size="12.5" font-weight="700" fill="#151412">NanoChat D24</text>
+<text x="34" y="348" font-size="10.2" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">10 Ascend C ops</text>
+<path d="M178.0,325 L216.3,325 Q220.3,325 220.3,329 L220.3,339 Q220.3,343 216.3,343 L178.0,343 Z" fill="#c8361f" opacity="0.85"/>
+<text x="228.3" y="338" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">2.18×</text>
+<rect x="572" y="18" width="550" height="366" rx="8" fill="#fbfaf7" stroke="#e4e1d9" stroke-width="1"/>
+<text x="588" y="42" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#c8361f" letter-spacing="0.8">PART B · H200 VS. ASCEND 910C</text>
+<text x="588" y="64" font-size="16" font-weight="700" fill="#151412">MFU, STREAM MBU &amp; % of Empirical Physical Ceiling</text>
+<rect x="588" y="74" width="10" height="10" rx="2.5" fill="#1d4ed8"/><text x="603" y="83" font-size="11.5" fill="#2e2c28">H200 (Neon 10h)</text>
+<rect x="716" y="74" width="10" height="10" rx="2.5" fill="#c8361f"/><text x="731" y="83" font-size="11.5" fill="#2e2c28">910C (Neon 10h)</text>
+<rect x="844" y="74" width="10" height="10" rx="2.5" fill="#0d9488"/><text x="859" y="83" font-size="11.5" fill="#2e2c28">910C (GLM-5.4 10h)</text>
+<text x="1108" y="102" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">Final / Ceiling</text>
+<line x1="716.0" y1="108" x2="716.0" y2="358" stroke="#e4e1d9" stroke-width="1"/>
+<text x="716.0" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">0%</text>
+<line x1="788.6" y1="108" x2="788.6" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="788.6" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">20%</text>
+<line x1="861.1" y1="108" x2="861.1" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="861.1" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">40%</text>
+<line x1="933.7" y1="108" x2="933.7" y2="358" stroke="#e4e1d9" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="933.7" y="373" text-anchor="middle" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#8a867c">60%</text>
+<text x="588" y="126" font-size="12" font-weight="700" fill="#151412">NanoChat BF16</text>
+<text x="588" y="140" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Unified MFU</text>
+<line x1="898.1" y1="122" x2="929.5" y2="122" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="898.1" cy="122" r="4.3" fill="#fbfaf7" stroke="#1d4ed8" stroke-width="2.2"/>
+<circle cx="929.5" cy="122" r="5.6" fill="#1d4ed8" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="126" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">58.8%</text>
+<text x="1108" y="126" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(93.7% SOL)</text>
+<line x1="794.8" y1="143" x2="887.5" y2="143" stroke="#c8361f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="794.8" cy="143" r="4.3" fill="#fbfaf7" stroke="#c8361f" stroke-width="2.2"/>
+<circle cx="887.5" cy="143" r="5.6" fill="#c8361f" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="147" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">47.3%</text>
+<text x="1108" y="147" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(92.6% SOL)</text>
+<line x1="794.8" y1="164" x2="854.8" y2="164" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/>
+<circle cx="794.8" cy="164" r="4.3" fill="#fbfaf7" stroke="#0d9488" stroke-width="2.2"/>
+<circle cx="854.8" cy="164" r="5.6" fill="#0d9488" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="168" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">38.2%</text>
+<text x="1108" y="168" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(74.9% SOL)</text>
+<line x1="588" y1="189" x2="1108" y2="189" stroke="#eceae2" stroke-width="1"/>
+<text x="588" y="207" font-size="12" font-weight="700" fill="#151412">LLaVA-1.5-7B</text>
+<text x="588" y="221" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">BF16 MFU</text>
+<line x1="789.3" y1="203" x2="944.6" y2="203" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="789.3" cy="203" r="4.3" fill="#fbfaf7" stroke="#1d4ed8" stroke-width="2.2"/>
+<circle cx="944.6" cy="203" r="5.6" fill="#1d4ed8" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="207" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">63.0%</text>
+<text x="1108" y="207" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(~95% SOL)</text>
+<line x1="757.0" y1="224" x2="888.0" y2="224" stroke="#c8361f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="757.0" cy="224" r="4.3" fill="#fbfaf7" stroke="#c8361f" stroke-width="2.2"/>
+<circle cx="888.0" cy="224" r="5.6" fill="#c8361f" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="228" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">47.4%</text>
+<text x="1108" y="228" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(~80% SOL)</text>
+<line x1="588" y1="249" x2="1108" y2="249" stroke="#eceae2" stroke-width="1"/>
+<text x="588" y="267" font-size="12" font-weight="700" fill="#151412">Qwen3.8-FN bs=8*</text>
+<text x="588" y="281" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">STREAM MBU</text>
+<line x1="809.3" y1="263" x2="882.9" y2="263" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="809.3" cy="263" r="4.3" fill="#fbfaf7" stroke="#1d4ed8" stroke-width="2.2"/>
+<circle cx="882.9" cy="263" r="5.6" fill="#1d4ed8" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="267" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">46.0%</text>
+<text x="1108" y="267" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(46% SOL)</text>
+<line x1="746.3" y1="284" x2="817.8" y2="284" stroke="#c8361f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="746.3" cy="284" r="4.3" fill="#fbfaf7" stroke="#c8361f" stroke-width="2.2"/>
+<circle cx="817.8" cy="284" r="5.6" fill="#c8361f" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="288" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">28.1%</text>
+<text x="1108" y="288" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(28% SOL)</text>
+<line x1="588" y1="309" x2="1108" y2="309" stroke="#eceae2" stroke-width="1"/>
+<text x="588" y="327" font-size="12" font-weight="700" fill="#151412">Qwen3.8-FN 8K×8*</text>
+<text x="588" y="341" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">Prefill MFU</text>
+<line x1="759.9" y1="323" x2="761.2" y2="323" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="759.9" cy="323" r="4.3" fill="#fbfaf7" stroke="#1d4ed8" stroke-width="2.2"/>
+<circle cx="761.2" cy="323" r="5.6" fill="#1d4ed8" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="327" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">12.5%</text>
+<text x="1108" y="327" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(~19% SOL)</text>
+<line x1="729.8" y1="344" x2="732.0" y2="344" stroke="#c8361f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="729.8" cy="344" r="4.3" fill="#fbfaf7" stroke="#c8361f" stroke-width="2.2"/>
+<circle cx="732.0" cy="344" r="5.6" fill="#c8361f" stroke="#fbfaf7" stroke-width="1.8"/>
+<text x="980" y="348" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#151412">4.4%</text>
+<text x="1108" y="348" text-anchor="end" font-size="10.5" font-family="ui-monospace, Menlo, monospace" fill="#5b5851">(~5.5% SOL)</text>
+<rect x="18" y="396" width="1104" height="34" rx="6" fill="#fbfaf7" stroke="#e4e1d9" stroke-width="1"/>
+<rect x="18" y="396" width="4" height="34" rx="2" fill="#c8361f"/>
+<text x="32" y="417" font-size="11.5" fill="#2e2c28"><tspan font-weight="700" fill="#151412">* Note (Qwen3.8-Flash-Next 176.7B):</tspan> The MBU / MFU gap vs. H200 stems primarily from the <tspan font-weight="700" fill="#151412">64 GB per-card HBM memory wall forcing TP=8, EP=8</tspan> on 910C (vs. TP=4, EP=4 on 141 GB H200).</text>
+</svg>
