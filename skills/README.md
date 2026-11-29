@@ -20,10 +20,14 @@ The two `sglang-diffusion-*` cards are adapted from [SGLang](https://github.com/
 
 ## Ascend NPU backend
 
-The [Ascend optimization collection](ascend-opt/README.md) contains 13 skills for
-NPU environment and communication, performance best practices, profiling, and Ascend C
-operator development. Use the task's frozen measurement and numerical verdict.
+The [Ascend optimization collection](ascend-opt/README.md) contains 14 skills for
+Ascend NPU optimization: the hardware-verified progressive-disclosure router
+`ascend-910c-playbook` (6 focused reference cards loaded strictly on demand), plus
+13 specialized skills for environment/communication, profiling, binary inspection,
+and Ascend C API reference. Use the task's frozen measurement and numerical verdict.
 
-Pass `ascend-opt` to `goal/setup_home.sh <task>` to install the collection. To install
-specific cards, pass their names, such as `ascend-model-profiling`. Name any required
+Pass `ascend-opt` to `goal/setup_home.sh <task>` to install the collection (agents only
+load each skill's 1-line metadata until invoked, so progressive disclosure keeps startup
+context small). To install only the lean hardware-verified router or specific cards, pass
+their names, such as `ascend-910c-playbook` or `ascend-model-profiling`. Name any required
 general-purpose cards in the same command.

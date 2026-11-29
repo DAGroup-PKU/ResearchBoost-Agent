@@ -2,6 +2,12 @@
 
 These skills help an optimization agent run, profile and improve workloads on Ascend NPUs. Start with the task's baseline and correctness contract. Profiling and experiments explain results, and the task's evaluator determines the final performance and numerical verdict.
 
+## Hardware-Verified Playbook (Recommended Entry Point)
+
+| Skill | Use it for |
+|---|---|
+| [ascend-910c-playbook](ascend-910c-playbook/SKILL.md) | Hardware-verified Ascend 910C (CANN 8.5.1) progressive-disclosure router (~40 lines at load) with 6 focused reference cards: `ascendc_library()` build & `TORCH_LIBRARY` bridge, 192 KB UB tiling / zero-`PIPE_ALL` / Split-K, AiCPU fallback cliffs, `NPUGraph` / offload leaks, TND varlen FA & FSDP, and honest MFU/MBU verification. |
+
 ## Environment
 
 | Skill | Use it for |

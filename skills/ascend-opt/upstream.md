@@ -12,6 +12,7 @@ The skill table maps this collection to pinned source revisions. External resour
 
 | Skill | Source paths at the recorded revisions |
 | --- | --- |
+| [ascend-910c-playbook](ascend-910c-playbook/SKILL.md) | Hardware-verified 910C playbook from [`AI4AI-for-Anything/RBA-Ascend`](https://github.com/AI4AI-for-Anything/RBA-Ascend/tree/main/skills/ascend-opt) |
 | [ascend-communication](ascend-communication/SKILL.md) | [`official/Common/hccl-test`](https://gitcode.com/Ascend/agent-skills/tree/25ff511dc01e4db903e5ffdfd178425671881086/official/Common/hccl-test) |
 | [ascend-environment](ascend-environment/SKILL.md) | [`ops/ascendc-env-check`](https://gitcode.com/cann/cannbot-skills/tree/2af66d732e595297cf34159cf8e1d49fa7354c2c/ops/ascendc-env-check), [`ops/npu-arch`](https://gitcode.com/cann/cannbot-skills/tree/2af66d732e595297cf34159cf8e1d49fa7354c2c/ops/npu-arch), [`official/Common/ascend-docker`](https://gitcode.com/Ascend/agent-skills/tree/25ff511dc01e4db903e5ffdfd178425671881086/official/Common/ascend-docker) |
 | [ascend-model-profiling](ascend-model-profiling/SKILL.md) | [`model/model-infer-profiling`](https://gitcode.com/cann/cannbot-skills/tree/2af66d732e595297cf34159cf8e1d49fa7354c2c/model/model-infer-profiling), [`official/MindStudio/skills/profiler/ascend-profiler-collect-adaption`](https://gitcode.com/Ascend/agent-skills/tree/25ff511dc01e4db903e5ffdfd178425671881086/official/MindStudio/skills/profiler/ascend-profiler-collect-adaption) |

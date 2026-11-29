@@ -9,6 +9,8 @@ Decide whether the source operator is a direct-launch kernel or an ACLNN registe
 
 Read and apply the skill workflow; do not invoke the skill itself as a Bash command. Commands inside a selected workflow can be run in their documented environment. Use the task's numerical and performance verdicts to validate any change.
 
+> **910C Direct-Build Note (`ascendc_library()` route)**: If the target CANN toolkit does not ship `ASCConfig.cmake` / `bishengcc` (or you want a minimal single-CMake build that compiles `__aicore__` kernels directly into a `TORCH_LIBRARY(..., PrivateUse1)` `.so`), use the hardware-verified `ascendc.cmake` + `ascendc_library()` template in [`../ascend-910c-playbook/references/01-ascendc-build-and-bridge.md`](../ascend-910c-playbook/references/01-ascendc-build-and-bridge.md) (remember `-DCMAKE_BUILD_TYPE=Release` on CANN 8.5.1 and `c10_npu::getCurrentNPUStream().stream(true)`).
+
 ## Contents
 
 - [昇腾算子 PyTorch 接口（PTA）开发入口](#昇腾算子-pytorch-接口pta开发入口)
