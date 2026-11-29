@@ -8,6 +8,7 @@ records/
 *.pkl
 goal/codex.env
 goal/claude.env
+goal/agy.env
 
 # Local development and review material
 /.artifact/

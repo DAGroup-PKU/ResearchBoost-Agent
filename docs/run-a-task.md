@@ -1,6 +1,6 @@
 # Run a task
 
-Step-by-step instructions for the agent (or person) that prepares a task, starts the optimizing session (Codex or Claude Code) and supervises it. These steps are for the tasks in [`tasks/`](../tasks); for the owner's own code, start from [`goal/init_task.sh`](../goal/init_task.sh) and section 0.5 of [`goal/templates/FORMULATOR_BRIEF.md`](../goal/templates/FORMULATOR_BRIEF.md), which the [README quick start](../README.md#quick-start) hands to the agent. Background: [goal-mode.md](goal-mode.md) (how a run works), [judge.md](judge.md) (the verdict), [methodology.md](methodology.md) (the whole process).
+Step-by-step instructions for the agent (or person) that prepares a task, starts the optimizing session (Codex, Claude Code or Antigravity) and supervises it. These steps are for the tasks in [`tasks/`](../tasks); for the owner's own code, start from [`goal/init_task.sh`](../goal/init_task.sh) and section 0.5 of [`goal/templates/FORMULATOR_BRIEF.md`](../goal/templates/FORMULATOR_BRIEF.md), which the [README quick start](../README.md#quick-start) hands to the agent. Background: [goal-mode.md](goal-mode.md) (how a run works), [judge.md](judge.md) (the verdict), [methodology.md](methodology.md) (the whole process).
 
 ## 1. Variables
 
@@ -11,10 +11,10 @@ Step-by-step instructions for the agent (or person) that prepares a task, starts
 | `LOCAL` | Task-private local disk; `$LOCAL/tmp` is the sandbox's `/tmp`. Default `/var/tmp/goal/<task>`. |
 | `SANDBOX` | Path of `goal/sandbox/sandbox.sh`, needed by the prep scripts that start sandboxed stages. |
 | `HF_ENDPOINT` | Optional Hugging Face mirror for the download scripts (default `https://huggingface.co`). |
-| `ENGINE` | `codex` or `claude`: who runs the goal. `setup_home.sh` picks one by default (Codex when Codex model access is found) and records it for `run.sh`. |
+| `ENGINE` | `codex`, `claude` or `agy`: who runs the goal. `setup_home.sh` picks one by default (Codex when Codex model access is found, then Claude Code, then Antigravity) and records it for `run.sh`. |
 | `SANDBOX_MODE` | `auto` (default): bubblewrap where it works, else the direct mode; `bwrap` refuses the fallback. See [goal-mode.md](goal-mode.md#sandbox-goalsandboxsandboxsh). |
 
-The host needs the `codex` or `claude` CLI; the sandbox finds them on PATH, also under the home directory it hides (`TOOLS` can point at a directory holding them instead). `bwrap` (bubblewrap) isolates the agent when the host has it. The run is driven by [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator) on the same host (`npm install -g @enderfga/claw-orchestrator`; 7.13.0 or later for Codex, a version whose `clawo goal --help` lists `--engine` for Claude Code); `run.sh` and `resume.sh` start `clawo serve` when it is not running (log in `$WORK/clawo-serve.log`). `run.sh` passes `ASSETS`, `LOCAL`, `CODEX_ENV`, `CLAUDE_ENV`, `TOOLS`, `SANDBOX_MODE`, `SANDBOX_NET`, `BWRAP` and `RO_PATHS` on to the sandbox when they are set, because `clawo serve` does not share your shell's environment. On a shared host, set `RO_PATHS` to the shared filesystems and the local disk other users' data lives on (for example `RO_PATHS="/fsx /opt/dlami/nvme"`): they are mounted read-only inside, while the task's own directories keep their modes.
+The host needs the `codex`, `claude` or `agy` CLI; the sandbox finds them on PATH, also under the home directory it hides (`TOOLS` can point at a directory holding them instead). `bwrap` (bubblewrap) isolates the agent when the host has it. The run is driven by [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator) on the same host (`npm install -g @enderfga/claw-orchestrator`; 7.13.0 or later for Codex, a version whose `clawo goal --help` lists `--engine` for Claude Code, 7.38.0 or later for Antigravity); `run.sh` and `resume.sh` start `clawo serve` when it is not running (log in `$WORK/clawo-serve.log`). `run.sh` passes `ASSETS`, `LOCAL`, `CODEX_ENV`, `CLAUDE_ENV`, `AGY_ENV`, `TOOLS`, `SANDBOX_MODE`, `SANDBOX_NET`, `BWRAP` and `RO_PATHS` on to the sandbox when they are set, because `clawo serve` does not share your shell's environment. On a shared host, set `RO_PATHS` to the shared filesystems and the local disk other users' data lives on (for example `RO_PATHS="/fsx /opt/dlami/nvme"`): they are mounted read-only inside, while the task's own directories keep their modes.
 
 Long formulation runs (recordings, trajectories, acceptance) take hours on a large model. Start them with [`goal/sandbox/background.sh`](../goal/sandbox/background.sh) `<log> <task> "<gpus>" <command>` rather than `setsid nohup sandbox.sh ... &` from a session that then exits: under a parent that has gone, a sandboxed bench can die silently right after its torchrun returns.
 
@@ -40,12 +40,13 @@ bash $T/prep/fetch_assets.sh && bash $T/prep/install_env.sh && bash $T/prep/buil
 
 Write `$T/sandbox.env` (sourced inside the sandbox before every command): put `$ASSETS/env/bin` first on `PATH` and set `HF_HOME`, `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, so training and judging never touch the network.
 
-Then the agent's home: the engine's configuration, model access and skill cards. `setup_home.sh` finds the model access the host already has (`goal/codex.env` or `goal/claude.env`, the API key or token in your shell, or the host's Codex / Claude Code login; the order is in its header).
+Then the agent's home: the engine's configuration, model access and skill cards. `setup_home.sh` finds the model access the host already has (`goal/codex.env`, `goal/claude.env` or `goal/agy.env`, the API key or token in your shell, or the host's Codex / Claude Code / agy login; the order is in its header).
 
 ```bash
 goal/setup_home.sh <task>                   # all cards in skills/, or name them:
 goal/setup_home.sh <task> train-opt-tiered-profiling train-opt-measurement train-opt-numerics-validation
 ENGINE=claude goal/setup_home.sh <task>     # run the goal on Claude Code
+ENGINE=agy goal/setup_home.sh <task>        # run the goal on Antigravity (the host's agy login, or goal/agy.env)
 ```
 
 Baseline records, baseline trajectories and frozen input digests are machine-specific and not stored in this repository. Re-create them inside the sandbox with `PREP=1`: record the baseline twice and confirm the two recordings are bitwise identical, record the baseline trajectories, freeze their seed-to-seed σ (gate 3 bounds one seed's bias by 3σ), and rewrite `task/formulation.json` (the prep README names the script for each step: `formulate.sh` and `freeze_inputs.py` for LLaVA, `bench.py record` and `freeze_traj.sh` for DMD2).
@@ -105,6 +106,6 @@ Supervision rules are in [goal-mode.md](goal-mode.md#supervision-rules): interve
 | `$WORK/<task>/clawo/` | The run: objective, final-check contract, judge digests at launch, run id |
 | `$WORK/<task>/ws/runs/clawo-final/` | The harness's final full check; `latest/check.json` is the verdict |
 | `$WORK/<task>/logs/` | Watchdog output |
-| `$WORK/<task>/home/.codex/sessions/` | Codex rollouts of the run's thread (Claude Code: `home/.claude/projects/`) |
+| `$WORK/<task>/home/.codex/sessions/` | Codex rollouts of the run's thread (Claude Code: `home/.claude/projects/`; Antigravity: `home/.gemini/antigravity-cli/brain/`) |
 
 A result counts only if a full `check` (not `--quick`) says PASS. Before publishing it, run the real workload end to end (see [methodology.md](methodology.md#3-wrap-up-and-real-validation)).

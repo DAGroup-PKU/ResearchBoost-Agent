@@ -75,6 +75,6 @@ task $TASK pinned to $HEAD
 Next (see goal/templates/FORMULATOR_BRIEF.md):
   1. build the environment and assets into $T/assets; write bench/ and the adapter, adapting tasks/dmd2/bench
   2. record the baseline twice (bitwise identical), freeze delta, pass the acceptance checks   (PREP=1 sandbox.sh)
-  3. write ws/GOAL.md and ws/GOAL_LINE.txt; ENGINE=codex|claude goal/setup_home.sh $TASK
+  3. write ws/GOAL.md and ws/GOAL_LINE.txt; ENGINE=codex|claude|agy goal/setup_home.sh $TASK
   4. MIN_SPEEDUP=<minimum> goal/clawo/run.sh $TASK "<gpus>", then supervise with goal/supervise/watch.sh
 EOF

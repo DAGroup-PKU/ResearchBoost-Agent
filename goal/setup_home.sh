@@ -3,9 +3,9 @@
 # cards named on the command line (default: top-level cards in ../skills). Pass ascend-opt to install the
 # Ascend collection. Records the engine in $WORK/<task>/engine, where
 # clawo/run.sh reads it.
-#   usage: [ENGINE=auto|codex|claude] setup_home.sh <task> [skill ...]
+#   usage: [ENGINE=auto|codex|claude|agy] setup_home.sh <task> [skill ...]
 #
-# ENGINE=auto (default) takes Codex when Codex model access is found, else Claude Code.
+# ENGINE=auto (default) takes Codex when Codex model access is found, else Claude Code, else Antigravity.
 #
 # Codex model access, the first one found:
 #   - goal/codex.env (OPENAI_API_KEY, OPENAI_BASE_URL, optionally CODEX_MODEL): an OpenAI-compatible endpoint;
@@ -21,6 +21,16 @@
 #   - this host's Claude Code login, $CLAUDE_CONFIG_DIR/.credentials.json (default ~/.claude; Linux keeps the login
 #     in that file): copied into the task's home (mode 600).
 #     A long-lived token for a headless host: `claude setup-token`, then export CLAUDE_CODE_OAUTH_TOKEN.
+# Antigravity (agy) model access, the first one found:
+#   - goal/agy.env with GEMINI_API_KEY, or AGY_ADC_AUTH with GOOGLE_CLOUD_PROJECT;
+#   - GEMINI_API_KEY or AGY_ADC_AUTH in this shell, when there is no goal/agy.env: written to goal/agy.env (mode
+#     600, git-ignored);
+#   - this host's agy login, $AGY_LOGIN (default ~/.gemini/antigravity-cli/antigravity-oauth-token, where agy keeps
+#     it on Linux; run `agy` once and sign in): copied into the task's home (mode 600). The models are those of the
+#     account's plan (`agy models`).
+#   With AGY_ADC_AUTH, the Application Default Credentials file ($GOOGLE_APPLICATION_CREDENTIALS, default
+#   ~/.config/gcloud/application_default_credentials.json) is copied into the task's home (mode 600), where agy
+#   finds it inside the sandbox. goal/agy.env may also hold only AGY_MODEL / AGY_EFFORT, with the login for access.
 # A login copied into the task's home should be deleted with the home when the run is over.
 # A ChatGPT login rotates its refresh token: once the host's own Codex refreshes, a copy made earlier can no longer
 # refresh ("refresh token was already used") and the goal fails within seconds; if the copy refreshes first, the
@@ -32,6 +42,9 @@ T=${WORK:?set WORK}/$TASK
 CODEX_ENVF=${CODEX_ENV:-$HERE/codex.env}
 CLAUDE_ENVF=${CLAUDE_ENV:-$HERE/claude.env}
 CLAUDE_VARS="ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN"
+AGY_ENVF=${AGY_ENV:-$HERE/agy.env}
+AGY_VARS="GEMINI_API_KEY AGY_ADC_AUTH"
+AGY_LOGIN=${AGY_LOGIN:-$HOME/.gemini/antigravity-cli/antigravity-oauth-token}
 
 # Which model access exists for an engine: prints the source, or nothing.
 codex_access() {
@@ -46,6 +59,25 @@ claude_access() {
   for v in $CLAUDE_VARS; do [ -n "${!v:-}" ] && { echo shell; return; }; done
   if [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]; then echo host-login; fi
 }
+# Prints env-api-key, env-adc, shell-api-key, shell-adc or login, or nothing. The env file is read in a clean
+# subshell, so a key in this shell does not count as the file's and quotes/exports/comments behave like sandbox.sh.
+agy_access() {
+  if [ -f "$AGY_ENVF" ]; then
+    local mode
+    mode=$(env -i PATH="$PATH" bash -c '
+      set +u
+      . "$1" 2>/dev/null || exit 0
+      if [ -n "${GEMINI_API_KEY:-}" ]; then echo env-api-key
+      elif [ -n "${AGY_ADC_AUTH:-}" ] && [ "${AGY_ADC_AUTH}" != "0" ] && [ "${AGY_ADC_AUTH}" != "false" ]; then echo env-adc
+      fi
+    ' _ "$AGY_ENVF")
+    if [ -n "$mode" ]; then echo "$mode"; return; fi
+  else
+    if [ -n "${GEMINI_API_KEY:-}" ]; then echo shell-api-key; return; fi
+    if [ -n "${AGY_ADC_AUTH:-}" ] && [ "${AGY_ADC_AUTH}" != "0" ] && [ "${AGY_ADC_AUTH}" != "false" ]; then echo shell-adc; return; fi
+  fi
+  if [ -f "$AGY_LOGIN" ]; then echo login; fi
+}
 # Persist variables from this shell into a git-ignored env file the sandbox sources.
 write_env() {
   local f=$1; shift
@@ -57,8 +89,9 @@ ENGINE=${ENGINE:-auto}
 if [ "$ENGINE" = auto ]; then
   if [ -n "$(codex_access)" ]; then ENGINE=codex
   elif [ -n "$(claude_access)" ]; then ENGINE=claude
+  elif [ -n "$(agy_access)" ]; then ENGINE=agy
   else
-    echo "no model access found for Codex or Claude Code; see the header of $0"; exit 1
+    echo "no model access found for Codex, Claude Code or Antigravity; see the header of $0"; exit 1
   fi
 fi
 
@@ -133,7 +166,31 @@ PY
   [ -d "$T/home/.codex/skills" ] && [ ! -L "$T/home/.codex/skills" ] || ln -sfn ../.claude/skills "$T/home/.codex/skills"
   DONE="wrote $C ($MODE)"
   ;;
-*) echo "ENGINE must be auto, codex or claude"; exit 1 ;;
+agy)
+  C=$T/home/.gemini/config; mkdir -p "$C/skills"
+  ACCESS=$(agy_access)
+  case $ACCESS in shell-*) write_env "$AGY_ENVF" $AGY_VARS GOOGLE_CLOUD_PROJECT GOOGLE_CLOUD_LOCATION AGY_MODEL AGY_EFFORT ;; esac
+  case $ACCESS in
+    *-api-key) MODE=api-key ;;
+    *-adc)
+      MODE=adc
+      ADC=${GOOGLE_APPLICATION_CREDENTIALS:-$HOME/.config/gcloud/application_default_credentials.json}
+      [ -f "$ADC" ] || { echo "no Application Default Credentials at $ADC: gcloud auth application-default login"; exit 1; }
+      mkdir -p "$T/home/.config/gcloud"
+      install -m 600 "$ADC" "$T/home/.config/gcloud/application_default_credentials.json" ;;
+    login)
+      MODE=login
+      mkdir -p "$T/home/.gemini/antigravity-cli"
+      install -m 600 "$AGY_LOGIN" "$T/home/.gemini/antigravity-cli/antigravity-oauth-token" ;;
+    *) echo "no Antigravity model access: sign in with agy on this host, or cp $HERE/agy.env.example $AGY_ENVF and set GEMINI_API_KEY (or AGY_ADC_AUTH)"
+       exit 1 ;;
+  esac
+  # Task material names ~/.codex/skills; on Antigravity the same cards are its own skills.
+  mkdir -p "$T/home/.codex"
+  [ -d "$T/home/.codex/skills" ] && [ ! -L "$T/home/.codex/skills" ] || ln -sfn ../.gemini/config/skills "$T/home/.codex/skills"
+  DONE="wrote $C ($MODE)"
+  ;;
+*) echo "ENGINE must be auto, codex, claude or agy"; exit 1 ;;
 esac
 
 ASCEND_SKILLS_SRC=$SKILLS_SRC/ascend-opt

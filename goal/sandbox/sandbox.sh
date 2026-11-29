@@ -9,12 +9,13 @@
 #   LOCAL         task-private local disk; $LOCAL/tmp becomes the sandbox's /tmp   (default /var/tmp/goal/<task>)
 #   CODEX_ENV     model access for Codex: OPENAI_API_KEY, OPENAI_BASE_URL, CODEX_MODEL   (default ../codex.env)
 #   CLAUDE_ENV    model access for Claude Code: ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN, ...   (default ../claude.env)
+#   AGY_ENV       model access for Antigravity: GEMINI_API_KEY, or AGY_ADC_AUTH and GOOGLE_CLOUD_PROJECT   (default ../agy.env)
 #   SANDBOX_MODE  auto (default): bubblewrap, adding a user namespace where the container needs one, and without
 #                 bubblewrap the direct mode; bwrap: bubblewrap or fail; direct: no namespaces (see below)
 #   SANDBOX_NET   host (default): keep the host network, which the agent needs to reach the model endpoint;
 #                 none: own network namespace, fully offline (formulation commands only, the agent cannot run)
-#   TOOLS         optional directory with node/codex/claude binaries, bound read-only and put first on PATH;
-#                 without it, the host's codex, claude and node are found on PATH and made visible
+#   TOOLS         optional directory with node/codex/claude/agy binaries, bound read-only and put first on PATH;
+#                 without it, the host's codex, claude, agy and node are found on PATH and made visible
 #   PREP=1        formulation mode: ws/{bench,numerics,task,targets} stay writable
 #   RO_PATHS      host paths bound read-only (bubblewrap) before the task's own mounts: on a shared host, the
 #                 shared filesystems and the local disk other users' data lives on (the task's own $WORK/<task>,
@@ -26,9 +27,10 @@
 #   - the home directory is hidden; only $WORK/<task> (read-write), $TOOLS and the engine CLIs (read-only) are visible;
 #   - /tmp = $LOCAL/tmp; /var/tmp is hidden, so other tasks' local data is not visible; $ASSETS is read-only;
 #   - read-only inside the workspace (unless PREP=1): ws/bench ws/numerics ws/task ws/targets;
-#   - HOME=$WORK/<task>/home (agent config and skills in $HOME/.codex or $HOME/.claude, see setup_home.sh);
-#   - model access only from the env files: inherited CLAUDE*, CODEX_*, ANTHROPIC_* and OPENAI_* variables are
-#     dropped. A host whose engine needs more of its own environment (a config directory, a proxy's CA)
+#   - HOME=$WORK/<task>/home (agent config and skills in $HOME/.codex, $HOME/.claude or $HOME/.gemini/config, see
+#     setup_home.sh);
+#   - model access only from the env files: inherited CLAUDE*, CODEX_*, ANTHROPIC_*, OPENAI_*, GEMINI_* and GOOGLE_*
+#     variables, AGY_ADC_AUTH and AGY_ACCOUNT are dropped. A host whose engine needs more of its own environment (a config directory, a proxy's CA)
 #     re-exports it in $WORK/<task>/sandbox.env, which is sourced last.
 # No PID namespace: in some containers bwrap cannot mount a fresh /proc, and with the host /proc in a new PID
 # namespace the CUDA driver fails to create a context (cudaErrorOperatingSystem 304).
@@ -49,11 +51,13 @@ L=${LOCAL:-/var/tmp/goal/$TASK}
 mkdir -p "$L/tmp" "$A" "$T/home"
 B=${BWRAP:-bwrap}
 
-ENVFILES=("${CODEX_ENV:-$HERE/../codex.env}" "${CLAUDE_ENV:-$HERE/../claude.env}")
+ENVFILES=("${CODEX_ENV:-$HERE/../codex.env}" "${CLAUDE_ENV:-$HERE/../claude.env}" "${AGY_ENV:-$HERE/../agy.env}")
 # Model access comes from the env files only. The agent that set the task up may itself be Claude Code or Codex,
 # and its session exports variables (CLAUDE_CONFIG_DIR, CLAUDECODE, CODEX_HOME, ...) that would point the engine
 # at that agent's own config, hidden inside, instead of the task's home.
-for v in $(compgen -e | grep -E '^(CLAUDE|CODEX_|ANTHROPIC_|OPENAI_)' || true); do unset "$v"; done
+for v in $(compgen -e | grep -E '^(CLAUDE|CODEX_|ANTHROPIC_|OPENAI_|GEMINI_|GOOGLE_|AGY_ADC_AUTH$|AGY_ACCOUNT$)' || true); do
+  unset "$v"
+done
 # model access: exported here and inherited by the sandboxed command (not put on the command line, where any user
 # could read a key in the process list)
 for f in "${ENVFILES[@]}"; do
@@ -61,21 +65,23 @@ for f in "${ENVFILES[@]}"; do
 done
 export DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 
-# The engine CLIs. The home directory is hidden inside, and that is where codex, claude and node often live
+# The engine CLIs. The home directory is hidden inside, and that is where codex, claude, agy and node often live
 # (~/.local/bin, ~/.nvm, ~/.npm-global): link each one found on PATH from a task-local bin directory, and bind
 # what its real path needs (the directory two levels above it: the claude install, the node version, the codex
-# package) read-only.
+# package) read-only. agy is a single executable, usually ~/.local/bin/agy, so only that file is bound.
 P=/usr/local/bin:/usr/bin:/bin
 ro=()
 if [ -n "${TOOLS:-}" ]; then
   ro+=("$TOOLS"); P=$TOOLS/bin:$TOOLS:$P
 else
   mkdir -p "$L/bin"
-  for b in codex claude node; do
+  for b in codex claude node agy; do
     p=$(command -v "$b" 2>/dev/null) || continue
     real=$(readlink -f "$p")
     ln -sfn "$real" "$L/bin/$b"
-    case $real in "$HOME"/*) ro+=("$(dirname "$(dirname "$real")")") ;; esac
+    case $real in
+      "$HOME"/*) if [ "$b" = agy ]; then ro+=("$real"); else ro+=("$(dirname "$(dirname "$real")")"); fi ;;
+    esac
   done
   ro+=("$L/bin"); P=$L/bin:$P
 fi

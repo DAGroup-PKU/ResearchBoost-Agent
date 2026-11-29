@@ -1,12 +1,12 @@
 #!/bin/bash
-# Start one goal-mode run of <task> on claw-orchestrator: a /goal on one Codex thread or Claude Code session inside
-# the task's sandbox, judged by the task's frozen bench when the agent stops.
+# Start one goal-mode run of <task> on claw-orchestrator: a /goal on one Codex thread, Claude Code session or
+# Antigravity conversation inside the task's sandbox, judged by the task's frozen bench when the agent stops.
 #   usage: run.sh <task> "<gpu indices>"
 #
 # Variables:
 #   WORK                one directory per task: $WORK/<task>/{ws,home,logs}   (required)
 #   MIN_SPEEDUP         the speedup the final judge must reach; the minimum stated in GOAL.md   (required)
-#   ENGINE              codex | claude   (default: what setup_home.sh recorded in $WORK/<task>/engine, else codex)
+#   ENGINE              codex | claude | agy   (default: what setup_home.sh recorded in $WORK/<task>/engine, else codex)
 #   BENCH               the bench entry point inside ws/   (default bench/bench.py; RAE uses bench/run.py)
 #   CHECK_TIMEOUT_MIN   wall clock for the final full check   (default 360)
 #   REAL_PATH           optional: the owner's real-path script, written at formulation (template:
@@ -17,10 +17,13 @@
 #   MAX_REPAIRS         times a failed final check is sent back to the same thread   (default 1)
 #   TOKEN_BUDGET        tokens the goal may spend   (default: none)
 #   GOAL_TIMEOUT_MIN    wall clock for one goal pass   (default: none)
-#   THREAD              start on this existing Codex thread or Claude Code session, its history kept (to go on
-#                       after a run was cancelled or failed for an infrastructure reason)
+#   THREAD              start on this existing Codex thread, Claude Code session or Antigravity conversation, its
+#                       history kept (to go on after a run was cancelled or failed for an infrastructure reason)
+#   AGY_MODEL, AGY_EFFORT   Antigravity only: the model and effort the goal runs on (default: goal/agy.env's, else
+#                       agy's own default)
 #   CLAWO               the clawo CLI   (default clawo on PATH); `clawo serve` is started if it is not running
-#   ASSETS, LOCAL, CODEX_ENV, CLAUDE_ENV, TOOLS, SANDBOX_MODE, SANDBOX_NET, BWRAP, RO_PATHS   passed on to sandbox.sh when set
+#   ASSETS, LOCAL, CODEX_ENV, CLAUDE_ENV, AGY_ENV, TOOLS, SANDBOX_MODE, SANDBOX_NET, BWRAP, RO_PATHS   passed on to
+#                       sandbox.sh when set
 #
 # Writes $WORK/<task>/clawo/{objective.txt,contract.json,judge.sha256,run_id} (and real-path.sh with REAL_PATH).
 # Follow the run with status.sh.
@@ -36,11 +39,18 @@ ENGINE=${ENGINE:-$(cat "$T/engine" 2>/dev/null || echo codex)}
 case $ENGINE in
   codex) [ -f "$T/home/.codex/config.toml" ] || { echo "no Codex home for $TASK: run goal/setup_home.sh $TASK first"; exit 1; } ;;
   claude) [ -d "$T/home/.claude" ] || { echo "no Claude Code home for $TASK: ENGINE=claude goal/setup_home.sh $TASK first"; exit 1; } ;;
-  *) echo "ENGINE must be codex or claude"; exit 1 ;;
+  agy) [ -d "$T/home/.gemini/config" ] || { echo "no Antigravity home for $TASK: ENGINE=agy goal/setup_home.sh $TASK first"; exit 1; } ;;
+  *) echo "ENGINE must be codex, claude or agy"; exit 1 ;;
 esac
 CLAWO=$CLAWO "$HERE/serve.sh"
 if [ "$ENGINE" = claude ] && ! "$CLAWO" goal --help | grep -q -- '--engine'; then
   echo "this claw-orchestrator cannot run a goal on Claude Code: npm install -g @enderfga/claw-orchestrator@latest"
+  exit 1
+fi
+# On Antigravity the goal is agy's own /goal loop (clawo goal --native-goal, claw-orchestrator 7.38.0 or later), as it
+# is Codex's and Claude Code's own on those engines.
+if [ "$ENGINE" = agy ] && ! "$CLAWO" goal --help | grep -q -- '--native-goal'; then
+  echo "this claw-orchestrator cannot run Antigravity's own /goal: npm install -g @enderfga/claw-orchestrator@latest"
   exit 1
 fi
 mkdir -p "$C" "$T/logs"
@@ -77,7 +87,7 @@ fi
 # Codex and the checks are started by `clawo serve`, which does not have this shell's environment. Everything
 # sandbox.sh reads is passed explicitly, in front of each command.
 ENVP=(/usr/bin/env "WORK=$WORK")
-for v in ASSETS LOCAL CODEX_ENV CLAUDE_ENV TOOLS SANDBOX_MODE SANDBOX_NET BWRAP RO_PATHS; do
+for v in ASSETS LOCAL CODEX_ENV CLAUDE_ENV AGY_ENV TOOLS SANDBOX_MODE SANDBOX_NET BWRAP RO_PATHS; do
   if [ -n "${!v:-}" ]; then ENVP+=("$v=${!v}"); fi
 done
 
@@ -125,6 +135,20 @@ if "$CLAWO" goal --help | grep -q -- '--engine'; then args+=(--engine "$ENGINE")
 if [ -n "${THREAD:-}" ]; then args+=(--thread "$THREAD"); fi
 if [ -n "${TOKEN_BUDGET:-}" ]; then args+=(--token-budget "$TOKEN_BUDGET"); fi
 if [ -n "${GOAL_TIMEOUT_MIN:-}" ]; then args+=(--goal-timeout "$GOAL_TIMEOUT_MIN"); fi
+if [ "$ENGINE" = agy ]; then
+  args+=(--native-goal)
+  # The model and effort: this shell's AGY_MODEL / AGY_EFFORT, else the env file's (read in a clean subshell so the
+  # key in it stays out of this shell while honoring quotes, exports and comments).
+  AGYF=${AGY_ENV:-$HERE/../agy.env}
+  agy_setting() {
+    if [ -f "$AGYF" ]; then
+      env -i PATH="$PATH" bash -c 'set +u; . "$1" 2>/dev/null || exit 0; printf "%s" "${!2:-}"' _ "$AGYF" "$1"
+    fi
+  }
+  MODEL=${AGY_MODEL:-$(agy_setting AGY_MODEL)}; EFFORT=${AGY_EFFORT:-$(agy_setting AGY_EFFORT)}
+  if [ -n "$MODEL" ]; then args+=(--model "$MODEL"); fi
+  if [ -n "$EFFORT" ]; then args+=(--effort "$EFFORT"); fi
+fi
 "$CLAWO" "${args[@]}" | tee "$C/start.json"
 python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["runId"])' "$C/start.json" > "$C/run_id"
 echo "run $(cat "$C/run_id") ($ENGINE); follow it with goal/clawo/status.sh $TASK"

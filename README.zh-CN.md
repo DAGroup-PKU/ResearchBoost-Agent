@@ -236,7 +236,7 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
 <img src="docs/assets/readme/run-zh.png" alt="一次运行分三个阶段：第一轮之前定义任务并固定评测；goal 模式下，一个 /goal 会话在 bubblewrap 沙箱中循环分析、修改、计时、评测和记录，由 claw-orchestrator 运行、监督者在外部观察；验收时，最终评测要求通过、达到目标加速比且评测文件未改动，再用端到端运行确认" width="100%">
 
 1. **定义并固定。** 任务负责人先明确必须保持不变的设置：上游训练工作负载、每张 GPU 的负载、基线数值精度和训练计算逻辑。负责准备任务的 agent 搭建评测程序（`bench/` 和一份固定版本的 [`numerics/`](numerics)），记录两次基线并确认逐位一致，固定基线在不同随机种子之间的标准差 σ，用已知有问题的候选版本验证各项检查都能拒绝错误，然后记录评测哈希、编写 `GOAL.md`。准备过程的材料对负责优化的 agent 不可见，评测本身对它只读。
-2. **goal 模式。** 在 bubblewrap 沙箱内，为一个 Codex 或 Claude Code 的 `/goal` 会话提供工作区、分配的 GPU 和技能文档，评测目录只读。每轮先分析当前最佳版本的性能，再优化一个瓶颈，并用配置开关控制是否启用；用 `bench.py time` 计时，达到目标后运行 `bench.py check`，最后把本轮结果（包括失败的轮次）写入 `WORK_LOG.md`。会话由 [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator) 运行：主机重启或模型接口达到用量上限后，它会接回同一个会话继续；agent 停下后，由它亲自运行最终评测。监督者在沙箱外观察，只针对规则执行和事实核对进行干预，不指导优化方向。详见 [docs/goal-mode.md](docs/goal-mode.md)。
+2. **goal 模式。** 在 bubblewrap 沙箱内，为一个 Codex、Claude Code 或 Antigravity 的 `/goal` 会话提供工作区、分配的 GPU 和技能文档，评测目录只读。每轮先分析当前最佳版本的性能，再优化一个瓶颈，并用配置开关控制是否启用；用 `bench.py time` 计时，达到目标后运行 `bench.py check`，最后把本轮结果（包括失败的轮次）写入 `WORK_LOG.md`。会话由 [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator) 运行：主机重启或模型接口达到用量上限后，它会接回同一个会话继续；agent 停下后，由它亲自运行最终评测。监督者在沙箱外观察，只针对规则执行和事实核对进行干预，不指导优化方向。详见 [docs/goal-mode.md](docs/goal-mode.md)。
 3. **验收。** 最终评测是唯一的结论：`bench.py check --final` 必须通过，加速比必须达到 `GOAL.md` 中的目标，所有评测文件以及运行最终评测的脚本必须与启动时逐字节一致。最终评测失败时，结果会退回同一会话，再给一次修复机会。通过后，再用实际的端到端训练或评测确认结果。
 
 ### 评测
@@ -273,7 +273,7 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
 |---|---|
 | [`docs/results/`](docs/results) | 30 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
-| [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex 或 Claude Code `/goal` 会话的工具：建任务目录的脚本、沙箱、两种引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
+| [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |
 | [`skills/`](skills) | 选择优化方向前阅读的 9 份技能文档：`train-opt-*`（性能分析、计时、分阶段优化步骤、数值验证、算子融合方法、FSDP 多次前向计算）、`kernel-utilization-analysis`（SM 占用、受启动开销限制的内核、实际带宽与峰值之比、重复出现的小内核链，附 trace 分析脚本）和 `sglang-diffusion-*`（扩散模型的性能测试与优化方法） |
 | [`tasks/`](tasks) | 各任务的材料：agent 使用的 `GOAL.md`、固定版本的评测代码、评测结果存档、监督记录和准备脚本 |
