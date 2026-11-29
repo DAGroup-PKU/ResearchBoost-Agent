@@ -34,6 +34,7 @@ PROJECTS = [
     ("FastWAM", "emb", 3.46, "3.46×", False, "task"),
     ("LLaVA-OneVision-2", "mllm", (2.2, 3.0), "2.2–3.0×", False, "stat"),
     ("OpenWAM", "emb", (2.54, 2.77), "2.54–2.77×", False, "task"),
+    ("MetaQuery", "mllm", 2.6181, "2.62×", False, "stat"),
     ("LLaVA", "mllm", 2.39, "2.39×", False, "stat"),
     ("ProteinMPNN", "sci", 2.25, "2.25×", False, "explore"),
     ("VGGT", "3d", 2.1857, "2.19×", False, "stat"),
@@ -54,7 +55,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT"}
+COMMUNITY = {"NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [
