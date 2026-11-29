@@ -1,6 +1,7 @@
-"""python -m numerics {record,calibrate,compare,selftest,tost} -- see docs/numerics.md.
+"""python -m numerics {record,calibrate,loo,compare,selftest,traj-freeze,traj-compare,traj-loo,tost} -- see docs/judge.md.
 
-compare exits 0 PASS / 2 INCORRECT / 3 ERROR; selftest exits 0 only if every mutation is caught.
+compare exits 0 PASS / 2 INCORRECT / 3 ERROR; selftest exits 0 only if every mutation is caught; loo and traj-loo
+exit 0 only if every legitimate variant passes (and, for traj-loo, every control arm is rejected).
 """
 import argparse
 import importlib
@@ -54,6 +55,16 @@ def main(argv=None):
     tc.add_argument('--sigma-k', type=float,
                     help='gate 3: per endpoint |paired difference| <= k x reference sigma (bound), no test')
     tc.add_argument('--out', required=True)
+    tl = sub.add_parser('traj-loo', help='gate 3 at formulation: legitimate variants within the bound and control '
+                                         'arms beyond it on every seed recorded, with the frozen sigma and with each '
+                                         'reference seed left out')
+    tl.add_argument('--frozen', required=True)
+    tl.add_argument('--variants', nargs='+', required=True,
+                    help='trajectory directories of legitimate variants (acceptance check d)')
+    tl.add_argument('--controls', nargs='+', required=True,
+                    help='trajectory directories of control arms (acceptance check e: learning rate x 1.02)')
+    tl.add_argument('--sigma-k', type=float, default=3.0, help='the bound gate 3 uses: k x reference sigma')
+    tl.add_argument('--out', required=True)
     o = sub.add_parser('loo', help='leave-one-out: each legitimate variant must PASS gates calibrated on the others')
     o.add_argument('--ref', required=True)
     o.add_argument('--variants', nargs='+', required=True)
@@ -108,6 +119,14 @@ def main(argv=None):
         print(json.dumps({'verdict': rep['verdict'], 'seeds': rep['seeds'],
                           'endpoints': {n: e['state'] for n, e in rep['endpoints'].items()}}))
         return {'equivalent': 0, 'within': 0, 'different': 2, 'beyond': 2, 'inconclusive': 4}.get(rep['verdict'], 3)
+    if a.cmd == 'traj-loo':
+        from .trajectory import leave_one_out as traj_leave_one_out
+        res = traj_leave_one_out(json.loads(Path(a.frozen).read_text()), a.variants, a.controls, k=a.sigma_k)
+        Path(a.out).write_text(json.dumps(res, indent=1) + '\n')
+        print(json.dumps({'ok': res['ok'], 'gate_seed': res['gate_seed'],
+                          'variant_rejections': res['variant_rejections'], 'control_passes': res['control_passes'],
+                          'problems': res['problems'][:5]}))
+        return 0 if res['ok'] else 1
     if a.cmd == 'loo':
         from .judge import leave_one_out
         res = leave_one_out(a.ref, a.variants, golden=a.golden)
