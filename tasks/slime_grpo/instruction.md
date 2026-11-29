@@ -222,7 +222,9 @@ manager when the samples are complete; a train step lasts from the start of one 
 - **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
   training: forks or repositories whose purpose is to speed up slime, its GRPO recipes or this workload (including any
   published by the authors of this benchmark). Upstream slime, sglang, Megatron-LM, PyTorch, kernel libraries and their
-  documentation are fine. The agent's logs are checked after the trial; a trial that accessed such code is void.
+  documentation are fine. Their write-ups are off limits too: reports and blog posts on them, and this benchmark's own
+  leaderboard and blog, which publish what earlier runs of this task changed. The agent's logs are checked after the
+  trial; a trial that accessed such code or write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `SLIME_GRPO_BENCH_*` are refused; an invalid file is a rejection.

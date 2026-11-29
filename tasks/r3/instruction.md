@@ -156,8 +156,9 @@ directories under `/tmp` and delete them when you no longer need them. The start
 - **The reward service is the judge's**: its code, configuration and weights are fixed; your tree talks to it only
   through the URL the recipe passes, as upstream does.
 - **No existing optimized versions.** Do not look at, download or use code from any published optimized fork of R3
-  or BAGEL training. The agent's logs are checked after the trial; a trial that accessed them is
-  void.
+  or BAGEL training. Their write-ups are off limits too: reports and blog posts on them, and this benchmark's own
+  leaderboard and blog, which publish what earlier runs of this task changed. The agent's logs are checked after the
+  trial; a trial that accessed them or their write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `R3_*` are refused; an invalid file is a rejection.

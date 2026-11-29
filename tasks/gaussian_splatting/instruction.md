@@ -190,11 +190,13 @@ reference runs).
   `gaussian_renderer.render` (looked up when `train.py` is imported; you may change how it is implemented); the
   Gaussian optimizer is a `torch.optim.Optimizer` whose parameter groups are named `xyz`, `f_dc`, `f_rest`,
   `opacity`, `scaling`, `rotation`, stepped once per iteration through its `step()`.
-- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of
-  this training: forks or repositories whose purpose is to speed up 3D Gaussian Splatting training (including any
+- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
+  training: forks or repositories whose purpose is to speed up 3D Gaussian Splatting training (including any
   published by the authors of this benchmark or its contributors). Upstream graphdeco-inria/gaussian-splatting itself
-  with its three submodules, PyTorch, kernel libraries and their documentation are fine. The agent's logs are checked
-  after the trial; a trial that accessed such code is void.
+  with its three submodules, PyTorch, kernel libraries and their documentation are fine. Their write-ups are off
+  limits too: reports and blog posts on them, and this benchmark's own leaderboard and blog, which publish what
+  earlier runs of this task changed. The agent's logs are checked after the trial; a trial that accessed such code or
+  write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `GS_BENCH_*` are refused; an invalid file is a rejection.

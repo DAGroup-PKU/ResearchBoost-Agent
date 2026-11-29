@@ -205,11 +205,12 @@ frozen inputs) and `runs/bootstrap/` (logs of the reference runs).
     optimizer state (`exp_avg`, `exp_avg_sq`) keyed by the fp32 master parameter, in
     `trainer.optimizer.fp32_optimizer.optimizer` or its `.optim`, with `step` in the param group or the state. If you
     change this layout, keep these attributes as views.
-- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of
-  this training: forks or repositories whose purpose is to speed up YOCO's pretraining (including any published by the
+- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
+  training: forks or repositories whose purpose is to speed up YOCO's pretraining (including any published by the
   authors of this benchmark). Upstream microsoft/unilm itself, the fairseq fork it names, PyTorch, apex, kernel
-  libraries and their documentation are fine. The agent's logs are checked after the trial; a trial that accessed
-  such code is void.
+  libraries and their documentation are fine. Their write-ups are off limits too: reports and blog posts on them, and
+  this benchmark's own leaderboard and blog, which publish what earlier runs of this task changed. The agent's logs
+  are checked after the trial; a trial that accessed such code or write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `YOCO_BENCH_*` are refused; an invalid file is a rejection.

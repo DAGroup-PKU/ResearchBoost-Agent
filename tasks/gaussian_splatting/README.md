@@ -53,6 +53,6 @@ Agents have internet access. The task statement forbids published optimized vers
 Original 3DGS case (repository Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost, whose patch changes
 upstream's rasterizer backward; this repository's main branch describes it in `docs/results/3d-reconstruction.md`).
 After a trial, search its agent logs for them
-(`grep -r -i -E 'AI4AI-for-Anything|Gaussian-Splatting-ResearchBoost|ResearchBoost-Agent' <trial>/agent`) and void a
+(`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Gaussian-Splatting-ResearchBoost|ResearchBoost-Agent' <trial>/agent`) and void a
 trial that accessed them. The first term also matches the project's site (ai4ai-for-anything.github.io), whose
 leaderboard publishes the traces of earlier runs of this task.

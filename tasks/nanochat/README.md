@@ -26,5 +26,5 @@ acceptance controls of a full preparation.
 ## Audit
 
 Agents have internet access. The task statement forbids the published optimized forks (AI4AI-for-Anything Faster-*);
-after a trial, search its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|Faster-NanoChat' <trial>/agent`)
+after a trial, search its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-NanoChat' <trial>/agent`)
 and void a trial that accessed them.
