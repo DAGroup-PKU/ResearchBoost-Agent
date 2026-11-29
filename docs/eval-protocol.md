@@ -57,10 +57,10 @@ task's README).
   startup measurements are root-owned and read-only.
 - The verifier runs the judge's full check in the same container, as `agent`, with the network switched off.
 - Task-specific rules are in each `instruction.md`. Among them: published optimized versions of these workloads are
-  off limits (each task README gives the log search that audits it); the two slime tasks forbid speculative decoding
-  (the checkpoint's MTP head, EAGLE, n-gram drafts); and no task may skip, shorten or reorder computation depending on
-  the *values* of a step's rewards, advantages, losses or samples (work the recipe's configuration makes dead
-  regardless of the data, such as a term whose coefficient is 0, may still be removed).
+  off limits (each task's README or notes give the log search that audits it); the two slime tasks forbid speculative
+  decoding (the checkpoint's MTP head, EAGLE, n-gram drafts); and no task may skip, shorten or reorder computation
+  depending on the *values* of a step's rewards, advantages, losses or samples (work the recipe's configuration makes
+  dead regardless of the data, such as a term whose coefficient is 0, may still be removed).
 
 ## Verdict and timing
 
