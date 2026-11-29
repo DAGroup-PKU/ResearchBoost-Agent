@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-4 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2)
+5 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2) · [MetaQuery](#faster-metaquery)
 
 ## Faster-LLaVA
 
@@ -73,3 +73,22 @@ The speedups are opt-in switches covering activation recomputation, FlashAttenti
 The `hopper_80g` preset keeps peak memory at 74.8 GiB per GPU; it was timed on Hopper GPUs with more than 80 GB and has not yet run on 80 GB cards. The `blackwell` preset peaks at 157.6 GiB per GPU.
 
 [Code & project README ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) · [Switches & presets ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/blob/main/docs/faster_training.md) · [Pull request & review ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205)
+
+## Faster-MetaQuery
+
+**MetaQuery-B text-to-image pretraining · LLaVA-OneVision-0.5B + Sana-1.6B** · by [@RuiyangSi](https://github.com/RuiyangSi)
+
+| Item | Result |
+|---|---|
+| Speedup | **2.62×** |
+| Hardware | 2 × NVIDIA B300 (Blackwell, sm_103) |
+| Measurement scope | 4.826 → 1.843 s per optimizer step, steady state (reference → candidate → reference) · upstream `llavaov0p5_sana` recipe, 64 images per GPU, gradient accumulation 4 |
+| Validation | Statistical judge PASS (tier N1) · 200-step paired trajectory, all 7 endpoints within 0.09–1.81σ |
+
+The final check timed original → optimized → original as independent `torchrun` processes with cold compile caches: 5 warm-up steps, then two 10-step windows; the two original runs differ by 0.06%. Gate 3 trained 200 steps from the first frozen seed, and its seven endpoints (loss, mean and top-1% parameter update) lie 0.09–1.81σ from the original, where σ is the original's spread over six seeds. The judge's evaluator hash is the same in the acceptance runs before optimization and in the final check. Measured with PyTorch 2.9.1 and CUDA 13.0; upstream pins PyTorch 2.3, which has no kernels for this GPU.
+
+Twelve commits change four files and leave the recipe unchanged. They compile the frozen VAE encoder and every activation-checkpointed layer together with its checkpoint (Sana blocks, connector, MLLM decoder layers), keep GEMM and attention outputs under selective activation checkpointing, use cuDNN attention for the fixed-shape layers and mask-free causal FlashAttention for left-padded text prompts (by rotating padding to the right while preserving original `position_ids`), remove host syncs, and tune the compiled kernels with Inductor's coordinate descent. Compilation accounts for 2.58 s of the 2.98 s saved per step. Peak allocated memory rises from 51.0 to 65.9 GiB per GPU.
+
+The correctness gates run with deterministic algorithms, under which PyTorch does not select cuDNN attention and the code skips coordinate-descent tuning. These two changes, about 0.11 s per step, are in the timing but were not exercised by gate 3. cuDNN attention was compared separately with an fp64 reference: its output error equals the original kernels' and its gradient error is 2.4e-3 against 2.9e-3. No training run longer than the 200-step trajectory was made.
+
+[Code & project README ↗](https://github.com/RuiyangSi/Faster-MetaQuery) · [Detailed evidence ↗](https://github.com/RuiyangSi/Faster-MetaQuery/blob/main/rba/README.md)
