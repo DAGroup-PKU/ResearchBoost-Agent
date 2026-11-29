@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(SOC_VERSION "Ascend910_9382" CACHE STRING "")
 set(RUN_MODE "npu" CACHE STRING "")
 set(ASCEND_CANN_PACKAGE_PATH "$ENV{ASCEND_HOME_PATH}" CACHE PATH "")
-set(ASCEND_PYTHON_EXECUTABLE "python3" CACHE FILEPATH "")
+set(ASCEND_PYTHON_EXECUTABLE "<shared_storage>" CACHE FILEPATH "")
 
 if(EXISTS ${ASCEND_CANN_PACKAGE_PATH}/tools/tikcpp/ascendc_kernel_cmake)
     set(ASCENDC_CMAKE_DIR ${ASCEND_CANN_PACKAGE_PATH}/tools/tikcpp/ascendc_kernel_cmake)
@@ -14,7 +14,7 @@ else()
 endif()
 include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 
-ascendc_library(gs3d_kernels STATIC gs3d_rasterizer_kernel.cpp gs3d_preprocess_kernel.cpp)
+ascendc_library(gs3d_kernels STATIC gs3d_rasterizer_kernel.cpp gs3d_preprocess_kernel.cpp gs3d_ssim_kernel.cpp gs3d_adam_kernel.cpp gs3d_binning_kernel.cpp gs3d_rasterizer_direct.cpp gs3d_preprocess_raw_kernel.cpp)
 
 execute_process(
     COMMAND ${ASCEND_PYTHON_EXECUTABLE} -c "import torch; print(torch.utils.cmake_prefix_path)"

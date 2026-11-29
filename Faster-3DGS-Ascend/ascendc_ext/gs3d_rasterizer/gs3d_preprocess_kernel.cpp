@@ -250,10 +250,11 @@ extern "C" __global__ __aicore__ void gs3d_preprocess_fwd_kernel(
             int32_t touched = (bx_max - bx_min) * (by_max - by_min);
             bool valid = in_frustum && valid_det && (my_rad > 0) && (touched > 0);
             radiiUb.SetValue(j, valid ? my_rad : 0);
-            rectsUb.SetValue(j * 4 + 0, bx_min);
-            rectsUb.SetValue(j * 4 + 1, bx_max);
-            rectsUb.SetValue(j * 4 + 2, by_min);
-            rectsUb.SetValue(j * 4 + 3, by_max);
+            depthUb.SetValue(j, valid ? vz : 1e30f);
+            rectsUb.SetValue(j * 4 + 0, valid ? bx_min : 0);
+            rectsUb.SetValue(j * 4 + 1, valid ? bx_max : 0);
+            rectsUb.SetValue(j * 4 + 2, valid ? by_min : 0);
+            rectsUb.SetValue(j * 4 + 3, valid ? by_max : 0);
 
             // SH evaluation
             float dx = x - cam[0], dy = y - cam[1], dz = z - cam[2];
@@ -304,6 +305,12 @@ extern "C" __global__ __aicore__ void gs3d_preprocess_fwd_kernel(
             gpUb.SetValue(gb + 6, col[0]);
             gpUb.SetValue(gb + 7, col[1]);
             gpUb.SetValue(gb + 8, col[2]);
+            auto gpUbI32 = gpUb.ReinterpretCast<int32_t>();
+            gpUbI32.SetValue(gb + 9,  static_cast<int32_t>(p));
+            gpUbI32.SetValue(gb + 10, bx_min);
+            gpUbI32.SetValue(gb + 11, bx_max);
+            gpUbI32.SetValue(gb + 12, by_min);
+            gpUbI32.SetValue(gb + 13, by_max);
         }
 
         AscendC::PipeBarrier<PIPE_ALL>();
@@ -415,14 +422,14 @@ extern "C" __global__ __aicore__ void gs3d_preprocess_bwd_kernel(
             uint32_t p = b0 + j;
             if (radGm.GetValue(p) <= 0) continue;
 
-            float d_mx   = ggGm.GetValue(p * 9 + 0);
-            float d_my   = ggGm.GetValue(p * 9 + 1);
-            float d_conA = ggGm.GetValue(p * 9 + 2);
-            float d_conB = ggGm.GetValue(p * 9 + 3);
-            float d_conC = ggGm.GetValue(p * 9 + 4);
-            float d_cr   = ggGm.GetValue(p * 9 + 6);
-            float d_cg   = ggGm.GetValue(p * 9 + 7);
-            float d_cb   = ggGm.GetValue(p * 9 + 8);
+            float d_mx   = ggGm.GetValue(p * 16 + 0);
+            float d_my   = ggGm.GetValue(p * 16 + 1);
+            float d_conA = ggGm.GetValue(p * 16 + 2);
+            float d_conB = ggGm.GetValue(p * 16 + 3);
+            float d_conC = ggGm.GetValue(p * 16 + 4);
+            float d_cr   = ggGm.GetValue(p * 16 + 6);
+            float d_cg   = ggGm.GetValue(p * 16 + 7);
+            float d_cb   = ggGm.GetValue(p * 16 + 8);
 
             float x = m3dGm.GetValue(p * 3 + 0);
             float y = m3dGm.GetValue(p * 3 + 1);

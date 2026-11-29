@@ -17,3 +17,10 @@ BF16 pretraining optimization patches for **NanoChat D24** (`1.384B` total / `72
 | **GLM-5.4 (`glm54_nanochat_ascend.patch`)** | **`4,383.1 ms`** | **`1.699×`** | **`239,231 tok/s`** | **`38.01%` / `39.37%`** | **`38.56 GB`** | **N1 PASS** |
 
 - **Real `ClimbMix-400B` Full Training Verification (Neon)**: 200-step paired `1.6207×`, Held-Out Val Loss `3.41264 vs 3.41219` (`Δ = -0.00045`, BPB `Δ = -0.00014`); 500-step (`524.3M` tok) converged smoothly `10.397 → 2.91363` (`0.91923 BPB`).
+
+---
+
+## Update (2026-11-29): 10h `/goal` Custom Ascend C Kernels (`2.176×`, `44.60%` Strict MFU / `92.6%` Hardware Roofline)
+
+Added **10 custom `TQue<2>` double-buffered Ascend C++ kernels** in [`ascendc_ops/`](./ascendc_ops/) (`nanochat_kernels.cpp`, `torch_bridge.cpp`, `CMakeLists.txt`), cutting 8-NPU step time from `7,448.18 ms` to **`3,422.42 ms` (`2.176×`, `306,429 tok/s`, `44.60%` strict Matmul MFU / `48.64%` Model MFU = `92.6%` of 910C physical roofline)** with **Frozen Judge N1 PASS** and 200-step real `ClimbMix-400B` verification (`2.171×`).
+- Full trace: [`../traces/09_nanochat_60mfu_goal_trace.md`](../traces/09_nanochat_60mfu_goal_trace.md)

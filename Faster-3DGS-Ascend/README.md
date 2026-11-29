@@ -13,3 +13,10 @@ Native **CANN `8.2.RC1` / Ascend C++** port of 3D Gaussian Splatting (`diff-gaus
 - **From-Scratch Training (`train.py`, 7 Held-Out Test Views)**:
   - **1,000-iter Paired**: Training loop **`738 s → 23 s`** (**`32.09×`**), Wall time `770.7 → 49.7 s` (`15.51×`), Test PSNR **`26.15 vs 26.08 dB`**, SSIM `0.9182 vs 0.9172`.
   - **3,500-iter Full Convergence** (`4,700 → 76,562` Gaussians): **`135 s`** training loop, **Test PSNR = `30.51 dB`**, **SSIM = `0.9693`**.
+
+---
+
+## Update (2026-11-29): Full-Scale Mip-NeRF 360 `garden` (`1297×840`, R14–R24b: `203.46×` & 30K `27.512 dB` PSNR)
+
+Synced the complete R14–R24b Ascend C++ sources into [`ascendc_ext/gs3d_rasterizer/`](./ascendc_ext/gs3d_rasterizer/) (100% SoA SIMD `gs3d_preprocess_raw_kernel.cpp`, zero-scatter contiguous `gs3d_binning_kernel.cpp`, Exact Tight-Conic AABB pruning, `K_VEC_FWD=8` `gs3d_rasterizer_direct.cpp`, `STRIP_W=384` `gs3d_ssim_kernel.cpp`), achieving **`28.10 ms/iter` (`203.46×` vs PyTorch)** at `1297×840` and full **30,000-iter `garden` (`4.18M` G)** convergence in **`1h 43m`** with **Test PSNR `27.512 dB` / SSIM `0.8685`**.
+- Full trace: [`../traces/08_faster_3dgs_fullscale_30k_trace.md`](../traces/08_faster_3dgs_fullscale_30k_trace.md)
