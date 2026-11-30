@@ -346,6 +346,7 @@ class VerifyCase(unittest.TestCase):
 
     def test_markdown_escapes_cells(self):
         self.assertEqual(verify_case.cell('a|b <x> @user frozen@2'), 'a\\|b &lt;x&gt; @&#8203;user frozen@2')
+        self.assertEqual(verify_case.cell('`x` | y'), '\\`x\\` \\| y')
 
 
 class _absent:
