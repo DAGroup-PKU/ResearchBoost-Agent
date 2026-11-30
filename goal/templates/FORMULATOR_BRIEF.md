@@ -96,7 +96,7 @@ Acceptance (everything must match before the agent is launched):
 - (c) a change known to alter semantics (drop one loss term's gradient, skip a step) → INCORRECT;
 - (d) a mathematically equivalent reordering → passes the statistical gate;
 - (e) control arm: a copy of the reference with only the learning rate multiplied by 1.02 → INCORRECT at the statistical gate, on the one seed and 3σ bound the agent's check uses (if one seed cannot resolve it, lengthen the trajectory or choose endpoints that can, rather than widening anything); and (d) must pass on that same rule;
-- (f) `numerics traj-loo --frozen <frozen trajectory file> --variants <(d)'s trajectories> --controls <(e)'s trajectories>` reports `ok`: (d) within the bound and (e) beyond it on every reference seed they were recorded on (at least the first frozen seed, which the gate uses), with the frozen σ and with σ recomputed leaving each reference seed out. A failure means the verdict on the one seed was luck: lengthen the trajectory or change the endpoints, never widen the bound;
+- (f) `numerics traj-loo --frozen <frozen trajectory file> --variants <(d)'s trajectories> --controls <(e)'s trajectories> --out <report>` reports `ok`: (d) within the bound and (e) beyond it on every reference seed they were recorded on (at least the first frozen seed, which the gate uses), with the frozen σ and with σ recomputed leaving each reference seed out. A failure means the verdict on the one seed was luck: lengthen the trajectory or change the endpoints, never widen the bound;
 - `numerics selftest` passes; the two reference timings differ very little (preferably <1%).
 
 Write the baseline numbers (per-phase times, memory, top profile hotspots) into `task/baseline.md`.

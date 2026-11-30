@@ -716,11 +716,15 @@ def json_manifest_row(evidence, rel, root_rel, label):
     for key, entries in maps.items():
         rels = [p for p in entries if inside(evidence.root, evidence.path(root_rel).joinpath(p))]
 
+        def committed(b):
+            # Checked again under each candidate directory, so the paths read stay in the records whatever the base.
+            return [p for p in rels if inside(evidence.root, evidence.path(b).joinpath(p)) and evidence.path(b).joinpath(p).is_file()]
+
         def score(b):
-            here = [p for p in rels if evidence.path(b).joinpath(p).is_file()]
+            here = committed(b)
             return (sum(sha256_path(evidence.path(b).joinpath(p)) == entries[p] for p in here), len(here), -len(b))
         best = max(dirs, key=score)
-        present = [p for p in rels if evidence.path(best).joinpath(p).is_file()]
+        present = committed(best)
         if not present:
             parts.append(f'{key}: {len(entries)} not committed')
             details[key] = {'base': None, 'listed': len(entries), 'committed': 0}
@@ -1125,7 +1129,7 @@ def cell(text, limit=700):
     text = ' '.join(str(text).split())
     if len(text) > limit:
         text = text[:limit - 1] + '…'
-    text = text.replace('\\', '\\\\').replace('|', '\\|').replace('<', '&lt;').replace('>', '&gt;')
+    text = text.replace('\\', '\\\\').replace('|', '\\|').replace('<', '&lt;').replace('>', '&gt;').replace('`', '\\`')
     return re.sub(r'(^|[^A-Za-z0-9_.-])@', r'\1@&#8203;', text)       # no @mentions from the records
 
 

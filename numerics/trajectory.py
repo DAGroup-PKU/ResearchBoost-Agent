@@ -152,6 +152,9 @@ def _restricted(frozen, seed, sigma):
 
 
 def _in_sigma(diff, sigma):
+    # A NaN difference or sigma is the worst there is: it ranks above every number when the worst endpoint is picked.
+    if math.isnan(diff) or (sigma is not None and math.isnan(sigma)):
+        return math.inf
     if sigma:
         return abs(diff) / sigma
     return math.inf if diff else 0.0
@@ -211,7 +214,7 @@ def leave_one_out(frozen, variants, controls, k=3.0):
                         problems.append(f'{kind} {root}, seed {seed}, sigma {source}: {rep["verdict"]}, expected '
                                         f'{expected} (worst endpoint {worst}: '
                                         f'{run["judgments"][-1]["worst_in_sigma"]:.2f} sigma, bound {k})')
-            run['ok'] = bool(run['judgments']) and all(j['ok'] for j in run['judgments'])
+            run['ok'] = gate_seed in paired and bool(run['judgments']) and all(j['ok'] for j in run['judgments'])
             runs.append(run)
     return {'schema': 'numerics-trajectory-loo@1', 'sigma_k': k, 'reference_seeds': seeds, 'gate_seed': gate_seed,
             'sigma': {n: {source: sigma[n] for source, sigma in sigmas.items()} for n in names},

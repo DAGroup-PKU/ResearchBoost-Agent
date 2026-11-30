@@ -70,7 +70,7 @@ Expected in `runs/verify/*/check.json`:
 - quick: `status` PASS, bitwise (gates 0 and 2);
 - full: `status` UNAVAILABLE with verdict `no_benefit` and a measured speedup close to 1.00×. The unmodified baseline is not faster than itself, and gate 1 rejects it before any precision gate.
 
-Then run the task's acceptance script (`accept.sh` for DMD2, `acceptance.sh` and `control_arm.sh` for LLaVA, `accept_quick.sh` for Self-Forcing). Every known-bad tree must fail the gate it targets, the control arm (learning rate × 1.02) must be INCORRECT at the statistical gate, `python -m numerics selftest` must pass, and `python -m numerics traj-loo --frozen <the frozen trajectory file> --variants <the legitimate variant's trajectories> --controls <the control arm's trajectories>` must report `ok`. Do not launch until all of them match.
+Then run the task's acceptance script (`accept.sh` for DMD2, `acceptance.sh` and `control_arm.sh` for LLaVA, `accept_quick.sh` for Self-Forcing). Every known-bad tree must fail the gate it targets, the control arm (learning rate × 1.02) must be INCORRECT at the statistical gate, `python -m numerics selftest` must pass, and `python -m numerics traj-loo --frozen <the frozen trajectory file> --variants <the legitimate variant's trajectories> --controls <the control arm's trajectories> --out <report>` must report `ok`. Do not launch until all of them match.
 
 ## 4. Launch
 

@@ -14,21 +14,28 @@ W=$PWD
 mkdir -p "$OUT"
 # The candidate's switches, applied as the judge applies them.
 if [ -n "$CONFIG" ]; then
-  eval "$(python3 -c 'import json, shlex, sys
-for k, v in json.load(open(sys.argv[1]))["environment"].items():
-    print(f"export {k}={shlex.quote(str(v))}")' "$CONFIG")"
+  # Only names a shell variable can have are exported; anything else stops the run rather than reaching eval.
+  switches=$(python3 -c 'import json, re, shlex, sys
+for k, v in (json.load(open(sys.argv[1])).get("environment") or {}).items():
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k):
+        sys.exit(f"switch file: {k!r} is not a variable name")
+    print(f"export {k}={shlex.quote(str(v))}")' "$CONFIG")
+  eval "$switches"
 fi
 cd "$TREE"
+# The task's GPUs: CUDA_VISIBLE_DEVICES in the direct mode (the host's GPUs are all visible there), else what the
+# sandbox binds.
+if [ -n "${CUDA_VISIBLE_DEVICES:-}" ]; then NGPU=$(echo "$CUDA_VISIBLE_DEVICES" | tr ',' '\n' | grep -c .); else NGPU=$(nvidia-smi -L | wc -l); fi
 
 # 1. A few optimizer steps on the real data (not the judge's fixture), with the per-GPU load of GOAL.md, saving a
 #    checkpoint along the way. Replace the command with the task's own entry point and arguments.
 start=$(date +%s)
-torchrun --standalone --nproc-per-node="$(nvidia-smi -L | wc -l)" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
+torchrun --standalone --nproc-per-node="$NGPU" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
   --max_steps 3 --save_steps 2 --output_dir "$W/$OUT/ckpt" > "$W/$OUT/train.log" 2>&1
 echo "train: 3 steps and a checkpoint in $(( $(date +%s) - start )) s, startup included"
 
 # 2. The checkpoint was written and loads: resume from it for one more step.
 ls -d "$W/$OUT/ckpt/"*2* > /dev/null
-torchrun --standalone --nproc-per-node="$(nvidia-smi -L | wc -l)" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
+torchrun --standalone --nproc-per-node="$NGPU" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
   --max_steps 4 --resume_from_checkpoint "$(ls -d "$W/$OUT/ckpt/"*2* | head -1)" > "$W/$OUT/resume.log" 2>&1
 echo "resume: ok"
