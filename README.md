@@ -35,7 +35,7 @@
 | **NanoChat D24** | 8×910C Strict BF16 | **`2.18×`** (`1.76×` GLM-5.4) | `44.60%` Strict MFU (**`92.6%` SOL%**) · 10 Ascend C ops · N1 PASS | [Code](Faster-NanoChat-Ascend) · [Trace](traces/09_nanochat_60mfu_goal_trace.md) |
 | **Faster-3DGS** | 1×910C `garden` 30K FP32 | **`203.5×`** | `28.10 ms/iter` · `4.18M` G in `1h 43m` · **`27.512 dB`** PSNR | [Code](Faster-3DGS-Ascend) · [Trace](traces/08_faster_3dgs_fullscale_30k_trace.md) |
 | **Flash-QSA (64K)** | 1–8×910C Sparse Attn | **`5.36×`** / Unblocked | `1,021` LOC Ascend C++ · `indexer` `1,347 GB/s` (`106%` STREAM) & `B=8` `0.076 ms` near HW limit · `cos_sim = 1.000000` | [Code & Tutorial](Flash-QSA-Ascend) · [Trace](traces/01_flash_qsa_64k_trace.md) |
-| **Qwen3.8-Flash-Next** | 8×910C 176.7B `TP8/EP8` | **`3.41×`** `bs=8` / **`52.3×`** 4K | `16.54 ms/tok` (`28.1%` STREAM MBU) · `136/136` exact greedy | [Code](Faster-Qwen38-Next-Flash-Ascend) · [Trace](traces/10_flash_next_30mbu_goal_trace.md) |
+| **Qwen3.8-Flash-Next** | 8×910C 176.7B `TP8/EP8` | **`3.41×`** `bs=8` / **`48.9×`** `bs=1` | `B=1`: **`96.4 tok/s`** (`10.37 ms`) · `B=8`: **`483.8 tok/s`** (`16.54 ms`, `28.1%` STREAM) · `136/136` exact | [Code](Faster-Qwen38-Next-Flash-Ascend) · [Trace](traces/10_flash_next_30mbu_goal_trace.md) |
 | **256K Agentic RL** | 64×910C Qwen3.8-27B | **`2.82×`** (`3.59×` Rollout) | `0 MB` HBM drift · `actor_train_vs_infer = 0.0` (7.80M tok) | [Code](Faster-Qwen38-27B-RL-Ascend) · [Trace](traces/12_qwen38_27b_64npu_256k_rl_trace.md) |
 
 ### H200 vs. Ascend 910C (Gemini 4 Neon, 10h)

@@ -1,29 +1,33 @@
 # Faster-Qwen38-Next-Flash-Ascend
 
-Full-stack BF16 inference engine (`qwen4_exp_npu_64k_flashqsa.py` + `track5b_best.patch`) for **REAL `Qwen3.8-Flash-Next`** (`qwen4_exp`, 176.7B total text params / **6.033B active linear params/token**, 48 layers = 36 GatedDeltaNet + 12 QSA + 48 Sparse MoE with 512 routed experts `top_k=10` + Hyper-Connections + 51.2B PLE) on **8–32 × Ascend 910C-64G (up to 2.0 TB HBM)**.
+Full-stack **strict-BF16** inference engine ([`qwen4_exp_npu_30mbu_final.py`](./qwen4_exp_npu_30mbu_final.py) + 11 custom Ascend C++ kernels in [`ascendc_ext/flash_qsa/`](./ascendc_ext/flash_qsa/)) for **real `Qwen3.8-Flash-Next`** (`qwen4_exp`, 176.7B total text params / **6.033B active linear params/token**, 48 layers = 36 GatedDeltaNet + 12 QSA + 48 Sparse MoE with 512 routed experts `top_k=10` + Hyper-Connections + 51.2B PLE) on **8× Ascend 910C-64G (`TP=8, EP=8`)**.
 
-## What Was Optimized
-- **R1 (EP=8 MoE)**: Zero-sync AI Core `argsort(fp32)` + `npu_grouped_matmul` + FP32 `npu_moe_gating_top_k_softmax` + `npu_swiglu` + fused shared expert (eliminated 3,072 CPU-NPU syncs/step).
-- **R2 (GDN + QSA)**: Overflow-free **Schur-complement 64×64 block inverse** for GDN (`125×` faster, `7e-7` acc) + fused `in_proj_all` / `qkv_proj` + `npu_fused_infer_attention_score` + fixed QSA Indexer `bool.scatter_` AiCPU fallback → `float32.scatter_` (`2,513.7 → 1.30 ms`, **`1,933×`**).
-- **R3 (Fused Norms + HC + AIV HCCL)**: Fused `npu_rms_norm` + fused Hyper-Connections (`-96 GEMMs/step`) + precomputed RoPE cache + `HCCL_OP_EXPANSION_MODE=AIV`.
-- **R4 (Full 48-Layer `NPUGraph` Decode)**: Static `pos_buf`, `index_copy_` KV/indexer updates, HCCL inside graph (`B=1` `16.13×`, `B=32` `15.10×`).
-- **64K Pass (`Flash-QSA-Ascend` + `GDN chunk=256`)**: Integrated `libflashqsa_cann.so`, incremental compressed `block_keys` cache (`O(1)` decode update), 64K `NPUGraph` decode capture, and GDN `chunk_size=256` (`1.86×` faster GDN prefill).
+> **Status — Actively Updating (WIP)**: Current verified single-request decode speed is **`96.40 tok/s` (`B=1`, pure 1-tok/step)** and **`60.47 tok/s/req` / `483.8 tok/s` total (`B=8`)**. We are actively pushing single-request decode speed toward **`200+ tok/s/req`** (16-NPU `EP=16` scaling + deeper HCCL/Ascend C compression + 100% lossless native MTP speculative decoding) and will continue updating this repository as new milestones are verified.
 
-## Key Results (Real 131-Shard 360 GB BF16 Checkpoint)
-- **8-NPU (`L=4096`)**: `117.7 → 5,333.6 tok/s` (**`45.32×`**); Decode `B=1` `1.97 → 31.82 tok/s` (**`16.13×`**); Decode `B=32` `36.65 → 553.4 tok/s` (**`15.10×`**).
-- **32-NPU (2 Pods, 4 × TP8/EP8, 2.0 TB HBM)**: `L=4096` **`21,280.4 tok/s`** (`3.99×` linear scaling, `180.8×` vs 8-NPU base); Decode `B=32` (128 streams) **`2,109.0 tok/s`**.
-- **8-NPU 64K (`L=65,536`, on top of R4)**: Prefill `15.72 → 10.35 s` (`6,331 tok/s`, **`1.52×`** over R4, QSA Indexer `6.04×`); Decode `B=1` `131.5 → 40.02 ms/tok` (`24.99 tok/s`, **`3.29×`** over R4); `needle_64k` (`L=65,493`) **exact recall**, `all_greedy_exact=True`.
+## Latest Verified Results (Real 131-Shard 360 GB BF16 Checkpoint, 8×910C)
 
----
+All numbers below are measured on the **latest code** in this directory (`qwen4_exp_npu_30mbu_final.py` + `ascendc_ext/flash_qsa/`) under strict BF16 precision (zero FP8/INT8 quantization) with full 48-layer `NPUGraph` decode capture:
 
-## Update (2026-11-29): 10h `/goal` Custom Ascend C Kernels (`3.41×` GPU-Aligned `bs=8, 8K/1024` Decode, `28.1%` STREAM MBU)
+| Workload (`8×910C, TP=8, EP=8`) | Prefill TTFT | Decode TPOT | Single-Request TPS | Total Throughput | Verification |
+|---|---:|---:|---:|---:|---|
+| **`B=1` (`P=8,192`)** | **`1.083 s`** | **`10.373 ms/tok`** | **`96.40 tok/s`** (`48.9×` vs `1.97` base) | `96.40 tok/s` | Strict BF16, `NPUGraph=True` |
+| **`B=8` (`P=8,192, D=1,024`)** | **`6.29–6.34 s`** | **`16.54–16.73 ms/tok`** (`3.41×` vs R4) | **`59.88–60.47 tok/s/req`** | **`479–483.8 tok/s`** (`28.1%` STREAM MBU) | **`100%` (136/136)** exact greedy + **8/8** exact QA |
+| **`64K` Long-Context (`L=65,536, B=1`)** | **`10.35 s`** (`6,331 tok/s`) | **`40.02 ms/tok`** (`3.29×` vs R4) | **`24.99 tok/s`** | `24.99 tok/s` | `needle_64k` exact recall |
 
-The latest 10h `/goal` release adds **11 custom Ascend C++ kernels** (`ascendc_ext/flash_qsa/`) and the updated real-weight 8-NPU (`TP=8, EP=8`) engine (`qwen4_exp_npu_30mbu_final.py`), pushing real 360 GB BF16 `bs=8, prefill=8,192, decode=1,024` Decode from `56.34 ms/tok` (`6.62%` MBU) to **`16.54–16.73 ms/tok`** (**`3.37×–3.41×`**, **`483.8 / 60.47 tok/s`**, **`22.25%` peak MBU / `28.1%` empirical STREAM**) and Prefill TTFT from `7.30 s` to **`6.29–6.34 s`** with **`100%` (136/136) exact greedy token match** and **8/8 exact real-world QA**.
+## Architecture & Key Optimizations
 
-### Included Ascend C++ Sources (`ascendc_ext/flash_qsa/`)
-- [`flash_qsa_kernel.cpp`](./ascendc_ext/flash_qsa/flash_qsa_kernel.cpp): `sparse_attn_fwd`, `sparse_attn_splitk`, `splitk_reduce`, `indexer_relu_sum_mask`, `expand_bool_mask`
-- [`decode_fused_kernels.cpp`](./ascendc_ext/flash_qsa/decode_fused_kernels.cpp): `gdn_decode_fused`, `moe_unpermute_add_fused`, `moe_unpermute_add_gated_fused`, `hc_pre_mix_fused`, `hc_post_add_norm_fused`, `moe_route_local_fused`
-- [`qsa_decode_fused_kernels.cpp`](./ascendc_ext/flash_qsa/qsa_decode_fused_kernels.cpp): FlashQSA-Cube pure-DMA double-buffered `qsa_gather_sparse_kv`, fused `qsa_rope_norm_kvcopy`, `qsa_out_gate_fused`
-- [`r4_fused_kernels.cpp`](./ascendc_ext/flash_qsa/r4_fused_kernels.cpp): Single-kernel tap-major vectorized `gdn_decode_single` (**`11.2×` faster** 36L GDN), zero-copy `hc_silu_slice_fused`, `hc_pre_mix_from_proj_fused`
-- [`torch_bridge.cpp`](./ascendc_ext/flash_qsa/torch_bridge.cpp) & [`CMakeLists.txt`](./ascendc_ext/flash_qsa/CMakeLists.txt): `torch_npu` C++ binding & CANN `bisheng`/`ccec` build
-- Full trace: [`../traces/10_flash_next_30mbu_goal_trace.md`](../traces/10_flash_next_30mbu_goal_trace.md)
+- **11 Custom Ascend C++ Kernels (`ascendc_ext/flash_qsa/`)**:
+  - [`r4_fused_kernels.cpp`](./ascendc_ext/flash_qsa/r4_fused_kernels.cpp): Single-kernel tap-major vectorized `gdn_decode_single` (**`11.2×` faster** 36-layer GatedDeltaNet), zero-copy `hc_silu_slice_fused`, `hc_pre_mix_from_proj_fused`.
+  - [`qsa_decode_fused_kernels.cpp`](./ascendc_ext/flash_qsa/qsa_decode_fused_kernels.cpp): FlashQSA-Cube pure-DMA double-buffered `qsa_gather_sparse_kv`, fused `qsa_rope_norm_kvcopy`, `qsa_out_gate_fused`.
+  - [`decode_fused_kernels.cpp`](./ascendc_ext/flash_qsa/decode_fused_kernels.cpp): `gdn_decode_fused`, `moe_unpermute_add_fused`, `moe_unpermute_add_gated_fused`, `hc_pre_mix_fused`, `hc_post_add_norm_fused`, `moe_route_local_fused`.
+  - [`flash_qsa_kernel.cpp`](./ascendc_ext/flash_qsa/flash_qsa_kernel.cpp): `sparse_attn_fwd`, `sparse_attn_splitk`, `splitk_reduce`, `indexer_relu_sum_mask`, `expand_bool_mask`.
+  - [`torch_bridge.cpp`](./ascendc_ext/flash_qsa/torch_bridge.cpp) & [`CMakeLists.txt`](./ascendc_ext/flash_qsa/CMakeLists.txt): `torch_npu` C++ binding & CANN `bisheng`/`ccec` build.
+- **Full-Stack System Optimizations**:
+  - **EP=8 Sparse MoE**: Zero-sync AI Core routing + `npu_grouped_matmul` (NZ weight layout) + `npu_swiglu` + single-stream MoE & fused gated unpermute.
+  - **GDN & QSA Prefill**: Overflow-free Schur-complement 64×64 block inverse (`chunk_size=256`), fused `qkv`/`in_proj_all`, Cube FIA (`npu_fused_infer_attention_score`), and incremental `O(1)` compressed `block_keys` cache.
+  - **Full 48-Layer `NPUGraph` + AIV HCCL**: Static `pos_buf`, zero-copy `index_copy_` KV/indexer updates, `HCCL_OP_EXPANSION_MODE=AIV`, zero CPU-NPU syncs per decode step.
+
+## Traces & References
+
+- **10h `/goal` Optimization Trace (`16.54 ms` `B=8` / `10.37 ms` `B=1`)**: [`../traces/10_flash_next_30mbu_goal_trace.md`](../traces/10_flash_next_30mbu_goal_trace.md)
+- **64K Flash-QSA Trace & Ascend C Deep Dive**: [`../traces/01_flash_qsa_64k_trace.md`](../traces/01_flash_qsa_64k_trace.md) · [`../Flash-QSA-Ascend/README.md`](../Flash-QSA-Ascend/README.md)
