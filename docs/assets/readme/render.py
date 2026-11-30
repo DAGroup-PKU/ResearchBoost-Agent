@@ -4,19 +4,34 @@ Edit the text below, then run from the repository root (optionally naming assets
 
     python3 docs/assets/readme/render.py
 
-Needs Google Chrome (set CHROME to its binary if it is not at the macOS default path) and network access for
-Google Fonts. The banner art is docs/assets/teaser.jpg.
+Needs Google Chrome (set CHROME to its binary if it is not at the macOS default path, and CHROME_FLAGS to add
+command-line flags such as `--no-sandbox`) and network access for Google Fonts. The banner art is
+docs/assets/teaser.jpg; the banner is converted to JPEG with macOS `sips`.
+
+Each PNG records a hash of the page it was rendered from. `--check` compares that hash with the current text,
+without a browser, and lists the images to render again (exit status 1 if there are any); `--stale` renders
+only those:
+
+    python3 docs/assets/readme/render.py --check card-results
+    python3 docs/assets/readme/render.py --stale card-results
 """
+import argparse
+import hashlib
 import math
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
+import zlib
+from collections import namedtuple
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
 ART = (OUT.parent / "teaser.jpg").as_uri()
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+CHROME_FLAGS = shlex.split(os.environ.get("CHROME_FLAGS", ""))
+STAMP = b"researchboost-source"  # PNG tEXt keyword: sha256 of the page the image was rendered from
 
 ICONS = {
     "chart": '<path d="M5 20V11M12 20V5M19 20v-7"/><path d="M3 21h18"/>',
@@ -496,35 +511,115 @@ p {{ font-size:14.5px; line-height:1.45; color:var(--muted); margin:10px 0 14px;
 <div class="f">{arrow.join(cols)}</div>"""
 
 
-def shoot(html, lang, width, height, out, transparent=True):
+Asset = namedtuple("Asset", "name html lang width height transparent")
+
+
+def assets():
+    """Every image this script renders; `name` is also the file name, without `.png`."""
+    for key, t in T.items():
+        yield Asset(f"banner-{key}", banner(t), t["lang"], 1360, 400, False)
+        for name, ic, label, style in t["buttons"]:
+            yield Asset(f"button-{name}-{key}", button(t, ic, label, style), t["lang"], 380, 96, True)
+        for kind, ic, eyebrow, title, body, link in t["cards"]:
+            yield Asset(f"card-{kind}-{key}", card(t, kind, ic, eyebrow, title, body, link), t["lang"], 1240, 420, True)
+        yield Asset(f"run-{key}", run_figure(t), t["lang"], 1240, 660, True)
+        yield Asset(f"contribute-{key}", contribute_figure(t), t["lang"], 1240, 470, True)
+
+
+def page(a):
+    return f'<!doctype html><html lang="{a.lang}"><head><meta charset="utf-8"></head><body>{a.html}</body></html>'
+
+
+def source_hash(a):
+    return hashlib.sha256(f"{a.width}x{a.height} transparent={a.transparent}\n{page(a)}".encode()).hexdigest()
+
+
+def png_chunks(data):
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return
+    pos = 8
+    while pos + 12 <= len(data):
+        size = int.from_bytes(data[pos:pos + 4], "big")
+        yield data[pos + 4:pos + 8], data[pos + 8:pos + 8 + size], pos, pos + 12 + size
+        pos += 12 + size
+
+
+def read_stamp(path):
+    if not path.is_file():
+        return None
+    for kind, body, _, _ in png_chunks(path.read_bytes()):
+        if kind == b"tEXt" and body.startswith(STAMP + b"\0"):
+            return body[len(STAMP) + 1:].decode("latin-1")
+    return None
+
+
+def write_stamp(path, value):
+    data, out = path.read_bytes(), bytearray()
+    for kind, body, start, end in png_chunks(data):
+        if kind == b"tEXt" and body.startswith(STAMP + b"\0"):
+            continue
+        if kind == b"IEND":
+            text = b"tEXt" + STAMP + b"\0" + value.encode("latin-1")
+            out += (len(text) - 4).to_bytes(4, "big") + text + zlib.crc32(text).to_bytes(4, "big")
+        out += data[start:end]
+    path.write_bytes(data[:8] + bytes(out))
+
+
+def stale(a, folder):
+    """Why the image must be rendered again, or None if it was rendered from the current text."""
+    stamp = read_stamp(folder / f"{a.name}.png")
+    if stamp == source_hash(a):
+        return None
+    return "records no source" if stamp is None else "was rendered from other text"
+
+
+def shoot(a, out):
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
-        f.write(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"></head><body>{html}</body></html>')
-        page = f.name
+        f.write(page(a))
+        html = f.name
     args = [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
-            f"--window-size={width},{height}", "--virtual-time-budget=6000", "--allow-file-access-from-files",
-            f"--screenshot={out}", Path(page).as_uri()]
-    if transparent:
+            f"--window-size={a.width},{a.height}", "--virtual-time-budget=6000", "--allow-file-access-from-files",
+            *CHROME_FLAGS, f"--screenshot={out}", Path(html).as_uri()]
+    if a.transparent:
         args.insert(1, "--default-background-color=00000000")
-    subprocess.run(args, check=True, capture_output=True)
-    os.unlink(page)
+    try:
+        res = subprocess.run(args, capture_output=True, text=True)
+        if res.returncode != 0:
+            if res.stderr:
+                sys.stderr.write(res.stderr)
+            raise subprocess.CalledProcessError(res.returncode, args, output=res.stdout, stderr=res.stderr)
+    finally:
+        if os.path.exists(html):
+            os.unlink(html)
+    write_stamp(out, source_hash(a))
 
 
-ONLY = sys.argv[1:]  # e.g. `render.py run` renders only the run figure
-want = lambda name: not ONLY or any(name.startswith(o) for o in ONLY)
+def main():
+    parser = argparse.ArgumentParser(description="Render the README images with headless Chrome.")
+    parser.add_argument("names", nargs="*", help="only the images whose name starts with one of these, e.g. run or card-results")
+    parser.add_argument("--check", action="store_true", help="render nothing; list the PNGs whose recorded source differs from the current text")
+    parser.add_argument("--stale", action="store_true", help="render only the PNGs whose recorded source differs from the current text")
+    parser.add_argument("--out", type=Path, default=OUT, help="directory to write or check the images in (default: next to this script)")
+    opts = parser.parse_args()
+    chosen = [a for a in assets() if not opts.names or any(a.name.startswith(n) for n in opts.names)]
+    if not chosen:
+        sys.exit(f"no image matches {' '.join(opts.names)}")
+    if opts.check or opts.stale:
+        # the banner is shipped as JPEG and records no source
+        chosen = [a for a in chosen if not a.name.startswith("banner") and stale(a, opts.out)]
+    if opts.check:
+        for a in chosen:
+            print(f"{a.name}.png {stale(a, opts.out)}; render it again: python3 docs/assets/readme/render.py {a.name}")
+        sys.exit(1 if chosen else 0)
+    opts.out.mkdir(parents=True, exist_ok=True)
+    for a in chosen:
+        png = opts.out / f"{a.name}.png"
+        shoot(a, png)
+        if a.name.startswith("banner"):
+            subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "86", str(png),
+                            "--out", str(png.with_suffix(".jpg"))], check=True, capture_output=True)
+            png.unlink()
 
-for key, t in T.items():
-    if want("banner"):
-        shoot(banner(t), t["lang"], 1360, 400, OUT / f"banner-{key}.png", transparent=False)
-        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "86", str(OUT / f"banner-{key}.png"),
-                        "--out", str(OUT / f"banner-{key}.jpg")], check=True, capture_output=True)
-        (OUT / f"banner-{key}.png").unlink()
-    for name, ic, label, style in t["buttons"]:
-        if want(f"button-{name}"):
-            shoot(button(t, ic, label, style), t["lang"], 380, 96, OUT / f"button-{name}-{key}.png")
-    for kind, ic, eyebrow, title, body, link in t["cards"]:
-        if want(f"card-{kind}"):
-            shoot(card(t, kind, ic, eyebrow, title, body, link), t["lang"], 1240, 420, OUT / f"card-{kind}-{key}.png")
-    if want("run"):
-        shoot(run_figure(t), t["lang"], 1240, 660, OUT / f"run-{key}.png")
-    if want("contribute"):
-        shoot(contribute_figure(t), t["lang"], 1240, 470, OUT / f"contribute-{key}.png")
+
+if __name__ == "__main__":
+    main()

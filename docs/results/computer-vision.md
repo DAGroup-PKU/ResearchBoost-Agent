@@ -2,6 +2,8 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
+2 projects · [RF-DETR-Seg](#faster-rf-detr-seg) · [CoTracker3](#faster-cotracker3)
+
 ## Faster-RF-DETR-Seg
 
 **RFDETRSegLarge box and instance-mask training on COCO 2017** · by [@moonight3547](https://github.com/moonight3547)

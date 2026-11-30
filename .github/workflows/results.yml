@@ -1,0 +1,211 @@
+# Keeps the results listings and the figures drawn from them in step.
+#
+# Pull requests: check that every listing agrees with PROJECTS, regenerate the SVG figures and, when their text
+# changed, the PNG results cards; fail if the committed ones differ, and upload the regenerated files.
+# Needs only read access, so it runs the same for pull requests from forks.
+#
+# Pushes to main: regenerate the figures and, if anything changed, propose them in a pull request from the
+# bot/results-figures branch; main itself is never pushed to.
+
+name: Results
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - README.md
+      - README.zh-CN.md
+      - docs/results/**
+      - docs/figures/**
+      - docs/assets/readme/render.py
+      - docs/assets/readme/card-results-*.png
+      - .github/workflows/results.yml
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - README.zh-CN.md
+      - docs/results/**
+      - docs/figures/**
+      - docs/assets/readme/render.py
+      - docs/assets/readme/card-results-*.png
+      - .github/workflows/results.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CHROME: /usr/bin/google-chrome
+  CHROME_FLAGS: --no-sandbox
+
+jobs:
+  check:
+    name: Check the results
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: results-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the pull request's own commit, so regenerated files drop straight into its branch
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Check that the listings agree
+        id: listings
+        continue-on-error: true
+        run: |
+          if python3 docs/figures/check_results.py > "$RUNNER_TEMP/check.txt"; then
+            cat "$RUNNER_TEMP/check.txt"
+            exit 0
+          fi
+          cat "$RUNNER_TEMP/check.txt"
+          {
+            echo "### The result listings disagree"
+            echo
+            echo '```'
+            grep -v '^::' "$RUNNER_TEMP/check.txt"
+            echo '```'
+            echo
+            cat <<'EOF'
+          Run `python3 docs/figures/check_results.py` to get the same list locally.
+          EOF
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Regenerate the figures
+        id: figures
+        continue-on-error: true
+        run: |
+          python3 docs/figures/make_results_overview.py
+          if ! python3 docs/assets/readme/render.py --check card-results; then
+            "$CHROME" --version
+            python3 docs/assets/readme/render.py --stale card-results
+          fi
+          changed=$(git diff --name-only -- docs/figures docs/assets/readme)
+          if [ -z "$changed" ]; then
+            echo "The committed figures match the regenerated ones."
+            exit 0
+          fi
+          while read -r f; do
+            mkdir -p "$RUNNER_TEMP/results-figures/$(dirname "$f")"
+            cp "$f" "$RUNNER_TEMP/results-figures/$f"
+          done <<< "$changed"
+          git diff --stat
+          {
+            echo "### The result figures are out of date"
+            echo
+            echo "Regenerated from this pull request:"
+            echo
+            while read -r f; do echo "- \`$f\`"; done <<< "$changed"
+            cat <<'EOF'
+
+          Download the `results-figures` artifact from this run (Summary, Artifacts), copy its files into your branch at the same paths, commit and push.
+          Or regenerate them yourself: `python3 docs/figures/make_results_overview.py` for the SVG figures and, with Google Chrome installed, `python3 docs/assets/readme/render.py card-results` for the PNG cards.
+          EOF
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The result figures are out of date (regenerated copies are in this run's results-figures artifact): $(tr '\n' ' ' <<< "$changed")"
+          exit 1
+
+      - name: Upload the regenerated figures
+        if: steps.figures.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-figures
+          path: ${{ runner.temp }}/results-figures
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Fail if anything disagrees or is out of date
+        if: steps.listings.outcome == 'failure' || steps.figures.outcome == 'failure'
+        run: |
+          echo "::error::See the job summary: listings ${{ steps.listings.outcome }}, figures ${{ steps.figures.outcome }}."
+          exit 1
+
+  propose:
+    name: Propose regenerated figures
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: results-main
+      cancel-in-progress: true
+    env:
+      BRANCH: bot/results-figures
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Regenerate the figures
+        id: figures
+        run: |
+          python3 docs/figures/make_results_overview.py
+          if ! python3 docs/assets/readme/render.py --check card-results; then
+            "$CHROME" --version
+            python3 docs/assets/readme/render.py --stale card-results
+          fi
+          changed=$(git diff --name-only -- docs/figures docs/assets/readme)
+          if [ -n "$changed" ]; then
+            while read -r f; do
+              mkdir -p "$RUNNER_TEMP/results-figures/$(dirname "$f")"
+              cp "$f" "$RUNNER_TEMP/results-figures/$f"
+            done <<< "$changed"
+            git diff --stat
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The figures on main are up to date."
+          fi
+
+      - name: Upload the regenerated figures
+        if: steps.figures.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-figures
+          path: ${{ runner.temp }}/results-figures
+          retention-days: 30
+
+      - name: Propose them in a pull request
+        env:
+          CHANGED: ${{ steps.figures.outputs.changed }}
+        run: |
+          open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ "$CHANGED" != true ]; then
+            if [ -n "$open" ]; then
+              gh pr close "$open" --delete-branch --comment "The figures on main are up to date as of $GITHUB_SHA."
+            fi
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -a -m "docs: regenerate the result figures" -m "Regenerated from $GITHUB_SHA by the Results workflow."
+          git push --force origin "$BRANCH"
+          if [ -n "$open" ]; then
+            echo "Updated #$open."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          The figures drawn from the results data no longer match it on main as of $GITHUB_SHA. This pull request regenerates them: \`docs/figures/make_results_overview.py\` for the SVG figures, and \`docs/assets/readme/render.py card-results\` for the PNG results cards whose text changed since they were rendered.
+
+          The Results workflow rewrites this branch on every push to main that touches the results. Checks do not start on pull requests opened by GitHub Actions; close and reopen this one to run them.
+          EOF
+          if ! gh pr create --base main --head "$BRANCH" --title "docs: regenerate the result figures" --body-file "$RUNNER_TEMP/body.md"; then
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            echo "::warning::Could not open the pull request; GitHub Actions may not be allowed to create pull requests in this repository (Settings, Actions, General). Open it from $url"
+            echo "The regenerated figures are on \`$BRANCH\`: [open a pull request]($url)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check that the listings agree
+        if: ${{ !cancelled() }}
+        run: python3 docs/figures/check_results.py
