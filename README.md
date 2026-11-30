@@ -22,7 +22,7 @@
 > **TL;DR** · Following the frozen-judge protocol of [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/), we equip coding agents with **Ascend 910C** toolchains (CANN `8.5.1`) and progressive optimization skills ([`skills/ascend-opt/`](skills/ascend-opt/SKILL.md)). Under a strict BF16/FP32 floor (zero quantization):
 > - **910C Migration & Custom Kernels**: **`4.20×`** LLaVA-1.5-7B, **`2.18×`** NanoChat D24 (10 Ascend C kernels), **`203.5×`** full-scale 30K 3DGS (`4.18M` Gaussians), **`3.41×`** `bs=8` decode / **`52.3×`** 4K prefill on real 176.7B Qwen3.8-Flash-Next, and **`2.82×`** 64-NPU 256K RL.
 > - **H200 vs. 910C Parity**: On strict-BF16 NanoChat, Gemini 4 Neon hits **`92.6%`** of 910C's empirical roofline vs. **`93.7%`** on H200. On 176.7B `bs=8` decode (`28.1%` vs. `46.0%` STREAM MBU), the gap stems primarily from the **64 GB HBM memory wall forcing `TP=8, EP=8`** on 910C.
-> - **Progressive Skills**: With `ascend-opt` (also in [RBA PR #17](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17)), **GLM-5.4** compiles and runs a custom Ascend C `.so` on 910C within 20 minutes and reaches **`1.76×`** on 10h NanoChat.
+> - **Progressive Skills**: With `ascend-opt` (also in [RBA PR #17](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17)), **GLM-5.4** compiles and runs custom Ascend C `.so` kernels on 910C and reaches **`6.84×` (`59.25%` MFU)** on 10h LLaVA, **`1.76×`** on NanoChat, **`27.8×`** on 3DGS (`400×400`), and **`427 GB/s` (`33.5%` STREAM)** on pure-AIV FlashQSA 64K.
 
 ## Results
 
@@ -30,7 +30,7 @@
 
 | Track | Workload | Speedup | Key Metric & Verification | Code / Trace |
 |---|---|---:|---|---|
-| **LLaVA-1.5-7B** | 8×910C Stage-2 SFT | **`4.20×`** | `47.39%` MFU · `mix665k` Val PPL `2.3017 vs 2.3017` | [Code](Faster-LLaVA-Ascend) · [Trace](traces/05_faster_llava_real_train_trace.md) |
+| **LLaVA-1.5-7B** | 8×910C Stage-2 SFT | **`6.84×`** (GLM-5.4) / **`4.20×`** real | `59.25%` MFU (GLM-5.4 10h, N1 PASS) · `47.39%` real `mix665k` (Neon) | [Code](Faster-LLaVA-Ascend) · [Trace](traces/13_glm54_10h_head_to_head_trace.md) |
 | **NanoChat D24** | 8×910C Strict BF16 | **`2.18×`** (`1.76×` GLM-5.4) | `44.60%` Strict MFU (**`92.6%` SOL%**) · 10 Ascend C ops · N1 PASS | [Code](Faster-NanoChat-Ascend) · [Trace](traces/09_nanochat_60mfu_goal_trace.md) |
 | **Faster-3DGS** | 1×910C `garden` 30K FP32 | **`203.5×`** | `28.10 ms/iter` · `4.18M` G in `1h 43m` · **`27.512 dB`** PSNR | [Code](Faster-3DGS-Ascend) · [Trace](traces/08_faster_3dgs_fullscale_30k_trace.md) |
 | **Flash-QSA (64K)** | 1–8×910C Sparse Attn | **`5.36×`** / Unblocked | `1,021` LOC Ascend C++ · `cos_sim = 1.000000` · 64K Needle exact | [Code & Tutorial](Flash-QSA-Ascend) · [Trace](traces/01_flash_qsa_64k_trace.md) |

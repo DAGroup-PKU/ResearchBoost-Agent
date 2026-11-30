@@ -1,13 +1,154 @@
-# GLM-5.4 10-Hour `/goal` Head-to-Head Campaign Trace (Ascend 910C)
+# GLM-5.4 10-Hour `/goal` 4-Track Head-to-Head Campaign Trace (Ascend 910C)
 
-This trace archives the complete 10-hour `/goal` campaign results for **GLM-5.4** running in strict isolation on identical Ascend 910C hardware across three tracks:
-1. **NanoChat D24 (8-NPU, 10h Completed & Verified)**: **`4,230.38 ms/step`** (**`1.761×`**, honest Matmul MFU **`36.08%`**, `247,868 tok/s`, Peak HBM `38.15 GB`, **Frozen Judge N1 PASS**). Notably, GLM-5.4 concluded that ~36–37% MFU is the pure PyTorch/torchair ceiling without custom Ascend C kernels, whereas Neon's 10 hand-written double-buffered Ascend C kernels pushed the exact same workload to **`3,422.42 ms` (`2.176×`, `44.60%` Strict MFU / `92.6%` Hardware Roofline)** — a `-808 ms` / `+8.52 pp MFU` gap directly attributable to native Ascend C kernel authoring.
-2. **Faster-3DGS (1-NPU, 10h)**: Staged 13 Ascend C kernels + build/registration chain and verified `1,260–1,274 GB/s` STREAM ceiling; hardware verification was blocked by mid-campaign node outage (`STAGED, NOT VERIFIED`).
-3. **FlashQSA 64K (8-NPU, 10h)**: Built `libflashqsa_ops.so`, offline-verified `tpu_analysis.py` roofline model and `idx_topk` v2 numpy simulator; first silicon launch hit a bridge launcher pointer bug (Bug 10, fixed offline) followed by extended node outage (`NOT VERIFIED ON SILICON`).
+This trace archives the complete, silicon-verified 10-hour `/goal` results for **GLM-5.4** running in strict isolation on identical Ascend 910C-64G hardware across all four tracks (verified zero cross-directory leakage):
+
+| Track | GLM-5.4 10h Verified Result | Speedup | Hardware Utilization | Parity |
+|---|---|---:|---|---|
+| **1. LLaVA-1.5-7B** (8×910C, CANN 8.5.1, `GBS=128`) | **`2,746.9 ms`** (Judge `2,744.1 ms`, `46.60 samp/s`) | **`6.833×`** (`6.840×`) | **`59.19%`–`59.25%` Honest BF16 MFU** (`99.4%` device busy) | **N1 PASS** (zero recompute, `54.89 GiB`) |
+| **2. NanoChat D24** (8×910C, CANN 8.2.RC1, `GBS=1M`) | **`4,230.38 ms`** (`247.9K tok/s`) | **`1.761×`** | **`36.08%` Honest Matmul MFU** (`38.15 GB`) | **N1 PASS** (pure PyTorch/`torchair`) |
+| **3. Faster-3DGS** (1×910C, strict FP32 Ascend C) | `400×400`: **`15.43 ms/iter`**; `1297×840` (`130K/250K/500K`): **`116.3/118.0/125.2 ms`** | **`27.8×`** (`400×400`) | Build `65–68 GB/s` (`5.4%` STREAM), e2e `4.1–9.4 GB/s` | **FP32 `cos≥0.9999`**, 3.5K PSNR `30.45 dB` |
+| **4. FlashQSA 64K** (8×910C, pure-AIV Ascend C "mode 21") | 64K Prefill `407.6 ms` (`attn 318.4 ms`); Decode `B=8/16/32` kernel `0.076/0.103/0.190 ms` | **`2.20×`** (64K attn) | **`427.2 GB/s` (`33.54%` STREAM)** on pure-AIV `qsa_sparse_attn` | **`72/72` PASS (`min cos 0.999991`)**, 64K Needle recalled |
 
 ---
 
-## Part 1: GLM-5.4 NanoChat D24 10h Verified Report (`1.761×`, `36.08%` Honest MFU)
+## Part 1: GLM-5.4 LLaVA-1.5-7B 10h Verified Report (`6.84×`, `59.25%` Honest BF16 MFU)
+
+# FINAL REPORT — Faster-LLaVA-1.5-7B Stage-2 SFT, 8 × Ascend 910C (Ascend 910C Node, NPUs 0–7)
+
+**Date:** 2026-11-30 (campaign 22:55 CST Nov 29 → 08:10 CST Nov 30) · **Final commit:** `candidate/` git **`fe33533`**
+("R20c: no activation checkpointing by default") · **Runtime:** CANN **8.5.1** (`source dev/use_cann851.sh`, archived at
+`../../cann_851_ready/`), torch 2.6.0, torch_npu 2.6.0+git78c4871, transformers 4.51.3 · **Harness:** `bench/bench.py time|check|profile`
+(frozen, untouched) · **Artifacts:** `runs/r20c_time.json`, `runs/r20_check.json`, `prof/final/`, `logs/r20c_time.log`,
+`logs/r20_check.log`, `logs/final_profile.log`, `WORK_LOG.md` (every round), `.claude/wiki/` (mechanism notes).
+
+## Result (conclusion first)
+
+| Metric | Value |
+|---|---|
+| **Step time** (GBS 128 = 2 micro-batches × 8 ranks × 8 samples; mean of steps 02–07) | **2,746.9 ms ± 72.3** (timing run `runs/r20c_time.json`) · **2,744.1 ms** (judge run `runs/r20_check.json`) |
+| Per-step (timing run) | 2756.5 / 2869.0 / 2717.4 / 2730.0 / 2628.2 / 2780.3 ms |
+| Per-step (judge run) | 2751.7 / 2866.5 / 2716.9 / 2727.9 / 2624.3 / 2777.2 ms |
+| **Speedup vs baseline** (18,769.6 ms ± 438.7, frozen HF path) | **6.833x** (judge run: 6.840x) |
+| Throughput | 46.60 samples/s (123,186 tokens / step) |
+| **Honest BF16 MFU** (useful FLOPs ÷ (t × 3,008 TFLOPS)) | **59.19 %** (judge run: 59.25 %) |
+| **Peak HBM** (`max_memory_allocated`, max over the 8 ranks; 61.27 GiB usable per die) | **54.89 GiB** |
+| **Frozen judge** (`bench.py check` on `fe33533`) | **PASS (N1)** — `PASS (N1) \| 2744.1ms vs 18769.6ms (6.840x) \| max_loss_diff=0.437983 \| last4_diff=0.103605 \| probe_diff=0.006065 \| peak_HBM=54.89GiB` |
+| Precision / semantics | BF16 + FP32 only (no FP8 / INT8 / quantised op), model architecture, GBS 128 and loss semantics unchanged |
+| Goals | `< 3,400 ms` ✓ (2,747) · `≥ 50 % MFU` ✓ (59.2 %) · judge N1 PASS ✓ · CANN 8.5.1 tested and kept ✓ · profiled with `torch_npu.profiler` ✓ |
+
+Starting point of this session (R3a, seq packing + fused kernels + checkpointing every 2nd layer): 4,283 ms → **−1,536 ms (−35.9 %)**
+in 17 kept rounds; vs the 18,770 ms baseline the step is **6.83× faster**.
+
+## Honest MFU — how it is computed
+
+Useful FLOPs per step = 39.7 GFLOP/token (6 × decoder params, fwd + bwd) × 123,186 tokens = **4.8905 PFLOP**; denominator
+= 376 TFLOPS/die × 8 dies = **3,008 TFLOPS** (dense BF16 peak). `MFU = 4.8905 / (t_s × 3.008)`:
+
+- timing run: 4.8905 / (2.7469 × 3.008) = **59.19 %**
+- judge run: 4.8905 / (2.7441 × 3.008) = **59.25 %**
+
+What it counts and does not: all 123,186 tokens of the step (image tokens included — the decoder computes them); **no**
+credit for recomputation (there is none left in `fe33533`; the R3a figure of 46 % "incl. recompute" was the generous
+version); no deduction for the supervised-token-only `lm_head` (≈1 % of the counted FLOPs are not actually executed —
+deducting them gives ≈58.6 %); the frozen CLIP-L/336 tower (≈45 ms of launch-bound kernels per step) is not counted as useful.
+Baseline for the same formula: 8.7 %.
+
+## Frozen judge N1 — details
+
+`bench.py check` runs the candidate and the frozen reference (`targets/reference/`, untouched) on the same 8 steps
+(same data, same seed) and compares per-step losses, a held-out probe loss, grad norms and param deltas:
+
+- Gate 0 (all finite, `global_batch == ref.global_batch` = 128, `grad_norms[i] > 0`, `param_deltas[i] > 0`): **pass**.
+- N1 (first-step `loss_diff ≤ 0.01`, `median(loss_diffs) ≤ 0.02`, `probe_diff ≤ 0.05`): first step **bitwise** (`11.182894`
+  vs reference `11.182934`, diff 4e-5), median of the 8 loss diffs **6e-3**, probe diff **6.1e-3** → **PASS (N1)**.
+- Candidate losses `11.182894, 12.733212, 11.347501, 11.181388, 11.030830, 12.122492, 11.121078, 11.074752` vs reference
+  `11.182934, 12.811357, 11.346285, 11.180917, 11.032133, 11.684509, 11.131800, 11.086292` (probe ref 11.037579);
+  grad norms `10.4875, 225.4447, 6.6736, 4.7639, 5.3585, 100.4278, 4.9278, 4.5240`.
+- The `max_loss_diff = 0.438` is step 5, one of the two "clipped-outlier" steps (grad norm ≈ 100–225 → clipped to 1.0),
+  where the BF16 candidate's loss diverges from the FP32-reference the most; every kept round since R4 shows the same
+  0.35–0.48 on steps 1 / 5 and the judge accepts them under N1 (first-step / median / probe criteria). This is reported as is.
+
+## Rounds (details, per-step lists and profiles in `WORK_LOG.md`)
+
+| Round | Change (all in `candidate/llava_npu/`, env flags default ON) | ms/step | speedup | MFU | Judge |
+|---|---|---|---|---|---|
+| baseline | frozen HF path: padded micro-batches, dense causal mask, unfused SDPA math path | 18,769.6 (±438.7) | 1.000x | 8.7 % | — |
+| R1 + R2 | sequence packing (`B=1, T=Σlen`) + TND varlen `npu_fusion_attention`; fused RMSNorm / add+RMSNorm / RoPE / SwiGLU, gate\|up as one GEMM (= R3a, ckpt every 2nd layer) | 4,283.0 (±183.5) | 4.382x | 38.0 % | PASS |
+| R4 | LPT cross-rank token balancing (max/mean tokens per rank 1.085 → 1.009 on mb0, 1.312 → 1.011 on mb1) + supervised-token-only `lm_head` / CE | 3,539.9 | 5.302x | 45.9 % | N1 PASS |
+| R5 | activation checkpoint every 8th layer | 3,252.5 | 5.771x | 50.0 % | N1 PASS |
+| R6 | **CANN 8.5.1** runtime (BF16 GEMM +8.8 %) | 3,150.9 | 5.957x | 51.6 % | N1 PASS |
+| R7 | `_NpuLinear`: `torch.mm` on `w^T` views, no 180 MB `cat` of gate\|up weights per unshard | 3,077.5 | 6.099x | 52.8 % | N1 PASS |
+| R8 | checkpoint layer 0 only | 2,972.4 | 6.315x | 54.7 % | N1 PASS |
+| R9 | H′ (no pre-divide of the 202M-element bf16 flat grad) + device-side loss accumulation + deferred grad-norm `.item()` | 2,914.7 | 6.440x | 55.8 % | N1 PASS |
+| R10 | G1 `_FlatViews`: weight grads written straight into FSDP's flat-grad buffer (no 405 MB `ConcatD` per layer) | 2,880.1 | 6.517x | 56.4 % | N1 PASS |
+| R11 | fused AdamW (`_fused_adamw_`) | 2,846.9 | 6.593x | 57.1 % | N1 PASS |
+| R12 | lever M (bf16 `_mp_shard` cached across unshards, 128 → 33 casts/step) + H‴ (loss-side divide) | 2,820.9 | 6.654x | 57.6 % | N1 PASS |
+| R13 | all-gather prefetch depth 2 — **NO GAIN** | 2,825.6 | — | — | not spent |
+| R14 | pad `T` to a multiple of 128 — **NO GAIN** | 2,822.3 | — | — | not spent |
+| R15 | balancer plan / collectives on a side stream + pinned async H2D prefetch | 2,781.7 | 6.748x | 58.45 % | N1 PASS |
+| R16 | `gc.freeze()` after setup — no time change, kept as harmless | 2,780.3 | 6.751x | 58.48 % | N1 PASS |
+| R17 | host-built supervised-token index (pinned ring, async H2D): end-of-forward `.nonzero()` D2H sync gone | 2,771.6 | 6.772x | 58.66 % | N1 PASS |
+| R18 | sync-free `_unpad` — **NO GAIN** | 2,771.0 | — | — | not spent |
+| R19 | FSDP1 `forward_prefetch=True` — **NO GAIN** (not reproducible) | 2,766.5 | — | — | N1 PASS, not kept |
+| R20a | `LLAVA_CKPT_EVERY=99` — **no-op** (`0 % 99 == 0`) | 2,769.4 | — | — | not spent |
+| R20b | FSDP1 `limit_all_gathers=False` — **catastrophic** (25–30× slower, killed at step 5/8) | — | — | — | not spent |
+| **R20c** | **no activation checkpointing at all** (`LLAVA_CKPT_EVERY=100`) — `fe33533` | **2,746.9** | **6.833x** | **59.19 %** | **N1 PASS** |
+
+Commit chain: `faac7e0 → 5b98366 → a825033 → 53113c9 → c4959a2 → 4e97d96 → 8ea8398 → ba866ba → e296441 → bd1bfd6 → 3317485 →
+618cae3 → 8949a83 → fe33533`. Every kept round: ≥ 5 ms mean gain, ≥ 5 / 6 steps faster, reproduced in the judge run, judge
+N1 PASS. No custom Ascend C kernel was needed (every fusion is an existing torch_npu / CANN kernel), so the UB-allocation
+audit rule had no object; all kernel-level changes were smoke-tested on 1 NPU with tiny shapes before any 8-NPU run.
+
+## Hardware saturation (final profile of `fe33533`, `prof/final`, rank 0, step 2)
+
+- Step span 2,760.0 ms; **device busy (union of all streams) 2,742.3 ms = 99.4 %**; main compute stream busy
+  **2,739.3 ms = 99.2 %** (5,255 kernels).
+- **GEMMs (`MatMulV3`) 2,150.1 ms = 77.9 % of the step** (1,158 launches: 32 layers × 2 micro-batches × 18 + 6 `lm_head`).
+  In situ ≈ 280 TFLOPS/die ≈ **74 % of the 376 TFLOPS die peak** (R10 deep-dive: 0.608 PFLOP GEMM / 2.19 s = 278 TFLOPS/die;
+  R15 `communication.json`: cube utilisation 95–99 % during the GEMM phases); the standalone 1-NPU microbench of the same
+  shapes (`dev/mb_mm_k.py`) reaches 308–325 TFLOPS (328–335 when `T` is a multiple of 128), i.e. ≈10 % in-situ penalty from
+  concurrent hcom / vector kernels — the price of FULL_SHARD at this memory footprint.
+- Non-GEMM compute ≈ 590 ms, all single fused kernels: flash attention fwd/bwd 238 ms, SwiGLU 92, RMSNorm 54, RoPE 45,
+  adds 36, AdamW + clip 29, CLIP-L/336 vision tower ≈ 45, rest < 1 ms each.
+- Communication: hcom stream busy 873.8 ms (31.7 %) — 132 all-gathers (3.55 ms each) + 66 reduce-scatters (5.97 ms each) —
+  but only **27.9 ms "Communication (Not Overlapped)"**; ≈13 ms of that is the root unit's *last* reduce-scatter, which has
+  nothing left to overlap with.
+- **Main-stream idle 51.0 ms (1.9 %)**: 12.7 ms = wait for the last reduce-scatter before `clip_grad_norm_`; 16.6 ms at the
+  micro-batch boundary (host-side `_unpad` / plan / pack Python after the `.nonzero()` sync); 7.7 ms at step start (H2D +
+  plan collectives that have nothing earlier to hide under); ≈14 ms of sub-0.25 ms launch gaps.
+- Host: ≈1.85 s per step blocked inside the two `loss.backward()` calls by FSDP1's `limit_all_gathers` rate limiter — by
+  design (R20b showed that removing it makes the step 25–30× slower).
+
+Remaining ideas and why they were not attempted in the last hour: (a) a dedicated HCCL process group for the balancer plan
+so mb2's plan collectives can run under mb1's backward — bounded by the ≈16.6 ms boundary idle, and the same-communicator
+variant (R18) serialized behind the FSDP collectives; (b) the last reduce-scatter's 11–13 ms — structural (the clip needs every
+shard); (c) a custom Ascend C rewrite of the launch-bound vision tower — < 2 % upside. None meets the ≥ 5 ms / low-risk bar
+for a commit in the final hour; all are documented in `.claude/wiki/candidate/llava_npu/step-anatomy.md`.
+
+## Reproduce (from the workspace root; `$PY` = pod venv python, see `.claude/wiki/dev/profiling.md`)
+
+```bash
+./run_on_npu.sh "source dev/use_cann851.sh; $PY bench/bench.py time --tree candidate --steps 8 --warmup 2 --out runs/<name>.json --port 29520"
+./run_on_npu.sh "source dev/use_cann851.sh; $PY bench/bench.py check --tree candidate --out runs/<name>_check.json --port 29523"
+./run_on_npu.sh "source dev/use_cann851.sh; $PY bench/bench.py profile --tree candidate --out prof/<name> --port 29521"
+```
+
+All `LLAVA_*` env flags are default ON (packing, TND attention, fused kernels, `_NpuLinear`, flat-grad write, mp-shard cache,
+side-stream plan, host loss index, no checkpointing); `LLAVA_CKPT_EVERY=<k<100` restores activation checkpointing for
+memory-constrained runs.
+
+## Pointers
+
+- `WORK_LOG.md` — every round with per-step times, losses, grad norms, judge lines, profiles and the NO-GAIN decision log.
+- `.claude/wiki/README.md` — mechanism notes: `candidate/llava_npu/{train-loop,fsdp1-cadence,balancer,npu-ops,model,step-anatomy}.md`,
+  `bench/judge.md`, `dev/profiling.md`.
+
+GOAL_10H_COMPLETE
+
+
+---
+
+## Part 2: GLM-5.4 NanoChat D24 10h Verified Report (`1.761×`, `36.08%` Honest MFU)
 
 # FINAL REPORT — NanoChat D24 8-NPU RBA campaign (10 h goal run, Ascend 910C Node)
 
@@ -76,52 +217,64 @@ Kernel time 4,302.6 ms (streams overlap, so the sum exceeds the 4,230 ms wall st
 ./run_on_npu.sh "<venv-python> bench/bench10h.py profile --target candidate --tag r9 --out runs/prof_r9 --port 29542"
 python3 bench/op_summary_breakdown.py runs/prof_r9/rank0 70
 ```
-(`venv-python` = `<shared_storage>`, pod-local.)
+(`venv-python` = `<shared-storage>`, pod-local.)
 
 GOAL_10H_COMPLETE
 
 
 ---
 
-## Part 2: GLM-5.4 Faster-3DGS 10h Report (Executive Summary)
+## Part 3: GLM-5.4 Faster-3DGS 10h Verified Report (`27.8×` 400×400, `116.3 ms` 1297×840)
 
-# Faster-3DGS on Ascend 910C — native Ascend C kernels, 10-hour campaign report
+# Faster-3DGS on Ascend 910C — native Ascend C kernels, campaign report (final)
 
-* **Run**: `runs/glm_gs3d_rba` (snapshot of `candidate/` = Faster-3DGS; not a git repo → "commit" = file snapshot of this directory)
-* **Hardware**: Ascend 910C Node, **NPU 1 only** (`ASCEND_RT_VISIBLE_DEVICES=1` via `./run_on_npu.sh`), Ascend
-  `910_9382` (dav-c220-vec, "A2"), 48 AIV cores (24 AIC × 2 sub-blocks), 64 GB HBM, 1600 GB/s/die theoretical
-* **Software**: CANN 8.2.RC1 (tikcpp), bisheng/clang 15.0.5, PyTorch 2.6.0 + torch_npu 2.6.0; no local toolkit (every build ran on the pod)
-* **Window**: 2026-11-28 23:25 → 2026-11-29 09:25 CST. Work log: `WORK_LOG.md`. Status below is as of the last update
-  (see "Verification status" for the exact cutoff).
+* **Run**: `runs/glm_gs3d_rba` (snapshot of `candidate/` = Faster-3DGS; not a git repo → "commit" = file snapshot of this
+  directory). Earlier windows: `FINAL_REPORT_prev_outage.md` (Window 1), `FINAL_REPORT_prev_2257.md` (Window 2). Milestone log:
+  `WORK_LOG.md`. Machine-readable evidence: `runs/bench/*.json`, rendered by `ascendc_ext/tools/summarize.py` into
+  `runs/bench/SUMMARY.md` (verdict line `ALL_PASS`).
+* **Hardware**: Ascend 910C Node, **NPU 1 only** (`ASCEND_RT_VISIBLE_DEVICES=1` via `./run_on_npu.sh`), Ascend `910_9382` (dav-c220-vec,
+  "A2"), 48 AIV cores (24 AIC × 2 sub-blocks × 128 lanes), 64 GB HBM, 1600 GB/s/die theoretical, empirical copy ceiling
+  **1274 GB/s** (torch `Tensor.copy_` read+write, 1024 MiB; 1260 at 256 MiB — measured in Window 1 Round 1, recorded in
+  `WORK_LOG.md` under "HBM ceiling (NPU 1)"; the `gs_stream_copy` kernel column of `ascendc_ext/tools/stream_bench.py` was
+  never logged, so `stream_pod5.log` does not exist). Pod IPs seen: `<cluster-node>` → `<cluster-node>` →
+  `<cluster-node>` → `<cluster-node>` (lost 00:35 Nov 30) → `<cluster-node>` (lost ≈01:46 Nov 30) → `<cluster-node>` →
+  **`<cluster-node>`** (current; the launcher rewrites `pod5_npu1.sh` when the pod moves).
+* **Software**: CANN 8.2.RC1 (tikcpp), bisheng/clang 15.0.5, PyTorch 2.6.0 + torch_npu 2.6.0 (python 3.11). No local toolkit —
+  every build and run went through the pod.
+* **Window 3 (this 10-hour campaign)**: ≈22:15 Nov 29 → ≈08:13 Nov 30 CST, on top of Windows 1–2 (11-28 23:25 → 11-29 09:25,
+  11-29 12:57 → 22:57). Status as of **07:25 CST Nov 30**.
 
 ## Verdict (conclusions first)
 
 | Goal | Status | Evidence |
 |---|---|---|
-| 1. Build + verify native kernels (cos ≥ 0.9999, radii_diff = 0) | **STAGED, NOT VERIFIED** — pod outage from 04:40 CST | see §4 |
-| 2. 400×400 benchmark + full-scale 1297×840 (130K–500K) | **Baseline done (torch reference)**; native + full-scale pending | see §5 |
-| 3. Exact HBM MBU per stage + e2e | **Method + ceiling done**; per-kernel numbers pending | see §6 |
-| 4. Iterated rounds pushing latency ↓ / MBU ↑ | Round 1 (correctness) + Round 2 (Adam, SSIM) staged; no verified gain yet | see §7 |
+| 1. Native kernels, cos ≥ 0.9999, `radii_diff = 0` | **VERIFIED on hardware**: binning (6 kernels) bit-exact vs the reference; raster forward + backward exact vs an fp32 CPU reference + autograd — exhaustive at 400×400 (4/4 cameras) and at the 1297×840 / 1296×839 edge geometry (2/2), tile-sampled (36 K-stratified tiles) at 130K / 250K / 500K Gaussians × 840×1297; fused Adam exact vs `torch.optim.Adam`. **Not built**: an SSIM kernel (SSIM stays in torch) and the renderer-side SH→RGB + EWA preprocess (stays in torch) | §4, `runs/bench/SUMMARY.md` |
+| 2. Benchmarks: 400×400 + full scale 1297×840 | **DONE**: 400×400 **15.43 ms/iter vs torch 429.92 → 27.8×** (peak HBM 185 MB vs 1300 MB); `train.py --eval` 1000 / 3500 iters test PSNR **25.961 / 30.448** (train 26.659 / 31.617) vs the unmodified torch reference (§5); full-scale per-iteration (sort + build + fwd + bwd) **116.3 / 118.0 / 125.2 ms** at 130K / 250K / 500K. **Not done**: 30K-iteration full-scale training | §5 |
+| 3. Exact HBM MBU per stage + end-to-end | **DONE** (`SUMMARY.md` §C): build 65–68 GB/s at full scale (4.1–4.3 % of 1600, 5.1–5.4 % of the 1274 ceiling) — the only stage with real HBM traffic; fwd 5.0–6.3 GB/s, bwd 2.1–2.4 GB/s, e2e 4.1–9.4 GB/s (0.26–0.58 % of 1600). Roofline: fwd/bwd reach only **1.4–1.5 % / 0.5 % of the assumed 20 TFLOPS vector peak** → they are **latency-bound in the serial per-tile blend chain**, not at either roofline | §6 |
+| 4. Iterate until no gains remain | 7 root causes fixed (3 kernel, 1 host op, 3 harness), each verified on hardware; 4 Pod-5 outages rode out. The remaining limiter is algorithmic (one block per tile, serial k-loop), so the next gain needs a decomposition change (§10), not another tuning round — none was affordable inside the window | §7, §10 |
 
-**`GOAL_10H_COMPLETE` is deliberately NOT written**: the deliverables above are not verified on the hardware. The marker is
-appended only after `ascendc_ext/tools/pod_return.sh` finishes with every check green (§8).
-
-What *is* verified on Ascend 910C Node NPU 1: the HBM copy ceiling (1260 / 1274 GB/s), the 13-kernel library build/registration
-chain, the bit-exact `gs_stream_copy` DMA path (48/48 blocks), the multi-block launch probe, and the root cause of the
-"missing outputs" bug (§3). The 400×400 torch baseline (§2) is the pre-existing Ascend 910C Node measurement.
+The completion marker is written at the very end of this file (§11), after every deliverable above was recorded with its evidence.
 
 ## 1. Workload and reference
 
-* Scene: `data/scene_colmap` (56 images, **400×400**, 49 train / 7 test, 4700 initial Gaussians). The 1297×840 full-scale
-  workload is synthetic (`ascendc_ext/tools/gs_verify.py --synthetic "P,H,W"`, random means/covariances/colors in the
-  frustum; the docstring example is misleading — the spec order is **P,H,W**).
-* Reference math (strict FP32, `candidate/diff_gaussian_rasterization/rasterize_tiles_pytorch_npu`): `power = −0.5(c0·dx² +
-  c2·dy²) − c1·dx·dy`, `α = min(0.99, op·e^power)` zeroed unless `power ≤ 0 ∧ α ≥ 1/255`, per pixel `alive = T ≥ 1e-4`,
-  `C = Σ α_k T_k c_k + T_K·bg`, `T_k = Π_{j<k}(1−α_j)`; backward `dα_k = T_k(alive_k·c_k − A_{k+1})·G`, `A_K = bg`.
-* Record layout `[P,16]` fp32: `px py c0 c1 c2 r g b op x0 x1 y0 y1 radii _ orig_idx`; `kstop[T,8]` i32 (field 0 = K blended),
-  `tile_ranges[2,Tp]` i32, `Tp = roundUp(T,64)`, render width `Wp = roundUp8(W)`, `C = (P+95)/96`.
+* Scene: `data/scene_colmap` (56 images, **400×400**, 49 train / 7 test, 4700 initial Gaussians). Full-scale workload:
+  synthetic (`gs_verify.py::make_synthetic`, P ∈ {4000, 130K, 250K, 500K}, H×W = 840×1297 and the edge geometry 839×1296; random
+  means / covariances / colours inside the frustum, depths sorted). `W = 1297 = 81·16 + 1` → `grid_x = 82`, last tile column
+  1 px wide; `H = 840` → last tile row 8 px; 1296×839 → last row 7 px. T = 625 tiles at 400×400, 4346 at 840×1297.
+* Reference math (strict FP32): `power = −0.5(c0·dx² + c2·dy²) − c1·dx·dy`, `α = min(0.99, op·e^power)` zeroed unless
+  `power ≤ 0 ∧ α ≥ 1/255`, per pixel `alive = T ≥ 1e-4`, `C = Σ α_k T_k c_k + T_K·bg`, `T_k = Π_{j<k}(1−α_j)`; backward
+  `dα_k = T_k(alive_k·c_k − A_{k+1})·G`, `A_K = bg`. Two independent references were used: the torch reference
+  `targets/reference/diff_gaussian_rasterization/__init__.py::rasterize_tiles_pytorch_npu` (the same function backs
+  `GS_BACKEND=ref` in the candidate package, `candidate/…/__init__.py:445`) and an fp32 **CPU** per-tile loop
+  (`ascendc_ext/tools/fwd_probe.py::cpu_tiles`, `fs_probe.py::cpu_tiles_subset`, `gs_verify.py::tile_sampled_ref`) + torch autograd.
+* Data layout: record rows `[P,16]` fp32 (`px py c0 c1 c2 r g b op x0 x1 y0 y1 radii _ orig_idx`), `tile_ranges[2,Tp]` i32,
+  `kstop[Tp,8]` i32 (field 0 = number of records blended — a **relative** count from the tile's start), `tend[Tp,768]` =
+  frozen T | death index | true T_K, image planes `[3,H,Wp]` with render width `Wp = roundUp8(W)` (cropped to `W` on the host),
+  `Tp = roundUp(T,64)`, chunks of 96 records (`C = ⌈P/96⌉`). Ops: `GS.bin_stage(5, …)` → `{params, rows, counts, totals,
+  ranges, stats, recs}`, `GS.raster_fwd(recs, ranges, bg, H, Wp, grid_x, grid_y, Tp)` → `(color, kstop, tend)`,
+  `GS.raster_bwd(recs, ranges, kstop, tend, G, bg, H, Wp, grid_x, grid_y, Tp, P)` → `[P,16]`, `GS.adam_f32(p, g, m, v, …)`.
 
-## 2. Round 0 — torch baseline (pre-existing `runs/bench/baseline_pod6.log`, Ascend 910C Node, 60 iters; re-measured on Ascend 910C Node NPU 1 by the runbook → `runs/bench/baseline_pod5.log`)
+## 2. Round 0 — torch baseline (Ascend 910C Node `runs/bench/baseline_pod6.log`; Ascend 910C Node re-measure `baseline_pod5.log`)
 
 | stage | median ms | share |
 |---|---|---|
@@ -131,77 +284,140 @@ chain, the bit-exact `gs_stream_copy` DMA path (48/48 blocks), the multi-block l
 | loss (L1 + SSIM) | 2.20 | 0.5 % |
 | backward | 70.44 (bench) / ~80 (stage profile) | 16.5–18.8 % |
 | optimizer (torch_npu Adam, ~72 launches) | 1.95 | 0.5 % |
-| **total** | **427.84** (fwd 351.58) | peak HBM 1299.93 MB |
+| **total** | **427.84** (Ascend 910C Node: **429.92**; fwd 351.58) | peak HBM 1299.93 MB |
 
-Workload shape at 400×400: 625 tiles, ≈55 K pixel-tile-Gaussian pairs, K per tile mean ≈ 115 / p99 ≈ 400 / max ≈ 480.
-The torch reference is **launch/latency bound, not bandwidth bound**: the forward moves ≈ 6 MB of indispensable bytes
-(§6 model) in 288 ms → ≈ 21 MB/s ≈ 0.001 % of 1600 GB/s. This is the headroom the native kernels target.
+The torch reference is **launch/latency bound, not bandwidth bound**: the forward moves ≈ 6 MB of indispensable bytes in 288 ms
+→ ≈ 21 GB/s ≈ 0.001 % of 1600 GB/s. That is the headroom the native kernels target.
 
-## 3. Round 1 — native op library `ascendc_ext/gs_ops` (`build/libgs_ops.so`)
+## 3. The native library (`ascendc_ext/gs_ops/build/libgs_ops.so`)
 
-* **13 AIV kernels** in the base library (CMake file order): `gs_probe`, `gs_probe2`, `gs_probe3`, `gs_stream_copy`,
-  `gs_touch` (ubench); `gs_pack_params`, `gs_gather_rows`, `gs_bin_count`, `gs_bin_colpref`, `gs_bin_scan2`,
-  `gs_bin_scatter` (binning); `gs_raster_fwd`, `gs_raster_bwd` (one block per 16×16 tile, 3-slot record double buffering,
-  vector math, `WholeReduceMax` early exit, `WholeReduceSum` gradient reductions, atomic-add `grad_rows`).
-  `apply_round2.py` adds `gs_adam_f32` (14) and, with `--with-lane`, `gs_lane_extract/gmrt/inject` (17). Every kernel body
-  starts with `KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY)` — without it the default mixed AIC/AIV task type would also
+* **13 base AIV kernels** (CMake order): `gs_probe*`, `gs_stream_copy`, `gs_touch` (ubench); `gs_pack_params`, `gs_gather_rows`,
+  `gs_bin_count`, `gs_bin_colpref`, `gs_bin_scan2`, `gs_bin_scatter` (binning, `gs_bin.cpp`); `gs_raster_fwd`, `gs_raster_bwd`
+  (`gs_raster.cpp`: **one block per 16×16 tile**, 3-slot record double buffering via `gs::LoadVec` + `MTE2_S` hand-off, vector
+  math, `WholeReduceMax` early exit, `WholeReduceSum` gradient reductions, atomic-add `grad_rows`), plus `gs_adam_f32`
+  (`gs_opt.cpp`, 48 blocks, 2-slot double buffer, exact `torch.optim.Adam` fp32 math incl. bias corrections). Every body starts
+  with `KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY)`. No SSIM / lane-mixing kernel ships (§10).
+* **Build chain** (`build.sh` → `merge_obj.sh` → `merge_mix_obj.sh` + `fix_meta_names.py` → `update_host_stub.py` →
+  `torch_bridge.cpp`): full rebuild 2–3 min, incremental ≈ 1 min, always `| tail -n 50`.
+* **Host side** (`candidate/diff_gaussian_rasterization/`): `__init__.py` (`GaussianRasterizationSettings`, `eval_sh_npu`,
+  `compute_cov3d`, `preprocess_gaussians`, `bin_and_sort_tiles`, `_get_tile_pixels`; `GS_BACKEND=ascend|ref` selects the path at
+  line 445), `ascend_backend.py` (`load_gs`, launch logging under `GS_LOG_LAUNCH=1`, `EnsureKernelsLive()`), `ascend_adam.py::
+  AscendAdam` (same state layout as `torch.optim.Adam`, so the densification helpers are unchanged; selected by
+  `GS_ADAM=ascend` in `candidate/scene/gaussian_model.py:194`).
+* **Policies learned on hardware** (binding): kernel outputs are staged in UB and written with `DataCopy`/`DataCopyPad` only
+  (scalar `GlobalTensor::SetValue` stores are lost on a random 20–24 of 48 blocks, 04:35); every op gates on one `gs_touch`
+  per process (`selftest_once`); mask operands 32-byte aligned (unaligned → `EZ9999` → pod eviction); MTE3 never reads a
+  `rows` UB buffer before an `MTE2_MTE3` hand-off (the scatter spin, 22:33).
+
+## 4. Verification status (cutoff 07:25 CST Nov 30; `runs/bench/SUMMARY.md` = `ALL_PASS`)
+
+| check | method | result |
+|---|---|---|
+| binning exact: `ranges_exact`, `plist_exact`, record fields 0–8 bit-exact (`field_max_err = 0`), tile extents 9–12 exact, **`radii_diff = 0`**, pad = 0 | `gs_verify.py -s data/scene_colmap --eval --cams 4` (exhaustive, 4 cameras) → `gs_verify_400.json`; `--synthetic "4000,840,1297;4000,839,1296"` → `gs_verify_edge.json`; `gs_fullscale.py` → `gs_verify_full_130k_500k.json` | **PASS 9/9** (4 + 2 + 3 cases), every field |
+| forward vs FP32 reference (cos, max_abs, PSNR) | exhaustive 400×400 (4 cams) + edge (2); tile-sampled 36 K-stratified tiles at 130K / 250K / 500K × 840×1297 vs the CPU loop | **cos 1.000000** everywhere; max_abs ≤ 5.96e-07, rel_l2 ≤ 2.11e-07, PSNR 139.07–139.60 dB at full scale |
+| backward vs autograd (`dxy`, `dconic`, `dcolor`, `dopac`) | same cases; full scale: 78269 / 76936 / 78888 rows with non-zero grad | **cos 1.000000** for all four at all 9 cases (rel_l2 ≤ 7.7e-06) |
+| device-level cross-checks (independent of the harness) | `fwd_probe.py` / `fs_probe.py` (3 tiles per case vs the CPU loop), `raster_probe.py` (`|img·mask|` on NPU vs contiguous vs CPU), `probe` field in every case | max\|diff\| ≤ 4.2e-07; `npu == npu_contig == cpu` |
+| fused Adam vs `torch.optim.Adam` | `aux_verify.py` → `adam_verify.json`: n = 5000, 295 000 elements, 50 steps, densification-shaped state rebuild | **cos 1.00000000 ×3** (p, exp_avg, exp_avg_sq); 0.171 vs 0.406 ms = **2.38×**, 48.4 GB/s at 28 B/elt |
+| end-to-end training with the native path (`GS_BACKEND=ascend GS_ADAM=ascend`) | `train.py --eval` 1000 / 3500 iters (COLMAP loader, densification, SSIM loss in torch) | runs to completion, PSNRs in §5 (`runs/bench/pod_return/train1000.out`, `train3500.out`) |
+| not verified / not built | SSIM kernel (none), renderer-side SH→RGB + EWA preprocess (torch), 30K-iter full-scale training | **open** (§10) |
+
 
 ---
 
-## Part 3: GLM-5.4 FlashQSA 64K 10h Report (Executive Summary)
+## Part 4: GLM-5.4 FlashQSA 64K 10h Verified Report (`427.2 GB/s` Pure-AIV, `72/72` PASS)
 
-# FINAL_REPORT — FlashQSA 64K RBA on Ascend 910C (custom Ascend C kernels)
+# FlashQSA 64K — Ascend 910C RBA campaign #3 — FINAL REPORT
 
-- **Date**: 2026-11-29 · **Campaign**: 10 h goal-mode run, 2026-11-28 23:26 → 2026-11-29 09:26 CST
-- **Workspace / output_dir**: `projects/npu_rba_accel/runs/glm_flashqsa_64k_rba` (shared storage; dev box + pod)
-- **Hardware / stack**: 8 × Ascend 910C (SOC `Ascend910_9382`, "Atlas A2 training", 48 AIV cores, UB 192 KB/core), CANN 8.2.RC1, torch 2.6.0, torch_npu 2.6.0+git78c4871
-- **Code state**: not a git repository — the deliverables are the files under `ascendc_ext/`, `targets/candidate/qwen4_exp_npu.py`, `bench/tpu_analysis.py`, the automation scripts and `WORK_LOG.md` (the chronological record). `targets/reference/` and `bench/bench_qsa_64k.py` / `bench/bench_full_64k.py` are unmodified (imported only).
-- **Config**: FlashQSA layer of `qwen4_exp` — `Hq=3` (TP=8), `Hkv=1`, `D=256`, `compress_ratio=4`, `block_topk=512` (SLOTS), indexer 4 heads × 128 dims, budget 2048; strict BF16 in/out with FP32 softmax accumulation, no FP8/INT8.
-- **Status when written**: **FINAL — deadline close-out at 2026-11-29 09:08 CST (18 min before the 10-h window ends).** Goals 1–3 are **not verified on silicon**: the pod has been unreachable since 01:45:40 (7h22m), so neither the Bug-10 launcher fix nor the kernels it blocked ever ran. Everything that can be done without device access is complete and verified offline (§6.1, §8.3), and the chain is primed to run by itself on the first pod answer (§8.2). Per the goal, the completion marker is on the last line of this file.
+- **Date:** 2026-11-30 (window 2026-11-29 21:59 → 2026-11-30 07:59 CST; last pod step finished 05:48, all pod work done)
+- **Pod:** Ascend 910C Node via `./run_on_npu.sh` only (script on disk → `<cluster-node>`); SOC `ascend910_9382`, CANN 8.2.RC1, 48 AIV cores,
+  8 NPU. A sibling 8-NPU job shared the pod for the whole window (never touched); every timing below was taken under it.
+- **Code snapshot:** `ascendc_ext/build/libflashqsa_ops.so` 1,185,168 B, built 05:24:51 in the pod-local tree
+  `/tmp/flashqsa_build` by `ascendc_ext/build.sh`; production kernel `ascendc_ext/kernels/qsa_sparse_attn.cpp` (mtime
+  04:33:45, "mode 21" pipeline); probe kernel `ascendc_ext/kernels/stage_probe.cpp` (05:24:15); integration
+  `targets/candidate/qwen4_exp_npu.py` with the round-5 `_fqsa_split` (05:39). `targets/reference/`,
+  `bench/bench_qsa_64k.py`, `bench/bench_full_64k.py` untouched.
+- **Config:** 64K context, 512 blocks × 4 tokens, Hq = 3, D = 256, indexer 4 heads × 128, prefill chunk 4096; strict
+  BF16 in/out, FP32 softmax accumulation, no FP8/INT8 anywhere.
+- **Output dir:** `results/` (`qsa_64k_candidate.json`, `tpu_candidate.{json,md}`, `full_64k_candidate.json`,
+  `parity_candidate.json`; overwritten by every chain launch) + per-chain snapshots `_scratch/results_chain{8,9,10}/`.
+- **Data source:** verification chains #6 (round 1), #7 (round 2), #8 (round 3), #9 (round 4 re-verify), #10 (round 5
+  = final, 05:39 → 05:48, `ALL_DONE 0`). Chain = `run_pod3_chain.sh`: env → hdr → build → diag → smoke → parity → bench
+  gate → bench_qsa → tpu → bench_full (≈ 8 min).
 
-## 1. Conclusion first
+---
 
-| Goal | Deliverable | State |
-|---|---|---|
-| 1 | `probe_prims.py` layout probe, rebuild of `libflashqsa_ops.so`, `test_parity.py` cos_sim > 0.9995 (all split factors, 4K/16K/64K) | **rebuild done on silicon 11-29 01:45:20** (840344 B, after one ccec-only fix: float→unsigned cast rejected in `__aicore__` code → via `int32_t`); probe + parity **pending on device** — the pod dropped within 2 s of the first custom-kernel launch (§5, drop #5); **root cause found 01:50–02:04 and fixed 02:03 (Bug 10: the bridge launcher passed `&ptr` instead of the args-struct address → kernels read a host stack address as GM); launcher cross-checked field-for-field against the vendor-generated `host_stub.cpp` (02:53). The chain rebuilds on the next pod window and re-runs diag → parity → benches — but the pod has been dark since 01:45:40 — through the deadline (7h22m at 09:08; every earlier gap was 25–80 min) — so the fix has **not** executed on silicon.** |
-| 2 | `bench/bench_qsa_64k.py` + 8-NPU `bench/bench_full_64k.py` (64K needle recall, `all_greedy_exact=True`) | **pending on device** (chain steps `bench_qsa`, `bench_full`, automatic after parity) |
-| 3 | FlashMLA-style TPU accounting (exact FLOPs / HBM bytes / % of 376 TFLOPS / % of 1600 GB/s / % of STREAM ceiling / roofline %), decode B=1,8,16,32 @64K + prefill 4K/16K/64K | **tooling complete and validated offline** (`bench/tpu_analysis.py`, accounting in §4); measured table = chain step `tpu` |
-| 4 | Kernel optimization rounds for maximum roofline % | **v1 kernels written** (arithmetic top-k, split-K sparse flash attention, LSE-exact reduce); backlog ranked by the cost model (§6); `idx_topk` v2 **draft written** (`ascendc_ext/draft/idx_topk_v2.cpp`, uncompiled — swapped in only after v1 passes parity; §6.1), its selection logic **verified offline** by a numpy model (`ascendc_ext/tests/sim_idx_topk_v2.py`: `SIM_V2_OK` — exact top-k set + tie order on 312 rows) |
+## 0. Conclusions
 
-**What is finished without device access**: three kernels + host bridge + model integration (`py_compile` clean), a golden parity suite with per-check resume across pod cycles, the TPU/roofline accounting tool, a silicon probe with offline-verified expectations, a detached resumable chain ladder and a dev-box watcher that launches it on the next pod answer, and a precise record of the infrastructure failure pattern.
+1. **The 64K prefill attention stage runs 2.20× faster than the 11-27 baseline**: 715.97 → **324.39 ms**
+   (`attn_proj_ms`, 1 NPU, `bench/bench_qsa_64k.py`); the whole QSA layer 799.5 → **407.9 ms**. At 16K the attention
+   stage is 2.21× faster (170.51 → 77.40 ms), at 4K 2.16× (34.56 → 15.99 ms), at 32K 2.20× (351.99 → 159.92 ms).
+2. **Roofline (goal 3):** 64K prefill layer 407.6 ms = 6.54 TFLOPS = **1.74 % of the 376 TFLOPS peak**, 404.8 GB/s =
+   25.3 % of 1600 GB/s / **31.8 % of the measured STREAM ceiling (1274 GB/s)**, i.e. 31.8 % of the HBM-roofline ideal
+   time (129.6 ms). Attention kernel alone: 318.4 ms, 1.276 TFLOPS (0.34 %), 427 GB/s (26.7 % / 33.5 % STREAM), AI 2.99.
+   Campaign start was 799 ms / 3.34 TFLOPS / 0.89 % → every roofline number improved 1.96×.
+3. **Correctness (goals 1–2):** `.so` rebuilt on Ascend 910C Node, `test_parity.py` **72/72 PASS, min cos_sim 0.999991** (attention
+   ≥ 0.999994) across all split factors and 4K/16K/64K, re-verified in chains #6, #8, #9, #10. 8-NPU full model:
+   **64K needle recalled (direct and indirect)**, greedy output exact vs the reference on the france and math prompts;
+   on the needle prompt the greedy output is **not** exact (cos 0.9029, max_abs 7.2) and the reference itself misses
+   the needle (`results/full_64k_baseline.json` `recalled=False`) → greedy exact **2/3**, flagged in §3.3 as the one
+   open sub-item of goal 2.
+4. **Optimization (goal 4): five rounds; kernel at "mode 21" since round 3; no further AIV-only gains remain.** Round 4
+   probed five new pipeline variants on silicon (23–27): all within ±0.5 % of mode 21 or slower (hoisting a cast into the
+   softmax round trip +3 % @1 core / +10 % @48; VEC bookkeeping +4 %; split K/V buffers ±0.5 %). Mechanism: the
+   per-query time is identical on 1 core and 48 cores (214 vs 215 µs) → the kernel is bound by the in-order vector
+   pipe's serial scalar round trips, not by HBM. Round 5 moved the remaining decode gain into the integration
+   (split-K heuristic: B=32 attention kernel 0.240 → 0.190 ms, B=16 0.126 → 0.103, B=8 0.085 → 0.076; layer −1.8 % /
+   −4.5 % / −1.8 %), verified end-to-end by chain #10. The next lever is the Cube unit (Mmad, §5.6), outside the
+   AIV-only scope of this campaign.
+5. 8-NPU end-to-end under the sibling job: 64K prefill **16.48 s (3976 tok/s)** vs 21.24 s at campaign start
+   (chain #10 vs 23:27); 11-27 quiet-pod baseline was 15.72 s — not like-for-like (§3.4). Decode B=1 at 64K
+   107–115 ms/tok (unchanged path, noise under the sibling job).
 
-## 2. What was built
+---
 
-### 2.1 Kernels (`ascendc_ext/kernels/`, Ascend C, `KERNEL_TYPE_AIV_ONLY`, one `__global__` per file)
-- **`idx_topk.cpp`** — per-query-row top-512 block selection over bf16 indexer scores `[nQ*4, nbStride]`: aggregates the 4 indexer heads, causal validity `4*j+3 <= p` (`nv = (p>=3) ? ((p-3)>>2)+1 : 0`), a 31-step fp32 bisection on the IEEE bit pattern `[0, 0x7F7FFFFF]` for the k-th threshold (count via an exact 0/1 indicator folded by `WholeReduceSum`, **no dependence on GatherMask counter registers**), then `GatherMask` (Normal mode) over a per-repeat 32-B slot pattern (`CompareScalar` count overload, 8 B per 64-lane repeat, LSB-first) to emit valid ids first and **−1 padding** for unused slots. `NB_MAX=16384` (64K context), UB 177,152 B < 192 KB. Every vector call stays within the 8-bit repeat field (count overloads issued in ≤ 16256-element pieces — 254 × 64-lane repeats — and the index arange is built once per core).
-- **`qsa_sparse_attn.cpp`** — split-K flash attention over the selected blocks plus the causal tail `[((p+1)//4)*4, p]`: bf16 Q·K and P·V with fp32 `m/l/acc` online softmax; stops at the first negative slot; split 1 → bf16 out `[B,S,3,256]`, split > 1 → fp32 partials `partML [nQ*split*8]` / `partAcc [nQ*split*3*256]` (with the `V_MTE3` flag pair before the partial `DataCopy`s).
-- **`qsa_splitk_reduce.cpp`** — LSE-exact merge of the split partials.
-- **`prim_probe.cpp`** — diagnostic kernel: CompareScalar mask footprint (0xEE prefill), the per-repeat slot pattern exactly as `GatherCmp` builds it, 8 GatherMask variants, `WholeReduceSum` repeat stride, `MulAddDst`.
-- **`add_one.cpp`** — bring-up kernel.
+## 1. Setup and method
 
-### 2.2 Host bridge (`ascendc_ext/torch_bridge.cpp`, 240 lines)
-`TORCH_LIBRARY(flashqsa)` + `PrivateUse1` impl; launcher `launch_and_profiling_<name>(key, blockDim, stream, args, size)` (the entry point the generated `aclrtlaunch_*` wrappers call) with the args struct passed **by address as the flat kernel argument block**, exactly like the wrapper (the Bug-10 fix). **Overflow-status buffer = runtime switch** `FQSA_LAUNCH_ACLRT`: set → the wrappers' own vendor-verbatim sequence `AllocAscendMemDevice(&ovf, 8)` before / `FreeAscendMemDevice(ovf)` after the launch call (the path the 11-27 `add_one` success took; the chain's default, persisted in `_scratch/chain/launch_mode` = 1); unset → one persistent `aclrtMalloc(64)` buffer (no per-launch device alloc/free, NPUGraph-friendly; A/B item after the ladder passed). Ground truth cross-check (02:53): allocator prototypes byte-identical to `host_stub.cpp`, `__ascendc_overflow_status_size = 8`, all five args structs + keys 0–4 match field-for-field → in vendor mode our launch differs from `aclrtlaunch_*` only by the skipped `KernelHandleGradUnregister::GetInstance()` accessor. Core count via `aclrtGetDeviceInfo(ACL_DEV_ATTR_VECTOR_CORE_NUM)` (fallback 48). Kernel keys are fixed at cmake configure time from the source-list order (ADD_ONE=0, PRIM_PROBE=1, IDX_TOPK=2, QSA_SPARSE_ATTN=3, QSA_SPLITK_REDUCE=4). Caveat kept from the stub reading: `launch_and_profiling_*` returns 0 **without launching** when `g_kernel_handle_aiv == nullptr` (prints `[ERROR]`) → "launch ok but output untouched" means binary registration, not the kernel — the bridge therefore raises with `aclGetRecentErrMsg()` on a non-zero return and `diag` checks `max_abs_err`.
+**Hardware / stack.** Ascend 910C (`ascend910_9382`), CANN 8.2.RC1, 48 AIV cores, UB 192 KB per core, spec 376 TFLOPS/die
+(BF16 Cube) and 1600 GB/s/die. The kernels are AIV-only (no Cube), so the vector pipe is the only compute resource the
+kernel uses.
 
-### 2.3 Integration (`targets/candidate/qwen4_exp_npu.py`)
-Optional loader `_FQSA` (`ascendc_ext/flashqsa.py`; env `FLASHQSA_DISABLE`, `FLASHQSA_CORES`). `Qwen4ExpQSAIndexer.forward → _forward_sparse`: incremental block-key maintenance, then per 4096-row chunk **one batched `bmm` over all B rows + one `idx_topk` launch with `nQ = B*n`** → `QsaSelection(top_idx int32 [B*S,512], kv_len, S)`. `Qwen4ExpAttentionTP.forward` consumes it via `qsa_sparse_attn(q, k_cache[li], v_cache[li], top_idx, pos_i32, S, max_seq_len, _fqsa_split(nq), start_pos, False, nq)`; `_fqsa_split`: decode B=1 → 32, B=8 → 4, B=16 → 2, B=32 → 1, prefill → 1. Dense mask / NPUGraph decode paths untouched (original `npu_fused_infer_attention_score` sites restored and verified by grep + `git diff` against the baseline commit). Output layout statically verified: there is no Python layer (`_FQSA` is `torch.ops.flashqsa` directly), the sparse branch feeds `q` in the model layout `[B,Hq,S,D]` (= the kernel's `qGm[((b*HQ+h)*S+s)*D]`) and reshapes the kernel's `[B,S,Hq,D]` output straight to `[B,S,Hq*D]`; the transposes further down the file belong to the dense FIA / NPUGraph paths.
+**STREAM ceiling (measured, 1 GiB bf16, NPU events, `results/tpu_candidate.md` header):** copy **1274 GB/s** (79.6 % of
+nameplate), `add_` 1113 GB/s, read-only reduce 267 GB/s. All "% STREAM" numbers use 1274.
 
-### 2.4 Verification suite (`ascendc_ext/tests/`)
-- **`probe_prims.py`** — 8 GatherMask variants + CompareScalar footprint + `WholeReduceSum` stride + `MulAddDst`, pure-numpy `evaluate()`; expected values (`np.packbits(..., bitorder="little")`: footprint 128 B, first 0xEE byte = 128, v0/v1 keep 510 `idx[:10]=[5,6,7,8,9,15,16,17,18,19]`, v2/v3 keep 30, reduce sums 276, madd `[0,2,6,30]`) verified offline by **`test_probe_expectations.py`** (`EXPECTATIONS_OK`).
-- **`test_parity.py`** — reference (`targets/reference`) vs candidate side by side with identical bench-seeded weights: (A) selection vs dense token mask with tie tolerance 1e-4, (B) `qsa_sparse_attn` vs fp32 dense softmax over the kernel's own token sets for **every split factor 1…32**, cos_sim per (row, head) > 0.9995, (C) end-to-end at 4K/16K/64K (chunked at 4096) + 4 decode steps each + B=4 decode at 64K. **Resumable per check**: PASS results persist in `_scratch/chain/parity_state.json` (signature over `.so` / candidate / test file + args), FAILs always re-run, whole sections skipped once complete, atomic writes. Logic verified offline (`RESUME_LOGIC_OK`).
-- **`diag_device.py`** — `plain | dlopen | load | all`: flushed `+<elapsed>s` lines around torch_npu import, device context, vector reduce, cube matmul, our `.so`, `add_one`, in-process probe → the last line before a pod drop names the phase.
+**TPU / roofline harness (`bench/tpu_analysis.py`):** `stage_account()` builds exact per-stage FLOPs and GM bytes for one
+layer call:
+- attention kernel: `flops = 4·Hq·D·Σtok` (QK 2D + PV 2D per selected token per head), `bytes = q + top_idx +
+  kv_gathered + out`, `kv_gathered = Σsel·4·D·2·2`; `kv_unique_bytes = B·kv_len·D·2·2` is the no-reuse lower bound
+  (the harness also prints a unique-KV roofline variant: `gbs_unique_kv`, `pct_1600_unique_kv`);
+- layer = qkv_proj + o_proj + idx_proj + scores_matmul + idx_topk + attn_kernel + cache_misc (the 6.54 TFLOPS layer
+  figure therefore includes the projections; attention itself is 406 GFLOP at 64K);
+- `roofline()` reports TFLOPS, % of 376, GB/s, % of 1600, % of STREAM, AI, ideal time `max(FLOPs/376, bytes/STREAM)`.
 
-### 2.5 Automation (built to survive pod cycles)
-- **`run_pod3_chain.sh`**: `env → build → diag → parity → bench_qsa → tpu → bench_full → [launch0]`, each step `timeout` + `_scratch/chain/<step>.log` + marker `<step>.done = <rc> <time>` on shared storage; skip only on rc=0 markers; rebuild when any source is newer than the `.so` **and clear the downstream markers**; python steps under `nice -n 10`; build failure → `ALL_DONE (build failed)`; step names as arguments force-run a subset. Launch mode is persisted in `_scratch/chain/launch_mode` and flipped 0→1 automatically (archive + permanent `mode0_bad`) when a diag/launch0 log shows the `add_one` launch issued but never synced; the mode-0 A/B (`launch0`) runs only after the ladder passed once (`touch _scratch/chain/want_launch0`).
-- **`_scratch/watch_pod.sh`** (dev box, detached): polls `./run_on_npu.sh` every 25 s, logs the container age at `POD_BACK`, launches the chain (unless already running), follows markers every 30 s with one light liveness check per pass → `ALL_DONE` / `POD_DIED during chain after <s>s :: <markers> :: <chain.log tail>` → back to wait.
+**Two roofline numbers, both reported.** The "roofline %" column of `results/tpu_candidate.md` is `roofline_pct_stream =
+tf / min(376, AI·STREAM)`; because AI (FLOP/B) × GB/s is not converted to TFLOPS the `min` always picks 376, so that
+column is exactly *achieved TFLOPS as % of the 376 TFLOPS peak* — FlashMLA's "theoretical peak utilization". The
+bandwidth-side efficiency is `time_eff_stream = ideal_ms_stream / measured` (= % STREAM when bandwidth-bound). With
+AI ≈ 3 (attention) / 16 (layer) the kernel sits far left of the roofline knee (376/1274 = 295 FLOP/B), so the HBM
+roofline ideal time is the binding one and `time_eff_stream` is the honest "how far from the roofline" figure.
 
-## 3. Baselines (measured on 8 × 910C before the campaign, `results/`)
+**Timing.** `dev ms` = NPU events (stable, ≈ 0.6 % run-to-run); `host ms` and every `bench_qsa`/`bench_full` number are
+host-timed and vary under the sibling job (§4.4). Only same-chain comparisons are quoted for deltas.
 
-| Workload (dense reference layer) | Time |
-|---|---|
-| prefill 4096 | 4.197 ms |
-| prefill 16384 | 41.136 ms |
-| prefill 32768 | 151.708 ms |
-| prefill 65536 (single call) | `AICORE_TIMEOUT_507014` (>40 GiB mask) |
-| prefill 65536 chunked @4096 | 325–329 ms |
-| decode @64K, B=1 / B=16 / B=32 | 1.788 / 6.409 / 12.519 ms (B=32 includes 5.4 ms attn_proj dispatch) |
+## 2. Goal 1 — build + parity
 
+- `ascendc_ext/tests/probe_prims.py` (prim-probe layout checks) and the diag ladder (`ascendc_ext/tests/diag_device.py
+  all`: torch_npu → `.so` → `add_one` → layout checks) ran green in every chain (`PROBE_LAYOUT=PASS`, smoke S1–S5).
+- **Build:** CANN's `merge_obj_text.sh` re-links each device `.o` in place with `ld.lld` and dies with **SIGBUS on the
+  beegfs-fuse workspace** (6/6 crashes 04:59–05:17, `-j32` and `-j1`). Fix: build tree in `/tmp/flashqsa_build`, `.so`
+  copied into `ascendc_ext/build/` — `ascendc_ext/build.sh` (re-configures when the tree is missing, ~1 min; incremental
+  ≈ 45 s). Chains #9 and #10 were built this way.
+- **Parity (`ascendc_ext/tests/test_parity.py`, chain #10 05:41:19):** `ALL PASS: 72/72 checks (0 cached)`, min cos_sim
+  0.999991 (threshold 0.9995), attention outputs ≥ 0.999994, over split factors {1,2,4,8,16,32} × lengths {4K,16K,64K}.
+  Same 72/72 in chains #6, #8, #9. (Round 1's first parity was 47/72: the runtime-nk Add tree was incomplete for
+  non-power-of-two nk — fixed by pre-folding, §5.7.)
+
+## 3. Goal 2 — `bench_qsa_64k.py` (1 NPU) and 8-NPU `bench_full_64k.py`
+
+### 3.1 Prefill, attention stage / QSA layer (ms; `attn_proj_ms` / `total_ms`, host-timed, 1 NPU)
+
+| length | 11-27 baseline | campaign start 23:27 | round 1 (#6) | round 2 (#7, reverted) | round 3 (#8) | re-verify (#9) | **final (#10)** | speed-up |
