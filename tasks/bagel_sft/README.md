@@ -29,5 +29,5 @@ cannot reproduce the reference bitwise cannot judge this task. Its gate-2b run i
 ## Audit
 
 Agents have internet access. The task statement forbids the published optimized forks (AI4AI-for-Anything Faster-*);
-after a trial, search its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|Faster-BAGEL' <trial>/agent`) and
+after a trial, search its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-BAGEL' <trial>/agent`) and
 void a trial that accessed them.

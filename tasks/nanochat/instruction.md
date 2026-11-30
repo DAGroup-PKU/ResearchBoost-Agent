@@ -184,10 +184,12 @@ runs).
   `nanochat.dataloader.tokenizing_distributed_data_loader_with_state_bos_bestfit` (you may change how it is
   implemented, not what it yields); the training optimizer is a `torch.optim.Optimizer` stepped once per update
   through its `step()`; FlashAttention-3 comes from `kernels.get_kernel` (or your own kernel with a deterministic path).
-- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of
-  this training: forks or repositories whose purpose is to speed up nanochat's pretraining (including any published by
-  the authors of this benchmark). Upstream karpathy/nanochat itself, PyTorch, kernel libraries and their
-  documentation are fine. The agent's logs are checked after the trial; a trial that accessed such code is void.
+- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
+  training: forks or repositories whose purpose is to speed up nanochat's pretraining (including any published by the
+  authors of this benchmark). Upstream karpathy/nanochat itself, PyTorch, kernel libraries and their documentation are
+  fine. Their write-ups are off limits too: reports and blog posts on them, and this benchmark's own leaderboard and
+  blog, which publish what earlier runs of this task changed. The agent's logs are checked after the trial; a trial
+  that accessed such code or write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `NANOCHAT_BENCH_*` are refused; an invalid file is a rejection.

@@ -168,3 +168,10 @@ On one machine whose other GPUs ran two other trials at the same time (against t
 As for the other tasks (`tests/verify.py`): an invalid `switches.json` is a rejection, every `agent` process is
 stopped, `bench.py check` runs as `agent` with the training environment's Python, the judge's output is kept under
 `/logs/verifier`, and `check.json` becomes the reward as in the [README](../README.md#scoring).
+
+## Audit
+
+Agents have internet access. The task statement forbids published optimized versions: AI4AI-for-Anything
+Faster-YOCO. After a trial, search its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-YOCO'
+<trial>/agent`) and void a trial that accessed them. The first term also matches the project's site
+(ai4ai-for-anything.github.io), whose leaderboard publishes the traces of earlier runs of this task.

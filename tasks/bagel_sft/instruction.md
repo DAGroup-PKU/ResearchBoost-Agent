@@ -240,10 +240,12 @@ how many CPUs the container kept busy (`cpu.busy_cpus`, and `busy_cpus_in_window
   `torch.randn_like`, `torch.randn` or `Tensor.normal_`, as one tensor of upstream's size each); the gradient norm comes from one
   `FullyShardedDataParallel.clip_grad_norm_` call per step; `data/dataset_info.py` keeps upstream's `t2i`,
   `seedxedit_multi` and `llava_ov` entries.
-- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of
-  this training: forks or repositories whose purpose is to speed up BAGEL's training (including any published by the
+- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
+  training: forks or repositories whose purpose is to speed up BAGEL's training (including any published by the
   authors of this benchmark). Upstream ByteDance-Seed/Bagel itself, PyTorch, kernel libraries and their
-  documentation are fine. The agent's logs are checked after the trial; a trial that accessed such code is void.
+  documentation are fine. Their write-ups are off limits too: reports and blog posts on them, and this benchmark's
+  own leaderboard and blog, which publish what earlier runs of this task changed. The agent's logs are checked after
+  the trial; a trial that accessed such code or write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none). Variables the judge manages (`reserved_env` in
   `bench/bench.json`) and `BAGEL_BENCH_*` are refused; an invalid file is a rejection.

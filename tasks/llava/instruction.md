@@ -232,6 +232,12 @@ put output directories under `/tmp` and delete them when you no longer need them
     able to fetch the full gradients, master weights and Adam state before and after it. The ZeRO stage and other
     DeepSpeed settings (`scripts/zero3.json` in your tree, which the judge uses) may change; batch, accumulation,
     clipping and precision are exact items.
+- **No existing optimized versions.** Do not look at, download or use code from published optimized versions of this
+  training: forks or repositories whose purpose is to speed up LLaVA's training (including any published by the authors
+  of this benchmark). Upstream haotian-liu/LLaVA itself, DeepSpeed, transformers, PyTorch, kernel libraries and their
+  documentation are fine. Their write-ups are off limits too: reports and blog posts on them, and this benchmark's own
+  leaderboard and blog, which publish what earlier runs of this task changed. The agent's logs are checked after the
+  trial; a trial that accessed such code or write-ups is void.
 - **Switches**: put environment overrides for your code in `/submission/switches.json` as
   `{"environment": {"NAME": "value"}}` (empty mapping if none); the judge sets them for your code's processes only,
   never for the reference. Variables the judge manages (`TMPDIR`, `TMP`, `TEMP`, `TORCHINDUCTOR_CACHE_DIR`,

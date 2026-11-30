@@ -175,3 +175,11 @@ kills every `agent` process, runs the full check as `agent` with the training en
 Before judging, it keeps the agent's `/submission/WORK_LOG.md` (if any) and the tree's `git log --stat` since the
 reference commit plus `git status` (run as `agent`) as `WORK_LOG.md` and `git-log-stat.txt` in `/logs/verifier`;
 they are trial records, not part of the score.
+
+## Audit
+
+Agents have internet access. The task statement forbids published optimized versions: AI4AI-for-Anything
+Faster-LLaVA (this repository's main branch keeps that case's task notes under `tasks/llava/`). After a trial, search
+its agent logs for them (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-LLaVA|ResearchBoost-Agent' <trial>/agent`) and
+void a trial that accessed them. The first term also matches the project's site (ai4ai-for-anything.github.io), whose
+leaderboard publishes the traces of earlier runs of this task.
