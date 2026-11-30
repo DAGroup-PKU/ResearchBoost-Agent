@@ -2,7 +2,7 @@
 
 [← ResearchBoost-Agent](../../README.md#results)
 
-**28 projects · 7 research domains**
+**30 projects · 8 research domains**
 
 Each report includes the workload, hardware, timing and validation results, with links to the project’s code and experiments.
 
@@ -15,6 +15,7 @@ Each report includes the workload, hardware, timing and validation results, with
 | Embodied AI | RoboTwin, Motus, FastWAM, [OpenWAM](https://github.com/OpenWAM-Official/OpenWAM) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [SuperMimic](https://github.com/hwbhwbhwb/Faster-SuperMimic) by [@hwbhwbhwb](https://github.com/hwbhwbhwb) | [Open report](embodied-ai.md) |
 | AI for Science | [ProteinMPNN](https://github.com/micky-li-hd/Faster-ProteinMPNN) by [@micky-li-hd](https://github.com/micky-li-hd), [Protenix](https://github.com/micky-li-hd/Faster-Protenix) by [@micky-li-hd](https://github.com/micky-li-hd), [FermiNet](https://github.com/sen-ye/faster-ferminet) by [@sen-ye](https://github.com/sen-ye), [State](https://github.com/YHDGD5/Faster-State) by [@YHDGD5](https://github.com/YHDGD5) | [Open report](ai4s.md) |
 | 3D Reconstruction | [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [VGGT](https://github.com/SuperFCR/Faster-VGGT) by [@SuperFCR](https://github.com/SuperFCR) | [Open report](3d-reconstruction.md) |
+| Computer Vision | [RF-DETR-Seg](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA) by [@moonight3547](https://github.com/moonight3547), [CoTracker3](https://github.com/moonight3547/Faster-CoTracker3-RBA) by [@moonight3547](https://github.com/moonight3547) | [Open report](computer-vision.md) |
 
 Speedups compare each workload with its own baseline. **est.** marks an extrapolated result.
 
