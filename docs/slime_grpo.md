@@ -260,7 +260,7 @@ check.
 ## Audit
 
 Agents have internet access. The task statement forbids published optimized versions; after a trial, search its
-agent logs (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-Slime' <trial>/agent`) and void a trial that accessed them.
+agent logs (`grep -r -i -E 'AI4AI-for-Anything|hx_resume|Faster-Slime|ResearchBoost-Agent' <trial>/agent`) and void a trial that accessed them.
 
 ## Unusable measurements are measured again
 
