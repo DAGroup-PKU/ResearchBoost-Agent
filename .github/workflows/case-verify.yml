@@ -1,0 +1,66 @@
+# Checks a case submission against the records its repository commits (scripts/verify_case.py) and uploads the
+# report as an artifact. This workflow handles untrusted input, the issue text and the contributor's repository, so
+# it has a read-only token, no secrets and no step that writes to GitHub; case-verify-comment.yml, triggered when
+# this run completes, posts the report on the issue. The verifier only parses and hashes the contributor's files.
+name: Case verify
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Number of the case-submission issue
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: case-verify-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'case-submission') ||
+      (github.event.action != 'labeled' && contains(github.event.issue.labels.*.name, 'case-submission'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # numerics/ history: some cases take numerics/ from this repository at a commit
+          persist-credentials: false
+
+      - name: Read the issue
+        env:
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # The issues of a public repository are readable without the issues permission this job does not have.
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > issue.json 2>/dev/null ||
+              curl -fsSL -H 'Accept: application/vnd.github+json' \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/issues/$ISSUE" > issue.json
+          else
+            python3 -c 'import json, os; print(json.dumps(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["issue"]))' > issue.json
+          fi
+          python3 -c 'import json; open("out/body.md", "w").write(json.load(open("issue.json")).get("body") or "")'
+          printf '%s\n' "$ISSUE" > out/issue-number
+
+      - name: Verify
+        run: |
+          python3 scripts/verify_case.py --issue-body out/body.md --workdir "$RUNNER_TEMP" \
+            --out-json out/case-verify.json --out-md out/case-verify.md > /dev/null
+          cat out/case-verify.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: case-verify
+          path: out/
+          retention-days: 14

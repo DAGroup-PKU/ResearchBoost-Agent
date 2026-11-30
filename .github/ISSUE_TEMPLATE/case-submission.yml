@@ -59,6 +59,13 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: judged-commit
+    attributes:
+      label: Judged commit
+      description: The commit of the optimized repository whose tree the final check judged (the tree behind its `source_digest`). Leave empty if that tree is not a commit, for example upstream plus a patch.
+      placeholder: 1a2b3c4
+
   - type: textarea
     id: speedup
     attributes:

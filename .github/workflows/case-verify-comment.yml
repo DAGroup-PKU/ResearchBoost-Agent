@@ -1,0 +1,74 @@
+# Posts the report of a Case verify run on its issue, as one comment that later runs update (found by its first
+# line, a hidden marker). It runs from the default branch with a write token, so it checks out nothing and runs
+# nothing from the run it reports on: it reads the issue number and the Markdown report from the artifact, checks
+# that the number is a case-submission issue, and calls the API.
+name: Case verify comment
+
+on:
+  workflow_run:
+    workflows: [Case verify]
+    types: [completed]
+
+permissions:
+  actions: read # download the artifact of the run being reported
+  issues: write # create or update the comment
+
+jobs:
+  comment:
+    # Only a run of this repository's own case-verify.yml on the default branch, started by an issue event or by hand:
+    # a workflow_run event also fires for a same-named workflow that a pull request from a fork adds, and that run's
+    # artifact would otherwise be posted with this job's write token.
+    if: >-
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') &&
+      (github.event.workflow_run.event == 'issues' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.path == '.github/workflows/case-verify.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Download the report
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # Issues without the case-submission label start the run too, which then skips its job and uploads nothing.
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq '[.artifacts[] | select(.name == "case-verify" and (.expired | not))] | length')
+          if [ "$found" = 0 ]; then echo "no report in run $RUN_ID"; exit 0; fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name case-verify --dir "$RUNNER_TEMP/report"
+          echo "dir=$RUNNER_TEMP/report" >> "$GITHUB_OUTPUT"
+
+      - name: Comment
+        if: steps.report.outputs.dir != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.report.outputs.dir }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          issue=$(head -n 1 "$REPORT/issue-number")
+          case "$issue" in '' | *[!0-9]*) echo "not an issue number: $issue"; exit 1 ;; esac
+          labelled=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" \
+            --jq '[.labels[].name] | any(. == "case-submission")')
+          if [ "$labelled" != true ]; then echo "#$issue is not a case submission"; exit 0; fi
+          marker='<!-- case-verify -->'
+          python3 - "$REPORT/case-verify.md" "$marker" "$RUN_URL" > body.md <<'EOF'
+          import sys
+          report, marker, run = sys.argv[1:]
+          try:
+              text = open(report, encoding='utf-8').read()
+          except OSError:
+              text = 'The automatic case check did not produce a report.\n'
+          print(marker)
+          print(text[:60000] + ('\n…(truncated)\n' if len(text) > 60000 else ''))
+          print(f'[Workflow run]({run})')
+          EOF
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$issue/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" |
+            head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -F body=@body.md > /dev/null
+          fi
