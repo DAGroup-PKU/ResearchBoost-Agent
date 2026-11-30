@@ -38,4 +38,5 @@ Before handing the task to an optimizer:
 - Record the baseline twice and confirm the two recordings are bitwise identical.
 - Freeze δ.
 - Run the negative self-tests and the control arm; each must fail the gate it targets.
+- Run `python -m numerics traj-loo` on the legitimate variant's and the control arm's trajectories; it must report `ok`.
 - Hash the judge.

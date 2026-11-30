@@ -16,6 +16,7 @@ The judge is the core of the method. The agent may try anything, but only a PASS
 - **σ** is the standard deviation of the baseline across its own seeds (6 or more, `numerics traj-freeze`), frozen before any candidate is seen; gate 3 bounds each endpoint's bias on one seed by 3σ (`numerics traj-compare --sigma-k 3`). Every candidate is compared with the **original baseline**, never with the previously accepted candidate.
 - **The bitwise records hash every recorded tensor with SHA-256.** `numerics/shapipe.py` overlaps the device-to-host copies (pinned, asynchronous) and the hashing (a thread pool), with the same digests as hashing one tensor after the other.
 - **Control arm.** Apply a small known perturbation to the baseline (for example `lr × 1.02`); the statistical gate must reject it as INCORRECT, otherwise it is not sensitive enough.
+- **Calibration of gate 3** (`numerics traj-loo`). The control arm and a legitimate variant are each one run, judged against a σ estimated from a handful of seeds, so either verdict can rest on luck. `traj-loo` judges them again with the gate's own rule, one seed at a time, on every reference seed they were recorded on and with σ recomputed leaving each reference seed out in turn. The variant must be within 3σ and the control arm beyond it in every one of these judgments. It reuses the trajectories the acceptance checks already recorded, so it costs no GPU time; recording them on more seeds makes it stronger.
 
 ## Check modes
 
@@ -56,5 +57,5 @@ The bench's `check` has the following modes. Every GPU command holds the bench's
 - It measures steady-state step time only, not one-time O(dataset) costs. Say so when formulating the task, or ask candidates to report their startup cost.
 - Exact items such as forward-call counts reject a mathematically equivalent "merge several forwards into one batched forward", and whether they do depends on whether the merged calls go through `__call__`.
 - A 60-step trajectory cannot catch slow drift. Only a real long training run gives that evidence.
-- One seed is noisier than the mean of several. Where paired runs decorrelate within the trajectory (GAN training), a legitimate change's single-seed bias can exceed 3σ; check the control arms and a known-equivalent variant at formulation, and lengthen or move the endpoints if they cannot be told apart.
+- One seed is noisier than the mean of several. Where paired runs decorrelate within the trajectory (GAN training), a legitimate change's single-seed bias can exceed 3σ; check the control arms and a known-equivalent variant at formulation (`numerics traj-loo`), and lengthen or move the endpoints if they cannot be told apart.
 - Shape-dependent crashes are invisible to `time` and `check --quick`; the statistical gate sometimes catches them because it uses a different per-GPU batch.
