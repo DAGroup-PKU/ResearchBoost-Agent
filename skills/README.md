@@ -17,3 +17,17 @@ re-verify them on yours before treating them as facts. The verdict is always the
 | `sglang-diffusion-performance` | diffusion models: performance techniques (attention backends, compile, caching, parallelism) |
 
 The two `sglang-diffusion-*` cards are adapted from [SGLang](https://github.com/sgl-project/sglang/tree/main/python/sglang/multimodal_gen/.agents/skills) (Apache-2.0).
+
+## Ascend NPU backend
+
+The [Ascend optimization collection](ascend-opt/README.md) contains 14 skills for
+Ascend NPU optimization: the hardware-verified progressive-disclosure router
+`ascend-910c-playbook` (6 focused reference cards loaded strictly on demand), plus
+13 specialized skills for environment/communication, profiling, binary inspection,
+and Ascend C API reference. Use the task's frozen measurement and numerical verdict.
+
+Pass `ascend-opt` to `goal/setup_home.sh <task>` to install the collection (agents only
+load each skill's 1-line metadata until invoked, so progressive disclosure keeps startup
+context small). To install only the lean hardware-verified router or specific cards, pass
+their names, such as `ascend-910c-playbook` or `ascend-model-profiling`. Name any required
+general-purpose cards in the same command.
