@@ -38,4 +38,5 @@ Each round has four steps; the wall clock starts when the GPU lock is taken:
   - one-time costs: LLaVA's token-length grouping takes seconds on the fixture but 66 minutes per rank on the 665k real records;
   - code paths the judge never exercises: the judge never saves a checkpoint, and the first real run crashed at the step-1000 save;
   - shape-dependent library bugs: for example a BF16 GEMM with a single input row raises SIGFPE.
+- In goal mode a short version of this, a few real steps with a checkpoint save and a resume, runs as the harness's real-path check before the result is accepted (`REAL_PATH`, [goal-mode.md](goal-mode.md#run-resume-supervise-goalclawo)). It catches the save-path crash and the one-time cost early; it does not replace the full real run.
 - Results go into the task repository (code and documentation); lessons about the method go back into this repository, into the skill cards and [lessons.md](lessons.md).

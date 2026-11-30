@@ -1,0 +1,34 @@
+#!/bin/bash
+# Real-path check for one task: a short real training run of the candidate through the code paths the judge does not
+# exercise (saving and resuming a checkpoint, the real data pipeline, one-time startup cost). Written at formulation,
+# never shown to the agent as something to edit; launch with REAL_PATH=<this file> goal/clawo/run.sh ..., which copies
+# it into the run. goal/clawo/real_path.sh runs it inside the task's sandbox from ws/, with the task's GPUs, after the
+# final full check passed, and sets:
+#   TREE    the candidate directory named in ws/FINAL.json
+#   CONFIG  its switch file ({"environment": {...}}), or empty
+#   OUT     a fresh directory under ws/runs/clawo-final/ for checkpoints and logs
+# Exit 0 only when every step did what it should. Keep it to minutes. Before launch, run it on a copy of the reference
+# (TREE=targets/<copy> CONFIG= OUT=runs/real-path-reference, PREP=1 sandbox.sh ...): it must pass there.
+set -euo pipefail
+W=$PWD
+mkdir -p "$OUT"
+# The candidate's switches, applied as the judge applies them.
+if [ -n "$CONFIG" ]; then
+  eval "$(python3 -c 'import json, shlex, sys
+for k, v in json.load(open(sys.argv[1]))["environment"].items():
+    print(f"export {k}={shlex.quote(str(v))}")' "$CONFIG")"
+fi
+cd "$TREE"
+
+# 1. A few optimizer steps on the real data (not the judge's fixture), with the per-GPU load of GOAL.md, saving a
+#    checkpoint along the way. Replace the command with the task's own entry point and arguments.
+start=$(date +%s)
+torchrun --standalone --nproc-per-node="$(nvidia-smi -L | wc -l)" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
+  --max_steps 3 --save_steps 2 --output_dir "$W/$OUT/ckpt" > "$W/$OUT/train.log" 2>&1
+echo "train: 3 steps and a checkpoint in $(( $(date +%s) - start )) s, startup included"
+
+# 2. The checkpoint was written and loads: resume from it for one more step.
+ls -d "$W/$OUT/ckpt/"*2* > /dev/null
+torchrun --standalone --nproc-per-node="$(nvidia-smi -L | wc -l)" REPLACE_ENTRY_POINT REPLACE_TASK_ARGUMENTS \
+  --max_steps 4 --resume_from_checkpoint "$(ls -d "$W/$OUT/ckpt/"*2* | head -1)" > "$W/$OUT/resume.log" 2>&1
+echo "resume: ok"

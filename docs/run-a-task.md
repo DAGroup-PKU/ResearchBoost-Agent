@@ -78,6 +78,7 @@ Move the formulation material where the sandbox cannot see it, then start the ru
 ```bash
 mv $WORK/<task>/prep $WORK/<task>_formulation
 MIN_SPEEDUP=2.0 goal/clawo/run.sh <task> "0 1 2 3"
+# with the real-path check: REAL_PATH=$WORK/<task>_formulation/real_path.sh MIN_SPEEDUP=2.0 goal/clawo/run.sh ...
 ```
 
 `run.sh` writes the objective and the final check under `$WORK/<task>/clawo/`, starts the agent in the sandbox on a `/goal` built from `ws/GOAL_LINE.txt`, and records the run id. Check with `goal/clawo/status.sh <task>` that the goal is `active` and, after a few minutes, that the agent read `GOAL.md` and started with a profile (`ws/runs/`, `ws/WORK_LOG.md`).
