@@ -2,7 +2,7 @@
 
 Full-stack **strict-BF16** inference engine ([`qwen4_exp_npu_30mbu_final.py`](./qwen4_exp_npu_30mbu_final.py) + 11 custom Ascend C++ kernels in [`ascendc_ext/flash_qsa/`](./ascendc_ext/flash_qsa/)) for **real `Qwen3.8-Flash-Next`** (`qwen4_exp`, 176.7B total text params / **6.033B active linear params/token**, 48 layers = 36 GatedDeltaNet + 12 QSA + 48 Sparse MoE with 512 routed experts `top_k=10` + Hyper-Connections + 51.2B PLE) on **8× Ascend 910C-64G (`TP=8, EP=8`)**.
 
-> **Status — Actively Updating (WIP)**: Current verified single-request decode speed is **`96.40 tok/s` (`B=1`, pure 1-tok/step)** and **`60.47 tok/s/req` / `483.8 tok/s` total (`B=8`)**. We are actively pushing single-request decode speed toward **`200+ tok/s/req`** (16-NPU `EP=16` scaling + deeper HCCL/Ascend C compression + 100% lossless native MTP speculative decoding) and will continue updating this repository as new milestones are verified.
+> **Status — Actively Updating (WIP)**: Current verified single-request decode speed on `8×910C` is **`96.40 tok/s` at `8K` (`10.373 ms/tok`)** and **`94.37 tok/s` at `64K` (`10.597 ms/tok` — only `+0.22 ms` overhead for `8×` context!)**, and **`60.47 tok/s/req` / `483.8 tok/s` total at `B=8`**. We are actively pushing single-request decode speed toward **`200+ tok/s/req`** (16-NPU `EP=16` scaling + deeper HCCL/Ascend C compression + 100% lossless native MTP speculative decoding) and will continue updating this repository as new milestones are verified.
 
 ## Latest Verified Results (Real 131-Shard 360 GB BF16 Checkpoint, 8×910C)
 
@@ -12,7 +12,7 @@ All numbers below are measured on the **latest code** in this directory (`qwen4_
 |---|---:|---:|---:|---:|---|
 | **`B=1` (`P=8,192`)** | **`1.083 s`** | **`10.373 ms/tok`** | **`96.40 tok/s`** (`48.9×` vs `1.97` base) | `96.40 tok/s` | Strict BF16, `NPUGraph=True` |
 | **`B=8` (`P=8,192, D=1,024`)** | **`6.29–6.34 s`** | **`16.54–16.73 ms/tok`** (`3.41×` vs R4) | **`59.88–60.47 tok/s/req`** | **`479–483.8 tok/s`** (`28.1%` STREAM MBU) | **`100%` (136/136)** exact greedy + **8/8** exact QA |
-| **`64K` Long-Context (`L=65,536, B=1`)** | **`10.35 s`** (`6,331 tok/s`) | **`40.02 ms/tok`** (`3.29×` vs R4) | **`24.99 tok/s`** | `24.99 tok/s` | `needle_64k` exact recall |
+| **`64K` Long-Context (`L=65,536, B=1`)** | **`9.688 s`** (`6,764 tok/s`) | **`10.597 ms/tok`** (`12.41×` vs `131.5` base) | **`94.37 tok/s`** (`94.40` best) | `94.37 tok/s` | Strict BF16, `NPUGraph=True`, `46.81 GiB` |
 
 ## Architecture & Key Optimizations
 
