@@ -115,6 +115,22 @@ jobs:
           echo "::error::The result figures are out of date (regenerated copies are in this run's results-figures artifact): $(tr '\n' ' ' <<< "$changed")"
           exit 1
 
+      - name: Render the result cards on this runner, for review
+        id: preview
+        continue-on-error: true
+        run: |
+          # Drawn whether or not they are stale, so a reviewer can see what the runner's Chrome and fonts make of
+          # them (the Chinese card loads its font over the network); the check above decides the result.
+          python3 docs/assets/readme/render.py card-results --out "$RUNNER_TEMP/results-cards"
+
+      - name: Upload the rendered cards
+        if: steps.preview.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-cards-preview
+          path: ${{ runner.temp }}/results-cards
+          retention-days: 14
+
       - name: Upload the regenerated figures
         if: steps.figures.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
