@@ -15,6 +15,7 @@
 <a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
 <a href="https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/bench-RSI--Infra-D9480F?style=flat-square"></a>
+<a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend"><img alt="Ascend 910C" src="https://img.shields.io/badge/Ascend-910C-C8361F?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
 <a href="https://discord.gg/qE7u3j9xzg"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 <a href="#交流社区"><img alt="WeChat group" src="https://img.shields.io/badge/WeChat-group-07C160?style=flat-square&logo=wechat&logoColor=white"></a>
@@ -30,6 +31,7 @@
 
 ## 动态
 
+- <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-11-30** · **[RBA 在昇腾 910C 上的训练加速](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend)**：GLM-5.4 在 8 张 910C 上优化 10 小时，将 LLaVA-1.5-7B 微调速度提升至基线的 **6.84 倍**。[项目博客](https://ai4ai-for-anything.github.io/blog/ascend-910c/)对比了 910C 与 H200 上的优化结果。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-29** · **[Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)**，来自 [@RuiyangSi](https://github.com/RuiyangSi)：2 × NVIDIA B300 上 MetaQuery-B 文生图预训练（LLaVA-OneVision-0.5B + Sana-1.6B）加速 **2.62×**，统计评测通过（N1）。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[Faster-State](https://github.com/YHDGD5/Faster-State)**，来自 [@YHDGD5](https://github.com/YHDGD5)：单张 A800 上 State（Arc Institute）在 Tahoe-100M 上的训练加速 **1.68×**。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT)**，来自 [@SuperFCR](https://github.com/SuperFCR)：单张 A100 上 VGGT-1B 微调加速 **2.19×**（N2，峰值显存 −31.7%）/ **1.86×**（纯无损 N1）。
