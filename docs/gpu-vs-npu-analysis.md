@@ -19,7 +19,7 @@ Measured on **1×H200** (143 GB, 700 W TDP, Torch 2.9.1 + CUDA 12.8) and **1×As
 | Task | Metric | H200 (GPU · Neon 10h) | Ascend 910C (NPU · Neon 10h) | Empirical Ceiling Takeaway |
 |---|---|---|---|---|
 | **NanoChat D24** (Strict BF16) | MFU (Strict / Unified) | 2×H200 · `1.172×` (`1.2248 → 1.0448 s`)<br>Strict `47.36% → 55.52%`<br>Unified `50.19% → 58.84%` | 8×910C · `2.176×` (`7,448 → 3,422 ms`)<br>Strict `20.49% → 44.60%`<br>Unified `21.72% → 47.27%` | **GPU `93.7%` vs. NPU `92.6%` SOL%** — virtually tied. |
-| **LLaVA-1.5-7B** (BF16 SFT) | MFU | 2×H200 · `3.12×` (`20.2% → 63.0%`) | 8×910C `mix665k` · `4.20×` (`11.3% → 47.39%`) | GPU `~95% SOL%`; 910C (8-card FSDP) `~78%–82% SOL%`. |
+| **LLaVA-1.5-7B** (BF16 SFT) | MFU | 2×H200 · `3.12×` (`20.2% → 63.0%`) | 8×910C 10h: Neon `6.46×` (`8.7% → 56.52%`) · GLM-5.4 `5.99×` (`51.90%`) | **GPU `~95%` vs. NPU `~91%` SOL%** (8-card ZeRO-2 / FSDP; GLM-5.4 `+Skill` reaches `59.25%`). |
 | **Qwen3.8-Flash-Next** (`bs=8, 8K/1024`) | Decode MBU / Prefill MFU | 4×H200 `TP=4, EP=4` (sglang):<br>MBU `23.4% → 41.9%` (R28 `50.1%`)<br>STREAM `46.0%` (R28 `55.0%`) · Pre `12.5%` | 8×910C `TP=8, EP=8` (11 Ascend C):<br>MBU `6.62% → 22.25%` (`3.41×`)<br>STREAM `28.1%` · Pre `4.40%` | **1.6–1.9× STREAM MBU gap**, driven primarily by the **64 GB HBM memory wall forcing `TP=8, EP=8`** (MoE GEMMs reach `~79%` STREAM; 96× HCCL + dispatch bubbles take `37%`). |
 | **3DGS (FP32)** (30K Iters) | FP32 & BW Peak | 1×H200 `truck` (`2.03M` G, `979×546`):<br>`307.5 → 72.7 s` (`4.23×`), FP32 `16.4%`, BW `~39%` | 1×910C `garden` (`4.18M` G, `1297×840`):<br>`28.10 ms/iter` (`203.5×`), 30K `1h 43m`, FP32 `3.88%` | 910C rasterization has AI `40–60 FLOP/B` (Vector-Pipe compute-bound); silicon FP32 peak itself differs by **`6.06×`**. |
 
@@ -38,7 +38,7 @@ Measured on **1×H200** (143 GB, 700 W TDP, Torch 2.9.1 + CUDA 12.8) and **1×As
 ## 4. GLM-5.4 10h 4-Track Silicon-Verified Results with Progressive Skills
 
 Without skills, GLM-5.4 abandoned custom Ascend C on NanoChat when legacy build configs failed. With [`skills/ascend-opt/`](../skills/ascend-opt/SKILL.md) (also in [ResearchBoost-Agent PR #17](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17)), GLM-5.4 compiled its first Ascend C `.so` within 20 minutes and completed silicon-verified 10h `/goal` campaigns across all 4 isolated tracks ([`trace #13`](../traces/13_glm54_10h_head_to_head_trace.md)):
-- **LLaVA-1.5-7B** (8×910C, CANN 8.5.1): **`6.84×`** (`2,744.1 ms`, **`59.25%` honest BF16 MFU**, `99.4%` device busy, zero recompute, N1 PASS — approaching 2×H200's `63.0%` MFU).
+- **LLaVA-1.5-7B** (8×910C, BF16): **`5.99×`** (`3,132.6 ms`, **`51.90%` MFU**, N1 PASS vs. Neon `6.46× / 56.52%`), and **`6.84×`** (`2,744.1 ms`, **`59.25%` honest BF16 MFU**, `99.4%` device busy, zero recompute, N1 PASS) with full `ascend-opt` skill guidance on CANN `8.5.1`.
 - **NanoChat D24** (8×910C, BF16): **`1.76×`** (`4,230.4 ms`, `36.08%` Strict MFU / `38.24%` Unified, N1 PASS).
 - **Faster-3DGS** (1×910C, FP32 Ascend C): 13 custom Ascend C kernels, **`27.8×`** on `400×400` (`15.43 ms/iter`), `116.3 ms` on `1297×840`, 9/9 checks PASS (`cos=1.000000`, 3.5K PSNR `30.45 dB`).
 - **Flash-QSA 64K** (1–8×910C, pure-AIV Ascend C): **`427.2 GB/s` (`33.5%` STREAM)** on 64K attention (`2.20×`), 64K decode kernel `B=8/16/32` at **`0.076 / 0.103 / 0.190 ms`** (approaching 910C hardware limits alongside Neon's `1,347.1 GB/s` / `106%` STREAM `indexer` and `~0.07 ms/layer` FlashQSA-Cube), `72/72` PASS (`min cos=0.999991`), 64K Needle recalled.
