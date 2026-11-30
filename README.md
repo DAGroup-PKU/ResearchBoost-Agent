@@ -5,12 +5,13 @@
 <h3>Autonomous migration, silent-fallback fixes, and hand-written Ascend C kernels on Ascend 910C —<br>benchmarked against H200 via MFU, STREAM MBU, and empirical hardware ceilings</h3>
 
 <p>
+<a href="https://ai4ai-for-anything.github.io/blog/ascend-910c/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
 <a href="#results"><img alt="Ascend 910C" src="https://img.shields.io/badge/Ascend_910C-CANN_8.5.1-C8361F?style=flat-square"></a>
 <a href="docs/gpu-vs-npu-analysis.md"><img alt="H200 vs 910C" src="https://img.shields.io/badge/H200_vs_910C-MFU_%26_MBU-1D4ED8?style=flat-square"></a>
 <a href="traces/README.md"><img alt="13 Traces" src="https://img.shields.io/badge/traces-13_runs-0D9488?style=flat-square"></a>
 <a href="skills/ascend-opt/SKILL.md"><img alt="Ascend Skill" src="https://img.shields.io/badge/skill-ascend--opt-6250D6?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/RSI--Infra-Bench-241B1C?style=flat-square"></a>
-<a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17"><img alt="RBA PR #17" src="https://img.shields.io/badge/RBA_PR-%2317-0891B2?style=flat-square"></a>
+<a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/main"><img alt="RBA Home" src="https://img.shields.io/badge/RBA-main-0891B2?style=flat-square"></a>
 </p>
 
 </div>
@@ -33,7 +34,7 @@
 | **LLaVA-1.5-7B** | 8×910C Stage-2 SFT | **`6.84×`** (GLM-5.4) / **`4.20×`** real | `59.25%` MFU (GLM-5.4 10h, N1 PASS) · `47.39%` real `mix665k` (Neon) | [Code](Faster-LLaVA-Ascend) · [Trace](traces/13_glm54_10h_head_to_head_trace.md) |
 | **NanoChat D24** | 8×910C Strict BF16 | **`2.18×`** (`1.76×` GLM-5.4) | `44.60%` Strict MFU (**`92.6%` SOL%**) · 10 Ascend C ops · N1 PASS | [Code](Faster-NanoChat-Ascend) · [Trace](traces/09_nanochat_60mfu_goal_trace.md) |
 | **Faster-3DGS** | 1×910C `garden` 30K FP32 | **`203.5×`** | `28.10 ms/iter` · `4.18M` G in `1h 43m` · **`27.512 dB`** PSNR | [Code](Faster-3DGS-Ascend) · [Trace](traces/08_faster_3dgs_fullscale_30k_trace.md) |
-| **Flash-QSA (64K)** | 1–8×910C Sparse Attn | **`5.36×`** / Unblocked | `1,021` LOC Ascend C++ · `cos_sim = 1.000000` · 64K Needle exact | [Code & Tutorial](Flash-QSA-Ascend) · [Trace](traces/01_flash_qsa_64k_trace.md) |
+| **Flash-QSA (64K)** | 1–8×910C Sparse Attn | **`5.36×`** / Unblocked | `1,021` LOC Ascend C++ · `indexer` `1,347 GB/s` (`106%` STREAM) & `B=8` `0.076 ms` near HW limit · `cos_sim = 1.000000` | [Code & Tutorial](Flash-QSA-Ascend) · [Trace](traces/01_flash_qsa_64k_trace.md) |
 | **Qwen3.8-Flash-Next** | 8×910C 176.7B `TP8/EP8` | **`3.41×`** `bs=8` / **`52.3×`** 4K | `16.54 ms/tok` (`28.1%` STREAM MBU) · `136/136` exact greedy | [Code](Faster-Qwen38-Next-Flash-Ascend) · [Trace](traces/10_flash_next_30mbu_goal_trace.md) |
 | **256K Agentic RL** | 64×910C Qwen3.8-27B | **`2.82×`** (`3.59×` Rollout) | `0 MB` HBM drift · `actor_train_vs_infer = 0.0` (7.80M tok) | [Code](Faster-Qwen38-27B-RL-Ascend) · [Trace](traces/12_qwen38_27b_64npu_256k_rl_trace.md) |
 
@@ -50,10 +51,11 @@
 
 ## Quick Start (Ascend 910C Skill)
 
-Drop our progressive-disclosure skill ([`skills/ascend-opt/`](skills/ascend-opt/SKILL.md), 6 on-demand reference cards; also integrated in [ResearchBoost-Agent PR #17](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17)) into your coding agent workspace:
+Clone this `ascend` branch and drop the progressive-disclosure skill ([`skills/ascend-opt/`](skills/ascend-opt/SKILL.md), 6 on-demand reference cards; also integrated in [ResearchBoost-Agent PR #17](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/17)) into your coding agent workspace:
 
 ```bash
-git clone https://github.com/AI4AI-for-Anything/RBA-Ascend.git
+git clone --branch ascend --single-branch \
+  https://github.com/DAGroup-PKU/ResearchBoost-Agent.git RBA-Ascend
 cp -r RBA-Ascend/skills/ascend-opt /path/to/your-project/.claude/skills/
 ```
 
@@ -68,6 +70,7 @@ python3 ../../bench/test_flashqsa_kernel.py
 
 ## Explore Further
 
+- **Blog Post (EN / 中文)**: [CUDA's Moat Is Eroding: Benchmarking Agentic Infra Optimization on NPU vs. GPU](https://ai4ai-for-anything.github.io/blog/ascend-910c/)
 - **Case Study & Ascend C Tutorial**: [`Flash-QSA-Ascend/README.md`](Flash-QSA-Ascend/README.md) · [Microarchitecture Diagram](docs/en/flashqsa_arch_en.svg)
 - **Full GPU vs. NPU Analysis**: [`docs/gpu-vs-npu-analysis.md`](docs/gpu-vs-npu-analysis.md)
 - **All 13 Sanitized Traces**: [`traces/README.md`](traces/README.md)
