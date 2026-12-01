@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-musa"
+version = "0.1.33"
+description = "Lightweight pure-Python MUSA platform plugin for vLLM + vLLM-Omni on MTT S5000"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.platform_plugins"]
+musa = "vllm_musa:musa_platform_plugin"
+
+[tool.setuptools.packages.find]
+include = ["vllm_musa*"]

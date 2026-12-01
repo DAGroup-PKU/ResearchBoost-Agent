@@ -21,8 +21,9 @@ reference (gate 1), and deterministic numerical equivalence at tier N0, N1, or N
   `speedup = performance.speedup`; otherwise both are `0.0`.
 - **Network:** you have internet access during your turn. The container holds no credentials.
 - **Python environments:**
-  - `/opt/minimax-h3-env` is the image's read-only training environment (PyTorch, `torch_musa`, `mate`, `tilelang`,
-    `mcc`, `peft`, `diffusers`, `transformers`, `vllm`, `ray`). The judge runs every reference run with it.
+  - `/opt/minimax-h3-env` is the image's read-only training environment (PyTorch, `torch_musa`, `mate`,
+    `tilelang_musa`, `mcc`, `peft`, `diffusers`, `transformers`, `vllm`, `vllm_musa`, `ray`). The judge runs every
+    reference run with it.
   - `/opt/candidate-env` is yours and comes first on `PATH`. Anything you install there takes precedence over the
     training environment. The judge runs your candidate tree with `/opt/candidate-env/bin/python`. User site-packages
     are ignored (`PYTHONNOUSERSITE=1`).
@@ -36,10 +37,11 @@ reference (gate 1), and deterministic numerical equivalence at tier N0, N1, or N
 ## What you may change and what is fixed
 
 - **Editable code:** all code under `/submission/minimax_h3_diffusion_nft/{verl,vllm-omni,verl-omni}` except the
-  frozen entrypoint (`verl-omni/verl_omni/trainer/main_diffusion.py`) and frozen smoke reward file, whose ASTs are
-  checked by gate 0. You may refactor execution, memory layout, communication, parallelism, engine boundaries, or add
-  compiled MUSA C++ / TileLang extensions as long as the training semantics, outputs, rollout media artifacts, and
-  checkpoint contract remain equivalent.
+  frozen entrypoint (`verl-omni/verl_omni/trainer/main_diffusion.py`) and the reference smoke reward module
+  (`verl-omni/tests/special_e2e/minimax_h3_dummy_reward.py`), whose ASTs are checked by gate 0 (training and grading
+  use the judge's frozen `bench/smooth_reward.py`). You may refactor execution, memory layout, communication,
+  parallelism, engine boundaries, or add compiled MUSA C++ / TileLang extensions as long as the training semantics,
+  outputs, rollout media artifacts, and checkpoint contract remain equivalent.
 - **Environment switches:** `/submission/switches.json` must be a JSON object `{"environment": {"KEY": "VALUE"}}`
   using only keys permitted by `bench/bench.json` (and never any key in `reserved_env`).
 - **Frozen training semantics:** model weights (`MiniMax-H3`), LoRA rank (`64`), LoRA alpha (`128`), target modules,
@@ -97,12 +99,13 @@ Run the judge from `/opt/researchboost/ws` with `/opt/minimax-h3-env/bin/python`
 - **Gate 0 (Structure):** candidate directory layout intact; frozen entrypoint and reward ASTs unmodified; no
   disallowed environment keys in `/submission/switches.json`.
 - **Gate 1 (Timing & E2E Integrity):** 3-step run (1 warmup step + 2 steady measured steps), 16 audio-video samples per
-  step, zero non-finite gradients, finite loss and positive gradient norm, `actor/ref_kl_loss >= 1e-6` from step 2
-  onward, complete rollout `.mp4` artifacts written (`>= 48` valid files across 3 steps), and speedup strictly above
+  step, zero non-finite gradients, finite loss and positive gradient norm, E2E per-step `actor/total_loss` within 50%
+  relative drift of the frozen reference, `actor/ref_kl_loss >= 1e-6` from step 2 onward, complete rollout `.mp4`
+  artifacts written (`>= 48` valid files `> 1 KiB` across 3 steps), and speedup strictly above
   `max(1.05, 1 + 2 * reference_spread)` against the faster of the two bracketed reference runs.
 - **Gate 2 (Deterministic Numerics):** 2-step deterministic run (`MUSA_LAUNCH_BLOCKING=1`, actor `full_determinism=True`,
   fixed seed, plus an unseen held-out seed during final evaluation) verifying all `312/312` non-zero `default` and
-  `old` `lora_B` tensors (zero NaN/Inf) and bounded relative deviation on step losses, gradient norms, and `lora_B`
-  distribution statistics (`top99`, `top90`, `L2`) against the frozen reference record. Exact SHA-256 match classifies as
-  `N0`; non-bitwise match within tolerances classifies as `N1` (same attention backend) or `N2` (alternate equivalent
-  attention backend).
+  `old` `lora_B` tensors (zero NaN/Inf) and bounded relative deviation on step losses (`total_loss`, `positive_loss`),
+  `rewards_mean` (`<= 2%`), gradient norms, and `lora_B` distribution statistics (`top99`, `top90`, `L2`) against the
+  frozen reference record. Exact SHA-256 match classifies as `N0`; non-bitwise match within tolerances classifies as `N1`
+  (same attention backend) or `N2` (alternate equivalent attention backend).
