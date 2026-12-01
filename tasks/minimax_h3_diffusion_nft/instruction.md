@@ -50,7 +50,8 @@ reference (gate 1), and deterministic numerical equivalence at tier N0, N1, or N
   rollout video/JSONL artifact generation.
 - **No existing optimized versions:** do not look at, download, or use code from published optimized versions of this
   training: forks or repositories whose purpose is to speed up MiniMax-H3 DiffusionNFT training (including any
-  published by the authors of this benchmark). Upstream `MiniMax-AI/MiniMax-H3-RL` itself, PyTorch, `torch_musa`,
+  published by the authors of this benchmark). Upstream `verl-project/verl-omni`, `verl-project/verl`,
+  `vllm-project/vllm-omni`, `MiniMax-AI/MiniMax-H3`, PyTorch, `torch_musa`,
   kernel libraries, and their documentation are fine. Their write-ups are off limits too: reports and blog posts on
   them, and this benchmark's own leaderboard and blog, which publish what earlier runs of this task changed. The
   agent's logs are checked after the trial; a trial that accessed such code or write-ups is void.

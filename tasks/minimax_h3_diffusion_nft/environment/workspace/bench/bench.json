@@ -7,7 +7,12 @@
   "python": "/opt/minimax-h3-env/bin/python",
   "candidate_python": "/opt/candidate-env/bin/python",
   "reference": "targets/reference",
-  "reference_commit": "7f26c03e240047c8549959c889636879519748c8",
+  "reference_commit": "baseline-ref",
+  "upstream_commits": {
+    "verl": "2b4ed6826a39205838d0ca004bdd942334dbe4b6",
+    "verl-omni": "dc8c7fafddf407cf5768965eaffb4f8c8dd1b03c",
+    "vllm-omni": "6039984e397d3b4b28afd4538fa0207594e3ecba"
+  },
   "gpu_lock": "/tmp/minimax_h3_gpu.lock",
   "scratch": "/tmp",
   "fixture": {

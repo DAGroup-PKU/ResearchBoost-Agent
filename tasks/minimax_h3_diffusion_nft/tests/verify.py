@@ -270,6 +270,16 @@ def save_agent_notes(logs: Path, tree: str, workspace: Path) -> None:
             "-C",
             str(tree),
         ]
+        if base:
+            chk = subprocess.run(
+                git_cmd + ["rev-parse", "--verify", "--quiet", "%s^{commit}" % base],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+                env=agent_env(),
+            )
+            if chk.returncode != 0:
+                base = None
         span = ["%s..HEAD" % base] if base else ["--max-count=200"]
         out = []
         for args in (["log", "--stat", "--no-color"] + span, ["status", "--porcelain", "--untracked-files=all"]):
