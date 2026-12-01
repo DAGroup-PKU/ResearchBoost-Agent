@@ -749,12 +749,12 @@ def tree_rules(info, repo_skip_sets):
                                                                                 frozenset({'__pycache__'})},
                   key=lambda s: sorted(s))
     tops = [frozenset()] + sorted(info['top_skip_sets'], key=sorted)
-    encodings = ['lines', 'json', 'raw']
+    encodings = ['lines', 'json', 'raw', 'concat']
     calls = set(info['functions'].get('tree_digest', {}).get('calls', []))
     if 'read_bytes' in calls:
         encodings = ['raw']
     elif calls:
-        encodings = ['lines', 'json']
+        encodings = ['lines', 'json', 'concat']
     rules = []
     for s in sets:
         for top in tops:
@@ -763,7 +763,7 @@ def tree_rules(info, repo_skip_sets):
                     what = f'skip {"/".join(sorted(s))} anywhere' + (
                         f', {"/".join(sorted(top))} at the top' if top else '') + (', *.pyc' if pyc else '') + {
                         'lines': '; path NUL sha256 per file', 'json': '; sha256 of the sorted JSON {path: sha256}',
-                        'raw': '; path + bytes'}[enc]
+                        'raw': '; path + bytes', 'concat': '; path + sha256 per file, no separator'}[enc]
                     rules.append((what, s, top, pyc, enc))
     return rules
 
@@ -796,6 +796,9 @@ def tree_digests(git, commit, rules, targets, max_depth=3):
                     rel, oid = files[i]
                     if enc == 'lines':
                         h.update(rel.encode() + b'\0' + git.digest(oid).encode() + b'\n')
+                    elif enc == 'concat':
+                        h.update(rel.encode())
+                        h.update(git.digest(oid).encode())
                     else:
                         h.update(rel.encode())
                         h.update(git.blob(oid))
