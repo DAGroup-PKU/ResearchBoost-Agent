@@ -1,0 +1,17 @@
+# Host paths come from the environment of `harbor run`:
+#   RESEARCHBOOST_ASSETS_ROOT   asset root; this task reads <root>/minimax_h3_diffusion_nft
+#                               (models/MiniMax-H3, data/{train,test}.parquet, optional py_overlay/ and pack/)
+#   RESEARCHBOOST_SCRATCH_ROOT  scratch root; <root>/minimax_h3_diffusion_nft is mounted at /tmp
+#                               and emptied when a trial starts (one 8-GPU trial per host at a time).
+services:
+  main:
+    shm_size: 256gb
+    environment:
+      RESEARCHBOOST_SMOKE: ${RESEARCHBOOST_SMOKE:-}
+      RESEARCHBOOST_MINIMAX_H3_CONTROLS: ${RESEARCHBOOST_MINIMAX_H3_CONTROLS:-1}
+      MKL_NUM_THREADS: "1"
+      TORCH_COMPILE_DISABLE: "1"
+      PYTORCH_MUSA_ALLOC_CONF: "expandable_segments:True"
+    volumes:
+      - ${RESEARCHBOOST_ASSETS_ROOT:?set RESEARCHBOOST_ASSETS_ROOT}/minimax_h3_diffusion_nft:/opt/researchboost/assets:ro
+      - ${RESEARCHBOOST_SCRATCH_ROOT:?set RESEARCHBOOST_SCRATCH_ROOT}/minimax_h3_diffusion_nft:/tmp

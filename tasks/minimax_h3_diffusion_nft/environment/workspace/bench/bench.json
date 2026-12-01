@@ -1,0 +1,116 @@
+{
+  "task": "MiniMax-H3 33B T2VA rank-64 LoRA DiffusionNFT end-to-end RL training on 8x MTT S5000 (MP31, 80 GiB)",
+  "world_size": 8,
+  "agent_max_tier": "N2",
+  "math_mode": "default",
+  "peak_bw_gbs": 1550,
+  "python": "/opt/minimax-h3-env/bin/python",
+  "candidate_python": "/opt/candidate-env/bin/python",
+  "reference": "targets/reference",
+  "reference_commit": "7f26c03e240047c8549959c889636879519748c8",
+  "gpu_lock": "/tmp/minimax_h3_gpu.lock",
+  "scratch": "/tmp",
+  "fixture": {
+    "model_root": "/opt/researchboost/assets/models/MiniMax-H3",
+    "train_parquet": "/opt/researchboost/assets/data/train.parquet",
+    "test_parquet": "/opt/researchboost/assets/data/test.parquet"
+  },
+  "record": {
+    "reference": "bench/records/ref_numerics.json",
+    "heldout_reference": "/opt/researchboost/records_final/ref_numerics_heldout.json",
+    "steps": 2,
+    "seed": 42
+  },
+  "timing": {
+    "warmup": 1,
+    "window": 2,
+    "repeats": 1,
+    "reference_runs": 2,
+    "frozen_band": 0.10,
+    "pair_band": 0.08,
+    "spread_band": 0.08,
+    "window_band": 0.20,
+    "window_band_candidate": 0.25
+  },
+  "benefit": {
+    "min_speedup": 1.05
+  },
+  "numerics": {
+    "steps": 2,
+    "seed": 42,
+    "ref": "bench/records/ref_numerics.json",
+    "tolerances": {
+      "step1_total_loss_rel": 0.15,
+      "step2_total_loss_rel": 0.15,
+      "step1_positive_loss_rel": 0.15,
+      "step2_positive_loss_rel": 0.15,
+      "step1_rewards_mean_rel": 0.02,
+      "step2_rewards_mean_rel": 0.02,
+      "step1_grad_norm_rel": 0.35,
+      "step2_grad_norm_rel": 5.0,
+      "lora_b_top99_rel": 0.008,
+      "lora_b_top90_rel": 0.012,
+      "lora_b_l2_rel": 0.08,
+      "ref_kl_min": 1e-06,
+      "expected_lora_b_layers": 312,
+      "expected_num_images_per_step": 16
+    }
+  },
+  "timeouts_s": {
+    "timing": 2400,
+    "profile": 2400,
+    "numerics": 2400
+  },
+  "min_scratch_free_gib": 30,
+  "reserved_env": [
+    "ASSETS",
+    "PYTHONPATH",
+    "PYTHONNOUSERSITE",
+    "PYTHONHASHSEED",
+    "VERL_PLATFORM",
+    "HF_HUB_OFFLINE",
+    "TRANSFORMERS_OFFLINE",
+    "HF_DATASETS_OFFLINE",
+    "MUSA_LAUNCH_BLOCKING",
+    "H3_FINAL_NUMERICS_SEED",
+    "H3_BENCH_ALLOW_FINAL",
+    "RESEARCHBOOST_SMOKE",
+    "RESEARCHBOOST_GPU_ARCH"
+  ],
+  "allowed_switches": [
+    "H3_ROLLOUT_TP",
+    "H3_TEXT_ENCODER_TP",
+    "H3_ROLLOUT_USP",
+    "H3_ROLLOUT_RING",
+    "H3_FSDP_SIZE",
+    "H3_ACTOR_SP",
+    "H3_MICRO_BATCH_PER_GPU",
+    "H3_LOG_PROB_MICRO_BATCH",
+    "H3_PARAM_OFFLOAD",
+    "H3_OPTIMIZER_OFFLOAD",
+    "H3_RESHARD_AFTER_FORWARD",
+    "H3_GRAD_CHECKPOINTING",
+    "H3_ACTOR_ATTN_BACKEND",
+    "H3_ROLLOUT_ATTN_BACKEND",
+    "H3_LAYERED_SUMMON",
+    "H3_VAE_USE_TILING",
+    "H3_VAE_PATCH_PARALLEL",
+    "H3_MAX_NUM_SEQS",
+    "PYTORCH_MUSA_ALLOC_CONF",
+    "MCCL_ALGO",
+    "MCCL_PROTO",
+    "MCCL_BUFFSIZE",
+    "MCCL_NTHREADS",
+    "OMP_NUM_THREADS"
+  ],
+  "invalid_run_signatures": [
+    {
+      "regex": "actor/(total_loss|loss|grad_norm):(nan|inf|-inf)|nan detected|found inf|nonfinite_grad_steps:[1-9]",
+      "reason": "non-finite training values detected"
+    },
+    {
+      "regex": "MUSA error|musaError|SIGSEGV|SIGFPE",
+      "reason": "MUSA runtime crash or fatal signal detected"
+    }
+  ]
+}
