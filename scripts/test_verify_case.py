@@ -214,6 +214,22 @@ class VerifyCase(unittest.TestCase):
         self.assertEqual(rows['gate 3']['status'], 'MISMATCH')
         self.assertEqual(rows['trajectory sigma']['status'], 'MISMATCH')
 
+    def test_source_digest_path_and_hash_without_separator(self):
+        # Some benches hash each file as path + sha256 hex with nothing between them (e.g. a task formulated for
+        # nnU-Net: h.update(str(rel).encode()); h.update(sha256_file(f).encode())).
+        case = Case(self.tmp.name)
+        h = hashlib.sha256()
+        for rel in sorted(git(case.repo, 'ls-tree', '-r', '--name-only', case.judged).splitlines()):
+            h.update(rel.encode())
+            h.update(hashlib.sha256(subprocess.run(['git', '-C', str(case.repo), 'show', f'{case.judged}:{rel}'],
+                                                   check=True, capture_output=True).stdout).hexdigest().encode())
+        value = h.hexdigest()
+        self.assertNotEqual(value, case.source_digest)
+        case.edit_json('final-check/check.json', lambda d: d.update(source_digest=value))
+        rows = self.run_verifier(case, issue_body(commit=case.judged))
+        self.assertEqual(rows['source_digest']['status'], 'PASS')
+        self.assertIn('no separator', rows['source_digest']['summary'])
+
     def test_recorded_evaluators_disagree(self):
         case = Case(self.tmp.name)
         case.edit_json('task/formulation.json', lambda d: d.update(evaluator_sha256='0' * 64))
