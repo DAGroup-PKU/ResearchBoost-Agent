@@ -63,7 +63,7 @@
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 30 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 31 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -73,7 +73,7 @@
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 30 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (3DGS), with how each was validated" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 31 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (3DGS), with how each was validated" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
@@ -179,12 +179,13 @@ Open a domain for the workloads, or the reports for experiment settings and vali
 </details>
 
 <details>
-<summary><strong>Computer Vision</strong> · 2 projects — RF-DETR-Seg, CoTracker3</summary>
+<summary><strong>Computer Vision</strong> · 3 projects — RF-DETR-Seg, CoTracker3, nnU-Net</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
 | [Faster-RF-DETR-Seg](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA) by [@moonight3547](https://github.com/moonight3547) | RFDETRSegLarge box and instance-mask training on COCO 2017 | **3.16×** |
 | [Faster-CoTracker3](https://github.com/moonight3547/Faster-CoTracker3-RBA) by [@moonight3547](https://github.com/moonight3547) | CoTracker3 Offline point-tracking training on Kubric | **3.07×** |
+| [Faster-nnUNet](https://github.com/cai114514/Faster-nnUNet) by [@cai114514](https://github.com/cai114514) | nnU-Net v2 3d_fullres medical image segmentation training on MSD Spleen | **1.42×** |
 
 [Measurement scope and validation →](docs/results/computer-vision.md)
 
@@ -271,7 +272,7 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`docs/results/`](docs/results) | Results from 30 projects, grouped by domain, with measurement scope and validation records |
+| [`docs/results/`](docs/results) | Results from 31 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |

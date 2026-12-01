@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1246" viewBox="0 0 1000 1246" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1278" viewBox="0 0 1000 1278" role="img" aria-labelledby="t d">
 <title id="t">Speedup over each project's own baseline</title>
-<desc id="d">Motus (Embodied AI) 9.59×, Bitwise; G-STAR (Image generation) 2.72–6.18×, Statistical; RAE (Image generation) 5.32×, Statistical; Wan2.2-VSA (Video generation) 5.28×, Statistical, Community case; SANA-WM (Video generation) 4.85×, Statistical, Community case; RoboTwin (Embodied AI) 4.38× est., Bitwise; PIDG (module) (3D reconstruction) 4.17×, Task metric, Community case; FastWAM (Embodied AI) 3.46×, Task metric; RF-DETR-Seg (Computer vision) 3.16×, Bitwise, Community case; CoTracker3 (Computer vision) 3.07×, Statistical, Community case; LLaVA-OneVision-2 (MLLM) 2.2–3.0×, Statistical, Community case; OpenWAM (Embodied AI) 2.54–2.77×, Task metric, Community case; MetaQuery (MLLM) 2.62×, Statistical, Community case; LLaVA (MLLM) 2.39×, Statistical; ProteinMPNN (AI for Science) 2.25×, Exploratory, Community case; VGGT (3D reconstruction) 2.19×, Statistical, Community case; YOCO (LLM) 2.12×, Statistical; Self-Forcing (Video generation) 2.08×, Statistical; R3 (MLLM) 2.08×, Bitwise; MiniMax-H3 (Video generation) 1.86×, Statistical, Community case; BAGEL (MLLM) 1.82×, Statistical; DMD2 (Image generation) 1.72×, Statistical; State (AI for Science) 1.68×, Statistical, Community case; LLM2Vec (LLM) 1.60×, Statistical, Community case; JiT (Image generation) 1.56×, Statistical; Protenix (AI for Science) 1.55×, Manual review, Community case; SuperMimic (Embodied AI) 1.38×, Statistical, Community case; FermiNet (AI for Science) 1.25×, Bitwise, Community case; NanoChat (LLM) 1.20×, Statistical, Community case; 3DGS (3D reconstruction) 1.13×, Task metric, Community case</desc>
+<desc id="d">Motus (Embodied AI) 9.59×, Bitwise; G-STAR (Image generation) 2.72–6.18×, Statistical; RAE (Image generation) 5.32×, Statistical; Wan2.2-VSA (Video generation) 5.28×, Statistical, Community case; SANA-WM (Video generation) 4.85×, Statistical, Community case; RoboTwin (Embodied AI) 4.38× est., Bitwise; PIDG (module) (3D reconstruction) 4.17×, Task metric, Community case; FastWAM (Embodied AI) 3.46×, Task metric; RF-DETR-Seg (Computer vision) 3.16×, Bitwise, Community case; CoTracker3 (Computer vision) 3.07×, Statistical, Community case; LLaVA-OneVision-2 (MLLM) 2.2–3.0×, Statistical, Community case; OpenWAM (Embodied AI) 2.54–2.77×, Task metric, Community case; MetaQuery (MLLM) 2.62×, Statistical, Community case; LLaVA (MLLM) 2.39×, Statistical; ProteinMPNN (AI for Science) 2.25×, Exploratory, Community case; VGGT (3D reconstruction) 2.19×, Statistical, Community case; YOCO (LLM) 2.12×, Statistical; Self-Forcing (Video generation) 2.08×, Statistical; R3 (MLLM) 2.08×, Bitwise; MiniMax-H3 (Video generation) 1.86×, Statistical, Community case; BAGEL (MLLM) 1.82×, Statistical; DMD2 (Image generation) 1.72×, Statistical; State (AI for Science) 1.68×, Statistical, Community case; LLM2Vec (LLM) 1.60×, Statistical, Community case; JiT (Image generation) 1.56×, Statistical; Protenix (AI for Science) 1.55×, Manual review, Community case; nnU-Net (Computer vision) 1.42×, Statistical, Community case; SuperMimic (Embodied AI) 1.38×, Statistical, Community case; FermiNet (AI for Science) 1.25×, Bitwise, Community case; NanoChat (LLM) 1.20×, Statistical, Community case; 3DGS (3D reconstruction) 1.13×, Task metric, Community case</desc>
 <defs><pattern id="h-llm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2a78d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#2a78d6"/></pattern><pattern id="h-mllm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1baf7a" fill-opacity=".28"/><rect width="2.6" height="6" fill="#1baf7a"/></pattern><pattern id="h-img" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eb6834" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eb6834"/></pattern><pattern id="h-vid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eda100" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eda100"/></pattern><pattern id="h-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#6250d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#6250d6"/></pattern><pattern id="h-sci" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e87ba4" fill-opacity=".28"/><rect width="2.6" height="6" fill="#e87ba4"/></pattern><pattern id="h-cv" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#087f86" fill-opacity=".28"/><rect width="2.6" height="6" fill="#087f86"/></pattern><pattern id="h-3d" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#333333" fill-opacity=".28"/><rect width="2.6" height="6" fill="#333333"/></pattern><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.title{font-size:26px;font-weight:700;fill:#241B1C}.sub{font-size:15px;fill:#867678}.col{font-size:12.5px;font-weight:600;fill:#867678;letter-spacing:.04em}.rank{font-size:13px;fill:#867678;font-variant-numeric:tabular-nums}.name{font-size:15.5px;font-weight:600;fill:#241B1C}.dom{font-size:13px;fill:#867678}.val{font-size:15.5px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.chip{font-size:12.5px;font-weight:600}.leg{font-size:13px;fill:#4E4244}.tick{font-size:12px;fill:#867678;font-variant-numeric:tabular-nums}.foot{font-size:12.5px;fill:#867678}.big{font-size:26px;font-weight:800;fill:#241B1C;font-variant-numeric:tabular-nums}.tl{font-size:13px;fill:#4E4244;font-variant-numeric:tabular-nums}.tlb{font-size:13px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.q{font-size:13px;fill:#4E4244}</style></defs>
-<rect x="0.5" y="0.5" width="999" height="1245" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
+<rect x="0.5" y="0.5" width="999" height="1277" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
 <text x="36" y="56" class="title">Speedup over each project's own baseline</text>
-<text x="36" y="84" class="sub">30 projects · 8 research domains · higher is faster</text>
+<text x="36" y="84" class="sub">31 projects · 8 research domains · higher is faster</text>
 <rect x="36.0" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
 <text x="54.0" y="117" class="leg">LLM</text>
 <rect x="99.3" y="106" width="12" height="12" rx="3" fill="#1baf7a"/>
@@ -44,19 +44,20 @@
 <rect x="28" y="964" width="944" height="32" rx="6" fill="#FAF6F6"/>
 <rect x="28" y="1028" width="944" height="32" rx="6" fill="#FAF6F6"/>
 <rect x="28" y="1092" width="944" height="32" rx="6" fill="#FAF6F6"/>
-<line x1="290.0" y1="196" x2="290.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="290.0" y="1174" class="tick" text-anchor="middle">0×</text>
-<line x1="368.0" y1="196" x2="368.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="368.0" y="1174" class="tick" text-anchor="middle">2×</text>
-<line x1="446.0" y1="196" x2="446.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="446.0" y="1174" class="tick" text-anchor="middle">4×</text>
-<line x1="524.0" y1="196" x2="524.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="524.0" y="1174" class="tick" text-anchor="middle">6×</text>
-<line x1="602.0" y1="196" x2="602.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="602.0" y="1174" class="tick" text-anchor="middle">8×</text>
-<line x1="680.0" y1="196" x2="680.0" y2="1156" stroke="#F1EAEA" stroke-width="1"/>
-<text x="680.0" y="1174" class="tick" text-anchor="middle">10×</text>
-<line x1="329.0" y1="190" x2="329.0" y2="1156" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="28" y="1156" width="944" height="32" rx="6" fill="#FAF6F6"/>
+<line x1="290.0" y1="196" x2="290.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="290.0" y="1206" class="tick" text-anchor="middle">0×</text>
+<line x1="368.0" y1="196" x2="368.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="368.0" y="1206" class="tick" text-anchor="middle">2×</text>
+<line x1="446.0" y1="196" x2="446.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="446.0" y="1206" class="tick" text-anchor="middle">4×</text>
+<line x1="524.0" y1="196" x2="524.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="524.0" y="1206" class="tick" text-anchor="middle">6×</text>
+<line x1="602.0" y1="196" x2="602.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="602.0" y="1206" class="tick" text-anchor="middle">8×</text>
+<line x1="680.0" y1="196" x2="680.0" y2="1188" stroke="#F1EAEA" stroke-width="1"/>
+<text x="680.0" y="1206" class="tick" text-anchor="middle">10×</text>
+<line x1="329.0" y1="190" x2="329.0" y2="1188" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="334.0" y="182" class="tick" fill="#8C0000" style="fill:#8C0000">1× baseline</text>
 <text x="50" y="216.5" class="rank" text-anchor="middle">1</text>
 <circle cx="87" cy="212.0" r="5" fill="#6250d6"/>
@@ -258,37 +259,45 @@
 <rect x="808" y="1001.0" width="116" height="22" rx="11" fill="#F8F1EA" stroke="#E6D5C3"/>
 <text x="866.1" y="1016.5" class="chip" text-anchor="middle" style="fill:#7A5634">Manual review</text>
 <text x="50" y="1048.5" class="rank" text-anchor="middle">27</text>
-<circle cx="87" cy="1044.0" r="5" fill="#6250d6"/>
-<text x="100" y="1049.0" class="name">SuperMimic</text>
+<circle cx="87" cy="1044.0" r="5" fill="#087f86"/>
+<text x="100" y="1049.0" class="name">nnU-Net</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="273.6" cy="1041.2" r="2.1"/><path d="M270.4 1049.5Q270.8 1044.6 273.6 1044.6Q276.6 1044.6 277.2 1049.5Z"/></g><circle cx="269.0" cy="1041.9" r="2.5"/><path d="M264.6 1050.0Q265.0 1045.4 269.0 1045.4Q273.0 1045.4 273.4 1050.0Z"/></g>
-<path d="M290.0 1037.0H339.9Q343.9 1037.0 343.9 1041.0V1047.0Q343.9 1051.0 339.9 1051.0H290.0Z" fill="#6250d6"/>
-<text x="776" y="1049.0" class="val" text-anchor="end">1.38×</text>
+<path d="M290.0 1037.0H341.4Q345.4 1037.0 345.4 1041.0V1047.0Q345.4 1051.0 341.4 1051.0H290.0Z" fill="#087f86"/>
+<text x="776" y="1049.0" class="val" text-anchor="end">1.42×</text>
 <rect x="808" y="1033.0" width="101" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
 <text x="858.7" y="1048.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
 <text x="50" y="1080.5" class="rank" text-anchor="middle">28</text>
-<circle cx="87" cy="1076.0" r="5" fill="#e87ba4"/>
-<text x="100" y="1081.0" class="name">FermiNet</text>
+<circle cx="87" cy="1076.0" r="5" fill="#6250d6"/>
+<text x="100" y="1081.0" class="name">SuperMimic</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="273.6" cy="1073.2" r="2.1"/><path d="M270.4 1081.5Q270.8 1076.6 273.6 1076.6Q276.6 1076.6 277.2 1081.5Z"/></g><circle cx="269.0" cy="1073.9" r="2.5"/><path d="M264.6 1082.0Q265.0 1077.4 269.0 1077.4Q273.0 1077.4 273.4 1082.0Z"/></g>
-<path d="M290.0 1069.0H334.8Q338.8 1069.0 338.8 1073.0V1079.0Q338.8 1083.0 334.8 1083.0H290.0Z" fill="#e87ba4"/>
-<text x="776" y="1081.0" class="val" text-anchor="end">1.25×</text>
-<rect x="808" y="1065.0" width="72" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="843.9" y="1080.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
+<path d="M290.0 1069.0H339.9Q343.9 1069.0 343.9 1073.0V1079.0Q343.9 1083.0 339.9 1083.0H290.0Z" fill="#6250d6"/>
+<text x="776" y="1081.0" class="val" text-anchor="end">1.38×</text>
+<rect x="808" y="1065.0" width="101" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="858.7" y="1080.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
 <text x="50" y="1112.5" class="rank" text-anchor="middle">29</text>
-<circle cx="87" cy="1108.0" r="5" fill="#2a78d6"/>
-<text x="100" y="1113.0" class="name">NanoChat</text>
+<circle cx="87" cy="1108.0" r="5" fill="#e87ba4"/>
+<text x="100" y="1113.0" class="name">FermiNet</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="273.6" cy="1105.2" r="2.1"/><path d="M270.4 1113.5Q270.8 1108.6 273.6 1108.6Q276.6 1108.6 277.2 1113.5Z"/></g><circle cx="269.0" cy="1105.9" r="2.5"/><path d="M264.6 1114.0Q265.0 1109.4 269.0 1109.4Q273.0 1109.4 273.4 1114.0Z"/></g>
-<path d="M290.0 1101.0H332.8Q336.8 1101.0 336.8 1105.0V1111.0Q336.8 1115.0 332.8 1115.0H290.0Z" fill="#2a78d6"/>
-<text x="776" y="1113.0" class="val" text-anchor="end">1.20×</text>
-<rect x="808" y="1097.0" width="101" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="858.7" y="1112.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<path d="M290.0 1101.0H334.8Q338.8 1101.0 338.8 1105.0V1111.0Q338.8 1115.0 334.8 1115.0H290.0Z" fill="#e87ba4"/>
+<text x="776" y="1113.0" class="val" text-anchor="end">1.25×</text>
+<rect x="808" y="1097.0" width="72" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="843.9" y="1112.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
 <text x="50" y="1144.5" class="rank" text-anchor="middle">30</text>
-<circle cx="87" cy="1140.0" r="5" fill="#333333"/>
-<text x="100" y="1145.0" class="name">3DGS</text>
+<circle cx="87" cy="1140.0" r="5" fill="#2a78d6"/>
+<text x="100" y="1145.0" class="name">NanoChat</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="273.6" cy="1137.2" r="2.1"/><path d="M270.4 1145.5Q270.8 1140.6 273.6 1140.6Q276.6 1140.6 277.2 1145.5Z"/></g><circle cx="269.0" cy="1137.9" r="2.5"/><path d="M264.6 1146.0Q265.0 1141.4 269.0 1141.4Q273.0 1141.4 273.4 1146.0Z"/></g>
-<path d="M290.0 1133.0H330.1Q334.1 1133.0 334.1 1137.0V1143.0Q334.1 1147.0 330.1 1147.0H290.0Z" fill="#333333"/>
-<text x="776" y="1145.0" class="val" text-anchor="end">1.13×</text>
-<rect x="808" y="1129.0" width="101" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
-<text x="858.7" y="1144.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">Task metric</text>
-<text x="36" y="1204" class="foot">* Hatched: extrapolated estimate · LLM2Vec: SimCSE stage (MNTP 1.29×) · details in docs/results</text>
-<text x="36" y="1224" class="foot">PIDG: module group including PNG output; not complete-training time.</text>
+<path d="M290.0 1133.0H332.8Q336.8 1133.0 336.8 1137.0V1143.0Q336.8 1147.0 332.8 1147.0H290.0Z" fill="#2a78d6"/>
+<text x="776" y="1145.0" class="val" text-anchor="end">1.20×</text>
+<rect x="808" y="1129.0" width="101" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="858.7" y="1144.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<text x="50" y="1176.5" class="rank" text-anchor="middle">31</text>
+<circle cx="87" cy="1172.0" r="5" fill="#333333"/>
+<text x="100" y="1177.0" class="name">3DGS</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="273.6" cy="1169.2" r="2.1"/><path d="M270.4 1177.5Q270.8 1172.6 273.6 1172.6Q276.6 1172.6 277.2 1177.5Z"/></g><circle cx="269.0" cy="1169.9" r="2.5"/><path d="M264.6 1178.0Q265.0 1173.4 269.0 1173.4Q273.0 1173.4 273.4 1178.0Z"/></g>
+<path d="M290.0 1165.0H330.1Q334.1 1165.0 334.1 1169.0V1175.0Q334.1 1179.0 330.1 1179.0H290.0Z" fill="#333333"/>
+<text x="776" y="1177.0" class="val" text-anchor="end">1.13×</text>
+<rect x="808" y="1161.0" width="101" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
+<text x="858.7" y="1176.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">Task metric</text>
+<text x="36" y="1236" class="foot">* Hatched: extrapolated estimate · LLM2Vec: SimCSE stage (MNTP 1.29×) · details in docs/results</text>
+<text x="36" y="1256" class="foot">PIDG: module group including PNG output; not complete-training time.</text>
 </svg>
