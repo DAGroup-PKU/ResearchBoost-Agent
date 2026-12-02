@@ -306,6 +306,25 @@ class VerifyCase(unittest.TestCase):
         self.assertEqual(rows['calibration']['status'], 'PASS')
         self.assertEqual(seen, [(['d'], ['e'])])
 
+    def test_calibration_uses_report_sigma_k(self):
+        case = Case(self.tmp.name)
+        write(case.root / 'formulation' / 'traj_loo.json', {
+            'schema': 'numerics-trajectory-loo@1', 'sigma_k': 4.0, 'ok': True,
+            'runs': [{'kind': 'variant', 'root': '/machine/ws/rba/variants/d'},
+                     {'kind': 'control', 'root': '/machine/ws/rba/controls/e'}]})
+        case.commit()
+        seen = []
+
+        def fake(frozen, variants, controls, k=3.0):
+            seen.append(k)
+            return {'ok': True, 'problems': [], 'gate_seed': 1, 'variant_rejections': '0 of 42 judgments',
+                    'control_passes': '0 of 42 judgments', 'runs': []}
+        with mock.patch.object(trajectory, 'leave_one_out', fake, create=True):
+            rows = self.run_verifier(case)
+        self.assertEqual(rows['calibration']['status'], 'PASS')
+        self.assertEqual(seen, [4.0])
+        self.assertIn('k=4', rows['calibration']['summary'])
+
     def test_numerics_from_this_repository(self):
         case = Case(self.tmp.name)
         num = case.root / 'numerics'

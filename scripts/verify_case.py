@@ -1111,13 +1111,16 @@ def calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, args):
     for d in variants + controls:
         if not evidence.path(d).is_dir():
             return row('calibration', NOT_FOUND, f'{d} is not a directory of the records', **base)
+    k = next((rep.get('sigma_k') for _, rep in evidence.loo_reports
+              if isinstance(rep.get('sigma_k'), (int, float)) and not isinstance(rep.get('sigma_k'), bool)
+              and rep.get('sigma_k') > 0), 3.0)
     res = traj.leave_one_out(frozen, [evidence.path(d) for d in variants], [evidence.path(d) for d in controls],
-                             k=3.0)
+                             k=k)
     prefix = str(evidence.root) + os.sep
     res['problems'] = [str(p).replace(prefix, '') for p in res.get('problems', [])]
-    base.update(variant_rejections=res.get('variant_rejections'), control_passes=res.get('control_passes'),
+    base.update(sigma_k=k, variant_rejections=res.get('variant_rejections'), control_passes=res.get('control_passes'),
                 problems=res['problems'][:10])
-    summary = (f'leave_one_out: variants rejected in {res.get("variant_rejections")}, controls passed in '
+    summary = (f'leave_one_out (k={k:g}): variants rejected in {res.get("variant_rejections")}, controls passed in '
                f'{res.get("control_passes")} (gate seed {res.get("gate_seed")})')
     committed = [rel for rel, rep in evidence.loo_reports if rep.get('ok') is not res.get('ok')]
     if committed:
