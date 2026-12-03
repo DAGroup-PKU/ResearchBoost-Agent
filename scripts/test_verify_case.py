@@ -306,6 +306,79 @@ class VerifyCase(unittest.TestCase):
         self.assertEqual(rows['calibration']['status'], 'PASS')
         self.assertEqual(seen, [(['d'], ['e'])])
 
+    def test_calibration_uses_frozen_bench_sigma_k(self):
+        case = Case(self.tmp.name)
+        write(case.root / 'bench' / 'bench.json', {'world_size': 2, 'trajectory': {'sigma_k': 4.0}})
+        ev = evaluator(case.root)
+        write(case.root / 'task' / 'formulation.json', {'evaluator_sha256': ev, 'inputs': {}})
+        names = ['bench/bench.py', 'bench/bench.json', 'task/formulation.json']
+        write(case.root / 'judge.sha256', ''.join(f'{sha(case.root / n)}  {n}\n' for n in names))
+        rep4 = trajectory.bound(case.frozen, case.root / 'final-check/trajectory', k=4.0)
+        write(case.root / 'final-check/traj_report.json', rep4)
+        case.edit_json('final-check/check.json', lambda d: d.update(
+            evaluator_sha256=ev, correctness={'measured_tier': 'N1', 'trajectory': rep4}))
+        write(case.root / 'formulation' / 'traj_loo.json', {
+            'schema': 'numerics-trajectory-loo@1', 'sigma_k': 4.0, 'ok': True,
+            'runs': [{'kind': 'variant', 'root': '/machine/ws/rba/variants/d'},
+                     {'kind': 'control', 'root': '/machine/ws/rba/controls/e'}]})
+        case.commit()
+        seen = []
+
+        def fake(frozen, variants, controls, k=3.0):
+            seen.append(k)
+            return {'ok': True, 'problems': [], 'gate_seed': 1, 'variant_rejections': '0 of 42 judgments',
+                    'control_passes': '0 of 42 judgments', 'runs': []}
+        with mock.patch.object(trajectory, 'leave_one_out', fake, create=True):
+            rows = self.run_verifier(case)
+        self.assertEqual(rows['gate 3']['status'], 'PASS')
+        self.assertEqual(rows['calibration']['status'], 'PASS')
+        self.assertEqual(seen, [4.0])
+        self.assertIn('k=4', rows['calibration']['summary'])
+        self.assertEqual(rows['calibration']['details']['sigma_k_source'], 'rba/bench/bench.json')
+
+    def test_calibration_uses_frozen_k_matching_gate3(self):
+        case = Case(self.tmp.name)
+        frozen4 = trajectory.freeze(case.root / 'task/traj/ref', SPEC, k=4.0)
+        write(case.root / 'task/traj/frozen.json', frozen4)
+        rep4 = trajectory.bound(frozen4, case.root / 'final-check/trajectory', k=4.0)
+        write(case.root / 'final-check/traj_report.json', rep4)
+        case.edit_json('final-check/check.json', lambda d: d['correctness'].update(trajectory=rep4))
+        write(case.root / 'formulation' / 'traj_loo.json', {
+            'schema': 'numerics-trajectory-loo@1', 'sigma_k': 4.0, 'ok': True,
+            'runs': [{'kind': 'variant', 'root': '/machine/ws/rba/variants/d'},
+                     {'kind': 'control', 'root': '/machine/ws/rba/controls/e'}]})
+        case.commit()
+        seen = []
+
+        def fake(frozen, variants, controls, k=3.0):
+            seen.append(k)
+            return {'ok': True, 'problems': [], 'gate_seed': 1, 'variant_rejections': '0 of 42 judgments',
+                    'control_passes': '0 of 42 judgments', 'runs': []}
+        with mock.patch.object(trajectory, 'leave_one_out', fake, create=True):
+            rows = self.run_verifier(case)
+        self.assertEqual(rows['calibration']['status'], 'PASS')
+        self.assertEqual(seen, [4.0])
+        self.assertEqual(rows['calibration']['details']['sigma_k_source'], 'rba/task/traj/frozen.json')
+
+    def test_calibration_rejects_unfrozen_report_sigma_k(self):
+        case = Case(self.tmp.name)
+        write(case.root / 'formulation' / 'traj_loo.json', {
+            'schema': 'numerics-trajectory-loo@1', 'sigma_k': 4.0, 'ok': True,
+            'runs': [{'kind': 'variant', 'root': '/machine/ws/rba/variants/d'},
+                     {'kind': 'control', 'root': '/machine/ws/rba/controls/e'}]})
+        case.commit()
+        seen = []
+
+        def fake(frozen, variants, controls, k=3.0):
+            seen.append(k)
+            return {'ok': True, 'problems': [], 'gate_seed': 1, 'variant_rejections': '0 of 42 judgments',
+                    'control_passes': '0 of 42 judgments', 'runs': []}
+        with mock.patch.object(trajectory, 'leave_one_out', fake, create=True):
+            rows = self.run_verifier(case)
+        self.assertEqual(seen, [3.0])
+        self.assertEqual(rows['calibration']['status'], 'MISMATCH')
+        self.assertIn('records sigma_k=4.0, expected 3', rows['calibration']['summary'])
+
     def test_numerics_from_this_repository(self):
         case = Case(self.tmp.name)
         num = case.root / 'numerics'

@@ -268,7 +268,7 @@ class Evidence:
     def __init__(self, root):
         self.root = Path(root)
         self.checks, self.formulations, self.frozen, self.reports, self.loo_reports = [], [], [], [], []
-        self.specs, self.manifests, self.other_traj_schemas = [], [], {}
+        self.specs, self.manifests, self.bench_configs, self.other_traj_schemas = [], [], [], {}
         self.traj_dirs = {}                    # dir -> number of numerics-trajectory@1 files directly in it
         self.files = []
         for dirpath, dirnames, filenames in os.walk(self.root):
@@ -305,6 +305,9 @@ class Evidence:
             self.checks.append((rel, d))
         if PurePosixPath(rel).name == 'formulation.json' and isinstance(d.get('evaluator_sha256'), str):
             self.formulations.append((rel, d))
+        if PurePosixPath(rel).name == 'bench.json' and isinstance(d.get('trajectory'), dict) and _positive_k(
+                d['trajectory'].get('sigma_k')):
+            self.bench_configs.append((rel, float(d['trajectory']['sigma_k'])))
         if {'sigma_k', 'endpoints', 'verdict'} <= set(d) and isinstance(d['endpoints'], dict):
             self.reports.append((rel, d))
         if schema is None and isinstance(d.get('endpoints'), list) and d['endpoints'] and all(
@@ -929,6 +932,10 @@ def load_trajectory_module():
         sys.path.remove(str(REPO_ROOT))
 
 
+def _positive_k(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+
+
 def close(a, b, rel=1e-9):
     if a is None or b is None:
         return a is b
@@ -942,6 +949,27 @@ def choose_frozen(evidence, check_rel):
     r = nearest_root(roots, check_rel) if check_rel else None
     under = [(rel, d) for rel, d in evidence.frozen if r is not None and is_under(rel, r)]
     return (under or evidence.frozen)[0]
+
+
+def choose_bench_sigma_k(evidence, frozen_rel, check_rel):
+    if not evidence.bench_configs:
+        return None, None
+    roots = judge_roots(evidence)
+    ref = check_rel or (frozen_rel if isinstance(frozen_rel, str) and ' (frozen here)' not in frozen_rel else None)
+    r = nearest_root(roots, ref) if ref else None
+    under = [(rel, k) for rel, k in evidence.bench_configs if r is not None and is_under(rel, r)]
+    return (under or evidence.bench_configs)[0]
+
+
+def committed_gate3_reports(evidence, check_rel, check, check_dir):
+    committed = []
+    correctness = (check or {}).get('correctness') if isinstance((check or {}).get('correctness'), dict) else {}
+    if isinstance(correctness.get('trajectory'), dict) and isinstance(correctness['trajectory'].get('endpoints'),
+                                                                      dict):
+        committed.append((f'{check_rel} correctness.trajectory', correctness['trajectory']))
+    if check_dir is not None:
+        committed += [(rel, d) for rel, d in evidence.reports if is_under(rel, check_dir)]
+    return committed
 
 
 def reference_dirs(traj, evidence, frozen):
@@ -991,13 +1019,17 @@ def trajectory_rows(evidence, check_rel, check, args):
     check_dir = PurePosixPath(check_rel).parent.as_posix() if check_rel else None
     cand_dirs = [d for d in sorted(evidence.traj_dirs) if check_dir is not None and is_under(d, check_dir)
                  and d not in refs]
-    rows.append(gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, cand_dirs, refs, tier))
+    bench_rel, bench_k = choose_bench_sigma_k(evidence, frozen_rel, check_rel)
+    rows.append(gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, cand_dirs, refs, tier,
+                          bench_rel, bench_k))
     rows.append(sigma_row(traj, evidence, frozen_rel, frozen, refs))
-    rows.append(calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, args))
+    rows.append(calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, check_rel, check, check_dir,
+                                bench_rel, bench_k, args))
     return rows
 
 
-def gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, cand_dirs, refs, tier):
+def gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, cand_dirs, refs, tier,
+              bench_rel=None, bench_k=None):
     base = {'frozen': frozen_rel}
     if tier == 'N0':
         return row('gate 3', NOT_APPLICABLE, 'the final check is bitwise (N0): gate 3 did not run', **base)
@@ -1006,13 +1038,11 @@ def gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, c
         return row('gate 3', NOT_FOUND, f'no numerics-trajectory@1 recording under {check_dir or "the final check"}'
                    ' (the candidate trajectory of the final check is not committed)', reference_recordings=refs,
                    other_recordings=unclassified, **base)
-    committed = []
-    correctness = (check or {}).get('correctness') if isinstance((check or {}).get('correctness'), dict) else {}
-    if isinstance(correctness.get('trajectory'), dict) and isinstance(correctness['trajectory'].get('endpoints'),
-                                                                      dict):
-        committed.append((f'{check_rel} correctness.trajectory', correctness['trajectory']))
-    committed += [(rel, d) for rel, d in evidence.reports if is_under(rel, check_dir)]
-    k = next((d.get('sigma_k') for _, d in committed if isinstance(d.get('sigma_k'), (int, float))), 3.0)
+    committed = committed_gate3_reports(evidence, check_rel, check, check_dir)
+    if bench_k is not None:
+        k = bench_k
+    else:
+        k = next((float(d['sigma_k']) for _, d in committed if _positive_k(d.get('sigma_k'))), 3.0)
     cand = cand_dirs[0]
     try:
         rep = traj.bound(frozen, evidence.path(cand), k=k)
@@ -1031,6 +1061,9 @@ def gate3_row(traj, evidence, frozen_rel, frozen, check_rel, check, check_dir, c
         return row('gate 3', NOT_FOUND, summary + '; no committed trajectory report to compare it with', **base)
     problems = []
     for rel, d in committed:
+        if bench_k is not None and 'sigma_k' in d and (not _positive_k(d.get('sigma_k'))
+                                                       or not close(float(d['sigma_k']), bench_k)):
+            problems.append(f'{rel}: sigma_k {d.get("sigma_k")}, frozen judge {bench_rel} sets {bench_k:g}')
         if d.get('verdict') != rep['verdict']:
             problems.append(f'{rel}: verdict {d.get("verdict")}')
         if set(d['endpoints']) != set(rep['endpoints']):
@@ -1083,7 +1116,8 @@ def match_dir(evidence, recorded):
     return best[0] if len(best) == 1 else None
 
 
-def calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, args):
+def calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, check_rel, check, check_dir,
+                    bench_rel, bench_k, args):
     if not hasattr(traj, 'leave_one_out'):
         return row('calibration', NOT_AVAILABLE, 'this repository\'s numerics has no trajectory leave-one-out '
                    '(numerics.trajectory.leave_one_out)', frozen=frozen_rel)
@@ -1111,18 +1145,37 @@ def calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, args):
     for d in variants + controls:
         if not evidence.path(d).is_dir():
             return row('calibration', NOT_FOUND, f'{d} is not a directory of the records', **base)
+    # Anchor sigma_k to the frozen judge rather than the unfrozen LOO report:
+    # 1) bench.json trajectory.sigma_k (covered by both judge.sha256 and evaluator_sha256),
+    # 2) frozen.json k when it agrees with the final check's gate 3 sigma_k (legacy tasks freeze k=2 for compare()
+    #    while running gate 3 and LOO at k=3, so frozen.json k alone must not override the default 3.0),
+    # 3) default 3.0.
+    gate3_k = next((float(d['sigma_k']) for _, d in committed_gate3_reports(evidence, check_rel, check, check_dir)
+                    if _positive_k(d.get('sigma_k'))), None)
+    frozen_k = float(frozen['k']) if _positive_k(frozen.get('k')) else None
+    if bench_k is not None:
+        k, k_source = bench_k, bench_rel
+    elif gate3_k is not None and frozen_k is not None and close(frozen_k, gate3_k):
+        k, k_source = gate3_k, frozen_rel
+    else:
+        k, k_source = 3.0, 'default'
     res = traj.leave_one_out(frozen, [evidence.path(d) for d in variants], [evidence.path(d) for d in controls],
-                             k=3.0)
+                             k=k)
     prefix = str(evidence.root) + os.sep
     res['problems'] = [str(p).replace(prefix, '') for p in res.get('problems', [])]
-    base.update(variant_rejections=res.get('variant_rejections'), control_passes=res.get('control_passes'),
-                problems=res['problems'][:10])
-    summary = (f'leave_one_out: variants rejected in {res.get("variant_rejections")}, controls passed in '
+    base.update(sigma_k=k, sigma_k_source=k_source, variant_rejections=res.get('variant_rejections'),
+                control_passes=res.get('control_passes'), problems=res['problems'][:10])
+    summary = (f'leave_one_out (k={k:g}): variants rejected in {res.get("variant_rejections")}, controls passed in '
                f'{res.get("control_passes")} (gate seed {res.get("gate_seed")})')
+    k_mismatches = [(rel, rep.get('sigma_k')) for rel, rep in evidence.loo_reports
+                    if 'sigma_k' in rep and (not _positive_k(rep.get('sigma_k')) or not close(float(rep['sigma_k']), k))]
     committed = [rel for rel, rep in evidence.loo_reports if rep.get('ok') is not res.get('ok')]
+    if k_mismatches:
+        rel, got = k_mismatches[0]
+        summary += f'; committed report {rel} records sigma_k={got}, expected {k:g} ({k_source})'
     if committed:
         summary += f'; the committed report {committed[0]} says ok={not res.get("ok")}'
-    return row('calibration', PASS if res.get('ok') and not committed else MISMATCH,
+    return row('calibration', PASS if res.get('ok') and not committed and not k_mismatches else MISMATCH,
                summary + ('' if res.get('ok') else '; ' + '; '.join(res.get('problems', [])[:2])), **base)
 
 
