@@ -1,0 +1,33 @@
+schema_version = "1.3"
+artifacts = ["/submission/minimax_h3_diffusion_nft", "/submission/switches.json", "/opt/candidate-env"]
+
+[task]
+name = "researchboost/minimax_h3_diffusion_nft"
+description = "Speed up MiniMax-H3 33B T2VA rank-64 LoRA DiffusionNFT online RL training per step on 8 MTT S5000 GPUs; the result must pass structural, timing, rollout artifact, and deterministic numerical gates (N0-N2)."
+
+[agent]
+timeout_sec = 36000
+user = "agent"
+network_mode = "public"
+
+[environment]
+workdir = "/submission/minimax_h3_diffusion_nft"
+gpus = 8
+gpu_types = ["MTT-S5000"]
+cpus = 64
+memory_mb = 524288
+storage_mb = 1048576
+build_timeout_sec = 3600
+
+[environment.healthcheck]
+command = "test -f /run/researchboost-ready"
+interval_sec = 10
+timeout_sec = 60
+start_period_sec = 14400
+retries = 3
+
+[verifier]
+timeout_sec = 10800
+environment_mode = "shared"
+user = "root"
+network_mode = "no-network"
