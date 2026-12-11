@@ -1,0 +1,2 @@
+# Optional offline cache location for diffsynth-040ba98b3769726bb0df9f6ad253b901b9362af8.tar.gz.
+# When absent, environment/Dockerfile shallow-fetches the pinned upstream commit directly from GITHUB_MIRROR.

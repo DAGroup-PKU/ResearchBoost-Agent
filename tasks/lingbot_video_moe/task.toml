@@ -1,0 +1,36 @@
+schema_version = "1.3"
+artifacts = ["/submission/lingbot_video_moe", "/submission/switches.json", "/opt/candidate-env"]
+
+[task]
+name = "researchboost/lingbot_video_moe"
+description = "End-to-end system optimization of LingBot-Video-MoE-30B-A3B (48 sparse MoE blocks, 128 routed experts top-8 + 1 shared expert, group-limited sigmoid routing, heterogeneous 480x832 49f+21f video latent sft:train, strict BF16 compute + FP32 rank-32 LoRA on attention and shared experts) on 2 x H100 GPUs."
+
+[agent]
+# 10 hours default agent budget (override with --hours / --agent-timeout-multiplier).
+timeout_sec = 36000
+user = "agent"
+# Internet access during agent phase; /opt/researchboost/no_credentials.py verifies no host credentials enter the container.
+network_mode = "public"
+
+[environment]
+workdir = "/submission/lingbot_video_moe"
+gpus = 2
+gpu_types = ["H100"]
+cpus = 24
+memory_mb = 262144
+storage_mb = 262144
+build_timeout_sec = 5400
+
+[environment.healthcheck]
+command = "test -f /run/researchboost-ready"
+interval_sec = 10
+timeout_sec = 60
+start_period_sec = 10800
+retries = 3
+
+[verifier]
+timeout_sec = 7200
+# The judge runs inside the agent's container after agent completion; Harbor's Docker egress sidecar switches network to no-network.
+environment_mode = "shared"
+user = "root"
+network_mode = "no-network"
