@@ -41,6 +41,10 @@
 
 ![Overall](docs/assets/readme/leaderboard-scores.png)
 
+#### Score vs. API cost
+
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. GPT-6.3 Astra is on the Pareto frontier at 35.03 ECI and $380.23." width="100%"></a>
+
 #### Per-Task
 
 ![Per-Task](docs/assets/readme/leaderboard-table.png)
