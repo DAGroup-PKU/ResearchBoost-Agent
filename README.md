@@ -31,6 +31,7 @@
 
 ## News
 
+- <img src="https://img.shields.io/badge/ADOPTION-1BAF7A?style=flat-square" alt="ADOPTION" height="18"> **2026-12-03** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** was officially adopted by MiniMax to evaluate **MiniMax M4**'s RSI-Infra capability. See the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html).
 - <img src="https://img.shields.io/badge/RELEASE-6250D6?style=flat-square" alt="RELEASE" height="18"> **2026-11-30** · **[RBA on Ascend 910C](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend)** brings agent-driven optimization to NPUs. On eight 910C NPUs, GLM-5.4 sped up LLaVA-1.5-7B fine-tuning by **6.84×** in a 10-hour run. The [blog post](https://ai4ai-for-anything.github.io/blog/ascend-910c/) compares 910C and H200 results.
 - <img src="https://img.shields.io/badge/RELEASE-6250D6?style=flat-square" alt="RELEASE" height="18"> **2026-11-17** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** preview: eight real training workloads, ten hours each, scored by RBA's frozen judge. See the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) of eight models and the [blog post](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/) on what separates them.
 

@@ -31,6 +31,7 @@
 
 ## 动态
 
+- <img src="https://img.shields.io/badge/采用-1BAF7A?style=flat-square" alt="采用" height="18"> **2026-12-03** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 已被 MiniMax 官方采用，用于评估 **MiniMax M4** 的 RSI-Infra 能力。结果见[排行榜](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html)。
 - <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-11-30** · **[RBA 在昇腾 910C 上的训练加速](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend)**：GLM-5.4 在 8 张 910C 上优化 10 小时，将 LLaVA-1.5-7B 微调速度提升至基线的 **6.84 倍**。[项目博客](https://ai4ai-for-anything.github.io/blog/ascend-910c/)对比了 910C 与 H200 上的优化结果。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-29** · **[Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)**，来自 [@RuiyangSi](https://github.com/RuiyangSi)：2 × NVIDIA B300 上 MetaQuery-B 文生图预训练（LLaVA-OneVision-0.5B + Sana-1.6B）加速 **2.62×**，统计评测通过（N1）。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[Faster-State](https://github.com/YHDGD5/Faster-State)**，来自 [@YHDGD5](https://github.com/YHDGD5)：单张 A800 上 State（Arc Institute）在 Tahoe-100M 上的训练加速 **1.68×**。
