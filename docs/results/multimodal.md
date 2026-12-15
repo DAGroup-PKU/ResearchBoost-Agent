@@ -10,10 +10,12 @@
 
 | Item | Result |
 |---|---|
-| Speedup | **2.39×** |
-| Hardware | 4 × H20 |
+| Speedup | **3.12×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html) · **2.39×** released code |
+| Hardware | 2 × H200 (bench) · 4 × H20 (released code) |
 | Measurement scope | Stage-2 fine-tuning |
 | Validation | Statistical equivalence |
+
+The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Gemini 4 Neon in ten hours (tier N1).
 
 
 
@@ -29,12 +31,14 @@ After one epoch of fine-tuning, scores on four benchmarks differ from the releas
 
 | Item | Result |
 |---|---|
-| Speedup | **1.82×** |
-| Hardware | 8 × Hopper 80GB |
-| Measurement scope | 1.4367 → 0.7873 s/step |
+| Speedup | **2.50×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html) · **1.82×** released code |
+| Hardware | 4 × H200 (bench) · 8 × Hopper 80GB (released code) |
+| Measurement scope | Bench: 10,240 packed tokens per GPU · Released code: about 4,096 packed tokens per GPU, 1.4367 → 0.7873 s/step |
 | Validation | Statistical equivalence |
 
-Validated over 2,000 steps × 4 seeds, with 2σ trajectory checks and held-out VLM cross-entropy evaluation.
+The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Gemini 4 Neon in ten hours (tier N1).
+
+The released code was validated over 2,000 steps × 4 seeds, with 2σ trajectory checks and held-out VLM cross-entropy evaluation.
 
 [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-BAGEL) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-BAGEL/blob/main/docs/judge.md)
 
@@ -44,12 +48,14 @@ Validated over 2,000 steps × 4 seeds, with 2σ trajectory checks and held-out V
 
 | Item | Result |
 |---|---|
-| Speedup | **2.08×** |
-| Hardware | 8 × H100 80GB |
-| Measurement scope | 24.72 → 11.87 s/RL step · rollout, GenEval reward service and optimizer |
-| Validation | Bitwise identical · 14 deterministic steps on 8 ranks |
+| Speedup | **2.41×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html) · **2.08×** released code |
+| Hardware | 4 × H200 (bench) · 8 × H100 80GB (released code) |
+| Measurement scope | One RL step: rollout, GenEval reward service and optimizer · Released code: 24.72 → 11.87 s/RL step |
+| Validation | Bitwise identical · Released code: 14 deterministic steps on 8 ranks |
 
-Measured over 16 steps, with 10 warmup steps and three paired timing windows. Recorded training items match bitwise over 14 deterministic steps on all eight ranks.
+The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Claude Opus 5.5 in ten hours (tier N0).
+
+The released code was measured over 16 steps, with 10 warmup steps and three paired timing windows. Recorded training items match bitwise over 14 deterministic steps on all eight ranks.
 
 ### Further results
 

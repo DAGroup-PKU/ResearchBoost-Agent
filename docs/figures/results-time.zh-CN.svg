@@ -68,5 +68,5 @@
 <text x="546.9" y="587" class="tlb">9.8 h</text>
 <text x="300" y="612" class="q">✓ FID-30k 8.70，基线 8.65</text>
 <text x="964" y="580" class="big" text-anchor="end">1.67×</text>
-<text x="36" y="662" class="foot">YOCO 与 DMD2 两行是更长的端到端运行，因此加速比与榜单数字不同。</text>
+<text x="36" y="662" class="foot">R3 与 YOCO 两行是公开代码的运行结果，因此加速比与榜单数字不同。</text>
 </svg>

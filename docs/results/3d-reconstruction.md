@@ -2,9 +2,24 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-3 projects · [Original 3DGS](#original-3dgs) · [PIDG](#pidg) · [Faster-VGGT](#faster-vggt)
+4 projects · [3DGS](#3dgs) · [Original 3DGS](#original-3dgs) · [PIDG](#pidg) · [Faster-VGGT](#faster-vggt)
 
 Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT is contributed by [@SuperFCR](https://github.com/SuperFCR) on one NVIDIA A100-SXM4-80GB with a frozen-judge four-gate `PASS` and end-to-end training/validation verification. Judge statuses are listed below.
+
+## 3DGS
+
+**Tanks & Temples truck · all 30,000 training iterations**
+
+| Item | Result |
+|---|---|
+| Speedup | **5.82×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html) |
+| Hardware | 1 × H200 |
+| Measurement scope | All 30,000 iterations of upstream's `train.py` at 979 × 546, including densification; scene loading and process start are not timed. The baseline is upstream with its accelerated rasterizer (`3dgs_accel`) and fused SSIM |
+| Validation | Statistical judge PASS (tier N1) on PSNR, SSIM, LPIPS and the number of Gaussians |
+
+The best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Claude Opus 5.5 in ten hours. It runs a whole iteration in one CUDA file without autograd, uses smaller raster tiles, and updates Adam state only for visible Gaussians. The case below uses other scenes, hardware and timing boundaries, so the two speedups are not comparable.
+
+[Run trace ↗](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html) · [Task definition ↗](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench/tasks/gaussian_splatting)
 
 ## Original 3DGS
 

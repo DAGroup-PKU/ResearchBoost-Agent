@@ -25,16 +25,16 @@ The language model and the DSpark image head run CUDA graphs, fused kernels and 
 
 | Item | Result |
 |---|---|
-| Speedup | **5.32×** |
+| Speedup | **5.41×** |
 | Hardware | 2 × H200 |
-| Measurement scope | Decoder + GAN step time |
+| Measurement scope | Decoder + GAN step time, weighted 6:2:8 over the training phases: 8,381.01 → 1,547.90 ms per effective iteration · global batch 512 |
 | Validation | Statistical equivalence |
 
 
 
 ### Further results
 
-A later H200 benchmark reports **5.41×**. On **8 × H20** at global batch 512, step timing improves **3.22×**; a completed 16-epoch run achieves rFID **0.541**, compared with **0.569** for the public checkpoint.
+The earlier optimization run at global batch 128 measured **5.32×** (345.13 ms per step after optimization). On **8 × H20** at global batch 512, step timing improves **3.22×**; a completed 16-epoch run achieves rFID **0.541**, compared with **0.569** for the public checkpoint.
 
 [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-RAE) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-RAE/blob/main/docs/h20-results.md)
 
@@ -44,16 +44,16 @@ A later H200 benchmark reports **5.41×**. On **8 × H20** at global batch 512, 
 
 | Item | Result |
 |---|---|
-| Speedup | **1.72×** |
-| Hardware | 4 × H20 |
-| Measurement scope | Distillation + GAN |
-| Validation | Statistical equivalence |
+| Speedup | **1.67×** |
+| Hardware | 8 × H20 |
+| Measurement scope | 29.497 → 17.627 s per iteration, averaged over a 2,000-iteration continuation from the official 39k checkpoint · global batch 2,048 · 16.39 → 9.79 h in total, excluding checkpoint writes |
+| Validation | Statistical equivalence (frozen judge, 4 × H20) · FID-30k **8.7030** vs **8.6536** for the baseline (one run each, seed 10) |
 
 
 
 ### Further results
 
-A 2,000-iteration continuation on **8 × H20**, global batch 2,048, achieves **1.67×** speedup: 16.39 → 9.79 h of logged iteration time, excluding checkpoint writes. FID-30k is **8.7030**, compared with baseline **8.6536** (seed 10).
+The frozen judge’s final check on **4 × H20**, global batch 128, measured **1.72×** (3.7368 → 2.1704 s per iteration).
 
 [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-DMD) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-DMD/blob/main/docs/h20-results.md)
 

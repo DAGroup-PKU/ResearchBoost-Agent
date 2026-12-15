@@ -68,5 +68,5 @@
 <text x="546.9" y="587" class="tlb">9.8 h</text>
 <text x="300" y="612" class="q">✓ FID-30k 8.70 vs 8.65 baseline</text>
 <text x="964" y="580" class="big" text-anchor="end">1.67×</text>
-<text x="36" y="662" class="foot">YOCO and DMD2 rows are longer end-to-end runs, so their speedup differs from the headline number.</text>
+<text x="36" y="662" class="foot">The R3 and YOCO rows are runs of the released code, so their speedups differ from the headline numbers.</text>
 </svg>

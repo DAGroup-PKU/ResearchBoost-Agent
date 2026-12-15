@@ -64,7 +64,7 @@
 
 ## 亮点
 
-<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：31 个项目，每个都与自身的基线对比。" width="100%"></a>
+<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：32 个项目，每个都与自身的基线对比。" width="100%"></a>
 
 <a href="#快速开始"><img src="docs/assets/readme/card-prompt-zh.png" alt="在 Codex 或 Claude Code 里粘贴一段话；agent 自己找到代码，只问需要你决定的事，其余全部自己完成。" width="100%"></a>
 
@@ -74,19 +74,19 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="31 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.13×（3DGS），附验证方式" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.13×（Original 3DGS），附验证方式" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-展开各领域可查看任务负载，实验设置与验证结果见分类报告。
+展开各领域可查看任务负载，实验设置与验证结果见分类报告。“bench 成绩”是 [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) 上目前通过评测的最好结果，链接指向该次运行的 trace；“公开代码”是所链接仓库的加速比。
 
 <details>
 <summary><strong>语言模型</strong> · 3 个项目 — NanoChat, YOCO, LLM2Vec</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
-| [Faster-NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat)（[@Bool1020](https://github.com/Bool1020) 贡献） | D24 预训练（Tensorwise FP8） | **1.20×** |
-| [Faster-YOCO](https://github.com/AI4AI-for-Anything/Faster-YOCO) | YOCO-3B 预训练 | **2.12×** |
+| [Faster-NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat)（[@Bool1020](https://github.com/Bool1020) 贡献） | D24 预训练（Tensorwise FP8） | **1.26×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html)) · 作者报告 1.20× |
+| [Faster-YOCO](https://github.com/AI4AI-for-Anything/Faster-YOCO) | YOCO-3B 预训练 | **2.68×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html)) · 公开代码 2.12× |
 | [Faster-LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec)（[@Bool1020](https://github.com/Bool1020) 贡献） | Mistral-7B · BF16 LoRA；MNTP / SimCSE（独立阶段） | **1.2900× / 1.6009×** |
 
 [实验设置与验证记录（英文） →](docs/results/llm.md)
@@ -98,9 +98,9 @@
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
-| [Faster-LLaVA](https://github.com/AI4AI-for-Anything/Faster-LLaVA) | LLaVA-1.5-7B 第二阶段微调 | **2.39×** |
-| [Faster-BAGEL](https://github.com/AI4AI-for-Anything/Faster-BAGEL) | BAGEL-7B-MoT 监督微调 | **1.82×** |
-| [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL-7B-MoT Tree-RL | **2.08×** |
+| [Faster-LLaVA](https://github.com/AI4AI-for-Anything/Faster-LLaVA) | LLaVA-1.5-7B 第二阶段微调 | **3.12×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html)) · 公开代码 2.39× |
+| [Faster-BAGEL](https://github.com/AI4AI-for-Anything/Faster-BAGEL) | BAGEL-7B-MoT 监督微调 | **2.50×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html)) · 公开代码 1.82× |
+| [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL-7B-MoT Tree-RL | **2.41×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 公开代码 2.08× |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | 4B 监督微调 · 一个 epoch · 已合入上游 | **2.2–3.0×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)（[@RuiyangSi](https://github.com/RuiyangSi) 贡献） | MetaQuery-B 文生图预训练 · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
 
@@ -114,8 +114,8 @@
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
 | [G-STAR](https://github.com/DAGroup-PKU/G-STAR)（已合进上游） | 文生图推理 · Pro-8B 配一步 / 52 步 refiner，Flash-1.7B | **2.72–6.18×** |
-| [Faster-RAE](https://github.com/AI4AI-for-Anything/Faster-RAE) | Stage-1 解码器 + GAN 训练 | **5.32×** |
-| [Faster-DMD](https://github.com/AI4AI-for-Anything/Faster-DMD) | SD1.5 一步蒸馏 + GAN | **1.72×** |
+| [Faster-RAE](https://github.com/AI4AI-for-Anything/Faster-RAE) | Stage-1 解码器 + GAN 训练 | **5.41×** |
+| [Faster-DMD](https://github.com/AI4AI-for-Anything/Faster-DMD) | SD1.5 一步蒸馏 + GAN | **1.67×** |
 | [Faster-JiT](https://github.com/AI4AI-for-Anything/Faster-JiT) | JiT-B/16 ImageNet 256 训练 | **1.56×** |
 
 [实验设置与验证记录（英文） →](docs/results/image-generation.md)
@@ -167,10 +167,11 @@
 
 
 <details>
-<summary><strong>三维重建</strong> · 3 个项目 — Original 3DGS, PIDG, VGGT</summary>
+<summary><strong>三维重建</strong> · 4 个项目 — 3DGS, Original 3DGS, PIDG, VGGT</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
+| [3DGS](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html) | Tanks & Temples truck · 完整 30,000 次训练迭代，基线为上游代码加其加速版光栅化器 | **5.82×**（[bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html)） |
 | [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost)（[@HaoqinHong](https://github.com/HaoqinHong) 贡献） | Mip-NeRF360 · bonsai / bicycle / garden · 完整 30000 步原生流程 | 合计 **1.13×**；分场景 **1.07–1.29×** |
 | [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost)（[@HaoqinHong](https://github.com/HaoqinHong) 贡献） | dry_ice · 光流模块组 | **4.17×** |
 | [Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT)（[@SuperFCR](https://github.com/SuperFCR) 贡献） | VGGT-1B 微调 · Virtual KITTI 2.0.3 | **2.19×**（N2）/ **1.86×**（N1） |
@@ -275,11 +276,11 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
 
 | 路径 | 内容 |
 |---|---|
-| [`docs/results/`](docs/results) | 31 个项目的分类报告、测量范围与验证记录（英文） |
+| [`docs/results/`](docs/results) | 32 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |
-| [`skills/`](skills) | 选择优化方向前阅读的 9 份技能文档：`train-opt-*`（性能分析、计时、分阶段优化步骤、数值验证、算子融合方法、FSDP 多次前向计算）、`kernel-utilization-analysis`（SM 占用、受启动开销限制的内核、实际带宽与峰值之比、重复出现的小内核链，附 trace 分析脚本）和 `sglang-diffusion-*`（扩散模型的性能测试与优化方法） |
+| [`skills/`](skills) | 选择优化方向前阅读的 9 份技能文档：`train-opt-*`（性能分析、计时、分阶段优化步骤、数值验证、算子融合方法、FSDP 多次前向计算）、`kernel-utilization-analysis`（SM 占用、受启动开销限制的内核、实际带宽与峰值之比、重复出现的小内核链，附 trace 分析脚本）和 `sglang-diffusion-*`（扩散模型的性能测试与优化方法）；另有 14 份昇腾 NPU 技能文档，见 [`ascend-opt`](skills/ascend-opt) |
 | [`tasks/`](tasks) | 各任务的材料：agent 使用的 `GOAL.md`、固定版本的评测代码、评测结果存档、监督记录和准备脚本 |
 
 ## 交流社区
