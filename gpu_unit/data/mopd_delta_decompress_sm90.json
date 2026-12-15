@@ -1,0 +1,41 @@
+{
+  "device": "NVIDIA H200",
+  "dry_run": false,
+  "layer_elems": 134217728,
+  "rows": [
+    {
+      "apply_median_us": 198.224,
+      "gemm_solo_us": 186.976,
+      "gemm_under_decompress_us": 378.4,
+      "k_entries": 5368709,
+      "revert_median_us": 207.088,
+      "sm_contention_slowdown": 2.0238,
+      "sparse_ratio": 0.04
+    },
+    {
+      "apply_median_us": 252.576,
+      "gemm_solo_us": 186.976,
+      "gemm_under_decompress_us": 382.224,
+      "k_entries": 10737418,
+      "revert_median_us": 265.472,
+      "sm_contention_slowdown": 2.0442,
+      "sparse_ratio": 0.08
+    },
+    {
+      "apply_median_us": 277.776,
+      "gemm_solo_us": 186.976,
+      "gemm_under_decompress_us": 408.304,
+      "k_entries": 16106127,
+      "revert_median_us": 296.736,
+      "sm_contention_slowdown": 2.1837,
+      "sparse_ratio": 0.12
+    }
+  ],
+  "schema": "mopd_delta_decompress_sm90_v1",
+  "summary": {
+    "apply_overhead_us_per_layer": 209.626,
+    "hbm_bw_gb_s": 2500.0,
+    "revert_overhead_us_per_layer": 222.522,
+    "sm_contention_slowdown": 2.0442
+  }
+}

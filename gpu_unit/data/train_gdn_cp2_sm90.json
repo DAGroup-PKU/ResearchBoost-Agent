@@ -1,0 +1,1228 @@
+{
+    "device": "NVIDIA H200",
+    "torch": "2.13.0+cu130",
+    "entries": [
+        {
+            "rank": 0,
+            "world": 2,
+            "rows": 16384,
+            "ends": [
+                0,
+                32768
+            ],
+            "retained_bytes": 1869350920,
+            "profiles": {
+                "conv": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                12288
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                12288,
+                                4
+                            ],
+                            "stride": [
+                                4,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 98304
+                        }
+                    ],
+                    "output": {
+                        "store": 2,
+                        "shape": [
+                            1,
+                            16384,
+                            12288
+                        ],
+                        "stride": [
+                            201326592,
+                            12288,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 402653184
+                    },
+                    "saved": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                16384,
+                                12288
+                            ],
+                            "stride": [
+                                12288,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                12288,
+                                4
+                            ],
+                            "stride": [
+                                4,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 98304
+                        }
+                    ]
+                },
+                "recurrence": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 2048,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 4096,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                2097152,
+                                128,
+                                1
+                            ],
+                            "offset": 64,
+                            "dtype": "bfloat16",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                2097152,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        }
+                    ],
+                    "output": {
+                        "store": 17,
+                        "shape": [
+                            1,
+                            16384,
+                            64,
+                            128
+                        ],
+                        "stride": [
+                            134217728,
+                            8192,
+                            128,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 268435456
+                    },
+                    "saved": [
+                        {
+                            "store": 4,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                33554432,
+                                2048,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 67108864
+                        },
+                        {
+                            "store": 5,
+                            "shape": [
+                                1,
+                                16384,
+                                16
+                            ],
+                            "stride": [
+                                262144,
+                                16,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 1048576
+                        },
+                        {
+                            "store": 6,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                33554432,
+                                2048,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 67108864
+                        },
+                        {
+                            "store": 7,
+                            "shape": [
+                                1,
+                                16384,
+                                16
+                            ],
+                            "stride": [
+                                262144,
+                                16,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 1048576
+                        },
+                        {
+                            "store": 8,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                128
+                            ],
+                            "stride": [
+                                134217728,
+                                8192,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 9,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 10,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 2097152
+                        },
+                        {
+                            "store": 11,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 12,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                64
+                            ],
+                            "stride": [
+                                67108864,
+                                4096,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 134217728
+                        },
+                        {
+                            "store": 13,
+                            "shape": [
+                                1,
+                                64,
+                                128,
+                                128
+                            ],
+                            "stride": [
+                                1048576,
+                                16384,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 14,
+                            "shape": [
+                                2
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "int32",
+                            "nbytes": 8
+                        },
+                        {
+                            "store": 15,
+                            "shape": [
+                                256,
+                                2
+                            ],
+                            "stride": [
+                                2,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "int32",
+                            "nbytes": 2048
+                        },
+                        {
+                            "store": 16,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 2097152
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        }
+                    ]
+                },
+                "norm": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                128
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 256
+                        }
+                    ],
+                    "output": {
+                        "store": 4,
+                        "shape": [
+                            1048576,
+                            128
+                        ],
+                        "stride": [
+                            128,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 268435456
+                    },
+                    "saved": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                128
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 256
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                1048576
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        }
+                    ]
+                }
+            },
+            "samples_us": [
+                [
+                    18691.648483276367,
+                    33448.79913330078
+                ],
+                [
+                    19157.472610473633,
+                    36845.24917602539
+                ],
+                [
+                    18685.60028076172,
+                    33334.686279296875
+                ],
+                [
+                    19050.016403198242,
+                    36957.984924316406
+                ],
+                [
+                    18823.29559326172,
+                    33546.207427978516
+                ],
+                [
+                    18735.29624938965,
+                    33437.69454956055
+                ]
+            ],
+            "median_us": [
+                18779.295921325684,
+                33497.50328063965
+            ]
+        },
+        {
+            "rank": 1,
+            "world": 2,
+            "rows": 16384,
+            "ends": [
+                0,
+                32768
+            ],
+            "retained_bytes": 1869424648,
+            "profiles": {
+                "conv": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                12288
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                12288,
+                                4
+                            ],
+                            "stride": [
+                                4,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 98304
+                        }
+                    ],
+                    "output": {
+                        "store": 3,
+                        "shape": [
+                            1,
+                            16384,
+                            12288
+                        ],
+                        "stride": [
+                            201326592,
+                            12288,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 402653184
+                    },
+                    "saved": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                16384,
+                                12288
+                            ],
+                            "stride": [
+                                12288,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                12288,
+                                4
+                            ],
+                            "stride": [
+                                4,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 98304
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                3,
+                                12288
+                            ],
+                            "stride": [
+                                12288,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 73728
+                        }
+                    ]
+                },
+                "recurrence": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 2048,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 0,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                128
+                            ],
+                            "stride": [
+                                201326592,
+                                12288,
+                                128,
+                                1
+                            ],
+                            "offset": 4096,
+                            "dtype": "bfloat16",
+                            "nbytes": 402653184
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                2097152,
+                                128,
+                                1
+                            ],
+                            "offset": 64,
+                            "dtype": "bfloat16",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                2097152,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        }
+                    ],
+                    "output": {
+                        "store": 17,
+                        "shape": [
+                            1,
+                            16384,
+                            64,
+                            128
+                        ],
+                        "stride": [
+                            134217728,
+                            8192,
+                            128,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 268435456
+                    },
+                    "saved": [
+                        {
+                            "store": 4,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                33554432,
+                                2048,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 67108864
+                        },
+                        {
+                            "store": 5,
+                            "shape": [
+                                1,
+                                16384,
+                                16
+                            ],
+                            "stride": [
+                                262144,
+                                16,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 1048576
+                        },
+                        {
+                            "store": 6,
+                            "shape": [
+                                1,
+                                16384,
+                                16,
+                                128
+                            ],
+                            "stride": [
+                                33554432,
+                                2048,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 67108864
+                        },
+                        {
+                            "store": 7,
+                            "shape": [
+                                1,
+                                16384,
+                                16
+                            ],
+                            "stride": [
+                                262144,
+                                16,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 1048576
+                        },
+                        {
+                            "store": 8,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                128
+                            ],
+                            "stride": [
+                                134217728,
+                                8192,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 9,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 10,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 2097152
+                        },
+                        {
+                            "store": 11,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 12,
+                            "shape": [
+                                1,
+                                16384,
+                                64,
+                                64
+                            ],
+                            "stride": [
+                                67108864,
+                                4096,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 134217728
+                        },
+                        {
+                            "store": 13,
+                            "shape": [
+                                1,
+                                64,
+                                128,
+                                128
+                            ],
+                            "stride": [
+                                1048576,
+                                16384,
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        },
+                        {
+                            "store": 14,
+                            "shape": [
+                                2
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "int32",
+                            "nbytes": 8
+                        },
+                        {
+                            "store": 15,
+                            "shape": [
+                                256,
+                                2
+                            ],
+                            "stride": [
+                                2,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "int32",
+                            "nbytes": 2048
+                        },
+                        {
+                            "store": 16,
+                            "shape": [
+                                1,
+                                16384,
+                                64
+                            ],
+                            "stride": [
+                                1048576,
+                                64,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 2097152
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                64
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 128
+                        }
+                    ]
+                },
+                "norm": {
+                    "inputs": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                128
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 256
+                        }
+                    ],
+                    "output": {
+                        "store": 4,
+                        "shape": [
+                            1048576,
+                            128
+                        ],
+                        "stride": [
+                            128,
+                            1
+                        ],
+                        "offset": 0,
+                        "dtype": "bfloat16",
+                        "nbytes": 268435456
+                    },
+                    "saved": [
+                        {
+                            "store": 0,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 1,
+                            "shape": [
+                                1048576,
+                                128
+                            ],
+                            "stride": [
+                                128,
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 268435456
+                        },
+                        {
+                            "store": 2,
+                            "shape": [
+                                128
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "bfloat16",
+                            "nbytes": 256
+                        },
+                        {
+                            "store": 3,
+                            "shape": [
+                                1048576
+                            ],
+                            "stride": [
+                                1
+                            ],
+                            "offset": 0,
+                            "dtype": "float32",
+                            "nbytes": 4194304
+                        }
+                    ]
+                }
+            },
+            "samples_us": [
+                [
+                    21014.272689819336,
+                    33449.27978515625
+                ],
+                [
+                    21577.600479125977,
+                    36844.73419189453
+                ],
+                [
+                    21107.48863220215,
+                    33334.36965942383
+                ],
+                [
+                    21469.40803527832,
+                    36958.01544189453
+                ],
+                [
+                    21246.431350708008,
+                    33545.56655883789
+                ],
+                [
+                    21174.943923950195,
+                    33437.69454956055
+                ]
+            ],
+            "median_us": [
+                21210.6876373291,
+                33497.42317199707
+            ]
+        }
+    ]
+}

@@ -1,0 +1,206 @@
+{
+    "device": "NVIDIA H200",
+    "rank": 0,
+    "overlap": false,
+    "buffers": {
+        "parameters": 20642921472,
+        "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "profile": [
+        {
+            "name": "aten::_fused_adamw_",
+            "calls": 1588,
+            "cpu_us": 8404411.32800003,
+            "device_us": 0
+        },
+        {
+            "name": "cudaMemcpyAsync",
+            "calls": 3176,
+            "cpu_us": 2911492.0640000096,
+            "device_us": 0.0
+        },
+        {
+            "name": "Optimizer.step#AdamW.step",
+            "calls": 1588,
+            "cpu_us": 271391.8159998469,
+            "device_us": 0.0
+        },
+        {
+            "name": "Command Buffer Full",
+            "calls": 492,
+            "cpu_us": 165443.121,
+            "device_us": 178053.5070000001
+        },
+        {
+            "name": "Optimizer.step#HybridDeviceOptimizer.step",
+            "calls": 1,
+            "cpu_us": 59473.14800001867,
+            "device_us": 0.0
+        },
+        {
+            "name": "aten::copy_",
+            "calls": 7940,
+            "cpu_us": 51534.73599997413,
+            "device_us": 3343831.123000022
+        },
+        {
+            "name": "cudaLaunchKernel",
+            "calls": 1588,
+            "cpu_us": 17260.904000002512,
+            "device_us": 0
+        },
+        {
+            "name": "aten::add_",
+            "calls": 1588,
+            "cpu_us": 11788.641000045667,
+            "device_us": 0
+        },
+        {
+            "name": "aten::empty",
+            "calls": 1588,
+            "cpu_us": 11278.567999975203,
+            "device_us": 0
+        },
+        {
+            "name": "cudaStreamIsCapturing",
+            "calls": 12706,
+            "cpu_us": 4816.814000030227,
+            "device_us": 36089.57700000029
+        },
+        {
+            "name": "cudaEventSynchronize",
+            "calls": 1588,
+            "cpu_us": 4797.334999972401,
+            "device_us": 2309.2809999994934
+        },
+        {
+            "name": "aten::_to_copy",
+            "calls": 1588,
+            "cpu_us": 4725.737000010064,
+            "device_us": 0
+        },
+        {
+            "name": "cudaEventRecordWithFlags",
+            "calls": 4765,
+            "cpu_us": 4691.552000052921,
+            "device_us": 32605.00600000094
+        },
+        {
+            "name": "aten::_foreach_add_",
+            "calls": 1588,
+            "cpu_us": 3377.1760000325157,
+            "device_us": 0
+        },
+        {
+            "name": "aten::expand",
+            "calls": 1588,
+            "cpu_us": 3038.550000007701,
+            "device_us": 0
+        },
+        {
+            "name": "aten::empty_like",
+            "calls": 1588,
+            "cpu_us": 2671.2740000323392,
+            "device_us": 0
+        },
+        {
+            "name": "cudaStreamWaitEvent",
+            "calls": 3177,
+            "cpu_us": 2663.5350000235485,
+            "device_us": 3931.2650000010435
+        },
+        {
+            "name": "aten::to",
+            "calls": 1588,
+            "cpu_us": 2176.679999976739,
+            "device_us": 0
+        },
+        {
+            "name": "aten::expand_as",
+            "calls": 1588,
+            "cpu_us": 2089.060999982088,
+            "device_us": 0
+        },
+        {
+            "name": "aten::item",
+            "calls": 1588,
+            "cpu_us": 1931.2860000155924,
+            "device_us": 0
+        },
+        {
+            "name": "aten::empty_strided",
+            "calls": 1588,
+            "cpu_us": 1840.8750000015425,
+            "device_us": 0
+        },
+        {
+            "name": "aten::as_strided",
+            "calls": 1588,
+            "cpu_us": 1228.3009999937203,
+            "device_us": 0
+        },
+        {
+            "name": "Activity Buffer Request",
+            "calls": 1,
+            "cpu_us": 598.4979999999996,
+            "device_us": 0
+        },
+        {
+            "name": "aten::_local_scalar_dense",
+            "calls": 1588,
+            "cpu_us": 542.0489999638521,
+            "device_us": 0
+        },
+        {
+            "name": "cudaDeviceSynchronize",
+            "calls": 2,
+            "cpu_us": 30.33100000023842,
+            "device_us": 0
+        },
+        {
+            "name": "Optimizer.step#HybridDeviceOptimizer.step",
+            "calls": 1,
+            "cpu_us": 0,
+            "device_us": 574380.671
+        },
+        {
+            "name": "Memcpy DtoH (Device -> Pinned)",
+            "calls": 1588,
+            "cpu_us": 0,
+            "device_us": 570714.216999999
+        },
+        {
+            "name": "Optimizer.step#AdamW.step",
+            "calls": 1588,
+            "cpu_us": 0,
+            "device_us": 2782692.360999997
+        },
+        {
+            "name": "Memcpy HtoD (Pageable -> Device)",
+            "calls": 1588,
+            "cpu_us": 0,
+            "device_us": 2761302.181000002
+        },
+        {
+            "name": "void at::native::vectorized_elementwise_kernel<8, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul>)",
+            "calls": 1588,
+            "cpu_us": 0,
+            "device_us": 11814.725000020757
+        }
+    ],
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649232,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 12350.146216107532,
+    "optimizer_samples_ms": [
+        12350.146216107532,
+        12484.717755811289,
+        12534.524022135884,
+        12298.30634384416,
+        12229.35029794462
+    ]
+}

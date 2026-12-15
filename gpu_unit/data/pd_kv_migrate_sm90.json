@@ -1,0 +1,127 @@
+{
+  "torch": "2.14.1+cu130",
+  "device": "NVIDIA H200",
+  "capability": [
+    9,
+    0
+  ],
+  "total_memory_bytes": 150121283584,
+  "model": "Qwen3.5-35B-A3B",
+  "tp_size": 1,
+  "world_size": 8,
+  "nvlink_lat_us": 405.8011429650443,
+  "nvlink_bw_gb_s": 354.08505977861114,
+  "roce_lat_us": 30.7,
+  "roce_bw_gb_s": 25.0,
+  "decode_sm_slowdown_per_flow": 0.01717782047434078,
+  "concurrent_flows": [
+    {
+      "concurrent_pairs": 1,
+      "size_mib": 64,
+      "median_us": 541.1199927330017,
+      "eff_gb_s": 124.01845228644643,
+      "overlap_decode_us": 4528.543949127197,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.040313746711038
+    },
+    {
+      "concurrent_pairs": 1,
+      "size_mib": 256,
+      "median_us": 772.5759744644165,
+      "eff_gb_s": 347.455091631721,
+      "overlap_decode_us": 4491.29581451416,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0317569684369188
+    },
+    {
+      "concurrent_pairs": 1,
+      "size_mib": 512,
+      "median_us": 1488.3519411087036,
+      "eff_gb_s": 360.71502792550126,
+      "overlap_decode_us": 4493.696212768555,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.03230839673919
+    },
+    {
+      "concurrent_pairs": 2,
+      "size_mib": 64,
+      "median_us": 533.951997756958,
+      "eff_gb_s": 125.68332786825968,
+      "overlap_decode_us": 4561.344146728516,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0478487285601301
+    },
+    {
+      "concurrent_pairs": 2,
+      "size_mib": 256,
+      "median_us": 776.3839960098267,
+      "eff_gb_s": 345.75088793638974,
+      "overlap_decode_us": 4513.855934143066,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0369395619683164
+    },
+    {
+      "concurrent_pairs": 2,
+      "size_mib": 512,
+      "median_us": 1490.0799989700317,
+      "eff_gb_s": 360.2967037817394,
+      "overlap_decode_us": 4625.504016876221,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0625877695524821
+    },
+    {
+      "concurrent_pairs": 3,
+      "size_mib": 64,
+      "median_us": 538.2400155067444,
+      "eff_gb_s": 124.6820415922032,
+      "overlap_decode_us": 4556.960105895996,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0468416106000424
+    },
+    {
+      "concurrent_pairs": 3,
+      "size_mib": 256,
+      "median_us": 769.7280049324036,
+      "eff_gb_s": 348.7406645982351,
+      "overlap_decode_us": 4500.0,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0337565258921548
+    },
+    {
+      "concurrent_pairs": 3,
+      "size_mib": 512,
+      "median_us": 1486.5599870681763,
+      "eff_gb_s": 361.1498470766913,
+      "overlap_decode_us": 4560.512065887451,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0476575798935701
+    },
+    {
+      "concurrent_pairs": 4,
+      "size_mib": 64,
+      "median_us": 534.6239805221558,
+      "eff_gb_s": 125.52535322949078,
+      "overlap_decode_us": 4511.040210723877,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0362927236439399
+    },
+    {
+      "concurrent_pairs": 4,
+      "size_mib": 256,
+      "median_us": 770.3679800033569,
+      "eff_gb_s": 348.4509519708105,
+      "overlap_decode_us": 4497.568130493164,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0331978678981972
+    },
+    {
+      "concurrent_pairs": 4,
+      "size_mib": 512,
+      "median_us": 1486.2079620361328,
+      "eff_gb_s": 361.23538947031125,
+      "overlap_decode_us": 4471.104145050049,
+      "base_decode_us": 4353.055953979492,
+      "decode_slowdown_ratio": 1.0271184639753226
+    }
+  ]
+}

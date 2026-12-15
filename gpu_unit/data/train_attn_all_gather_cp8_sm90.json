@@ -1,0 +1,10125 @@
+{
+ "device": "NVIDIA H200",
+ "entries": [
+  {
+   "rank": 0,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    52.95528030395508,
+    211.42632293701172
+   ]
+  },
+  {
+   "rank": 1,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    53.595855712890625,
+    210.41559600830078
+   ]
+  },
+  {
+   "rank": 2,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    52.8544807434082,
+    210.88699340820312
+   ]
+  },
+  {
+   "rank": 3,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    54.32566452026367,
+    210.22412872314453
+   ]
+  },
+  {
+   "rank": 4,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    54.22910499572754,
+    210.4713134765625
+   ]
+  },
+  {
+   "rank": 5,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    52.97395133972168,
+    210.2711639404297
+   ]
+  },
+  {
+   "rank": 6,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    54.99551963806152,
+    210.2411346435547
+   ]
+  },
+  {
+   "rank": 7,
+   "world": 8,
+   "rows": 16384,
+   "ends": [
+    0,
+    131072
+   ],
+   "comm": "all_gather",
+   "primitives": {
+    "linear_qkv": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        3072
+       ],
+       "stride": [
+        3072,
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      }
+     ],
+     "output": {
+      "store": 5,
+      "shape": [
+       16384,
+       1,
+       17408
+      ],
+      "stride": [
+       17408,
+       17408,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 570425344
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 2,
+       "shape": [
+        17408,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 106954752
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 6144
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        3072
+       ],
+       "stride": [
+        3072,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 100663296
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 65536
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 671154176,
+      "backward": 212490240
+     }
+    },
+    "q_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 3,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        524288,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 2,
+       "shape": [
+        524288
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 270533120,
+      "backward": 268976640
+     }
+    },
+    "k_layernorm": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8192,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      },
+      {
+       "store": 1,
+       "shape": [
+        256
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 512
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       1,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     "saved": [
+      {
+       "store": 2,
+       "shape": [
+        32768,
+        256
+       ],
+       "stride": [
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        32768
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 131072
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 33686016,
+      "backward": 17318400
+     }
+    },
+    "core_attention": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 2,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        17408,
+        8704,
+        1
+       ],
+       "offset": 8448,
+       "dtype": "bfloat16",
+       "nbytes": 570425344
+      }
+     ],
+     "output": {
+      "store": 4,
+      "shape": [
+       16384,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 3,
+       "shape": [
+        16384,
+        2,
+        256
+       ],
+       "stride": [
+        512,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 16777216
+      },
+      {
+       "store": 4,
+       "shape": [
+        16384,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 5,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 6,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 7,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 8,
+       "shape": [
+        2
+       ],
+       "stride": [
+        1
+       ],
+       "offset": 0,
+       "dtype": "int32",
+       "nbytes": 8
+      },
+      {
+       "store": 9,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      },
+      {
+       "store": 10,
+       "shape": [
+        32,
+        16384
+       ],
+       "stride": [
+        16384,
+        1
+       ],
+       "offset": 0,
+       "dtype": "float32",
+       "nbytes": 2097152
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 1363158528,
+      "backward": 2959639552
+     }
+    },
+    "output_gate": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        16384,
+        1,
+        32,
+        256
+       ],
+       "stride": [
+        8192,
+        8192,
+        256,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 268435456,
+      "backward": 536870912
+     }
+    },
+    "linear_proj": {
+     "inputs": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "output": {
+      "store": 2,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     "saved": [
+      {
+       "store": 0,
+       "shape": [
+        16384,
+        1,
+        8192
+       ],
+       "stride": [
+        8192,
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 268435456
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      },
+      {
+       "store": 1,
+       "shape": [
+        3072,
+        8192
+       ],
+       "stride": [
+        8192,
+        1
+       ],
+       "offset": 0,
+       "dtype": "bfloat16",
+       "nbytes": 50331648
+      }
+     ],
+     "peak_delta_bytes": {
+      "forward": 100663296,
+      "backward": 318767104
+     }
+    }
+   },
+   "whole_storage": {
+    "inputs": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       1,
+       3072
+      ],
+      "stride": [
+       3072,
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 4,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     },
+     {
+      "store": 5,
+      "shape": [
+       256
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 512
+     }
+    ],
+    "output": {
+     "store": 28,
+     "shape": [
+      16384,
+      1,
+      3072
+     ],
+     "stride": [
+      3072,
+      3072,
+      1
+     ],
+     "offset": 0,
+     "dtype": "bfloat16",
+     "nbytes": 100663296
+    },
+    "saved": [
+     {
+      "store": 0,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 3,
+      "shape": [
+       17408,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 106954752
+     },
+     {
+      "store": 2,
+      "shape": [
+       3072
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 6144
+     },
+     {
+      "store": 6,
+      "shape": [
+       16384,
+       3072
+      ],
+      "stride": [
+       3072,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 100663296
+     },
+     {
+      "store": 7,
+      "shape": [
+       16384
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 65536
+     },
+     {
+      "store": 8,
+      "shape": [
+       524288,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 9,
+      "shape": [
+       524288
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 10,
+      "shape": [
+       32768,
+       256
+      ],
+      "stride": [
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 11,
+      "shape": [
+       32768
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 131072
+     },
+     {
+      "store": 12,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 13,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 14,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 15,
+      "shape": [
+       16384,
+       1,
+       1,
+       64
+      ],
+      "stride": [
+       64,
+       64,
+       64,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 2097152
+     },
+     {
+      "store": 16,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 17,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 18,
+      "shape": [
+       16384,
+       2,
+       256
+      ],
+      "stride": [
+       512,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 16777216
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 20,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 21,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 22,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 23,
+      "shape": [
+       2
+      ],
+      "stride": [
+       1
+      ],
+      "offset": 0,
+      "dtype": "int32",
+      "nbytes": 8
+     },
+     {
+      "store": 24,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 25,
+      "shape": [
+       32,
+       16384
+      ],
+      "stride": [
+       16384,
+       1
+      ],
+      "offset": 0,
+      "dtype": "float32",
+      "nbytes": 2097152
+     },
+     {
+      "store": 19,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 26,
+      "shape": [
+       16384,
+       1,
+       32,
+       256
+      ],
+      "stride": [
+       8192,
+       8192,
+       256,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 27,
+      "shape": [
+       16384,
+       1,
+       8192
+      ],
+      "stride": [
+       8192,
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 268435456
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     },
+     {
+      "store": 1,
+      "shape": [
+       3072,
+       8192
+      ],
+      "stride": [
+       8192,
+       1
+      ],
+      "offset": 0,
+      "dtype": "bfloat16",
+      "nbytes": 50331648
+     }
+    ]
+   },
+   "retained_bytes": 1608712224,
+   "peak_and_time": [
+    3169003008.0,
+    4618686976.0,
+    54.44753456115723,
+    209.85311889648438
+   ]
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+  "device": "NVIDIA H200",
+  "dry_run": false,
+  "n_layers": 24,
+  "rows": [
+    {
+      "comp_solo_us": 4188.416,
+      "compute_overlap_slowdown": 1.0215,
+      "h2d_overlap_efficiency": 0.979,
+      "h2d_solo_us": 4861.28,
+      "layer_pipe_depth": 1,
+      "pipelined_us": 5144.016,
+      "serial_us": 9170.464
+    },
+    {
+      "comp_solo_us": 4188.416,
+      "compute_overlap_slowdown": 1.0177,
+      "h2d_overlap_efficiency": 0.9826,
+      "h2d_solo_us": 4861.28,
+      "layer_pipe_depth": 2,
+      "pipelined_us": 5302.432,
+      "serial_us": 9170.464
+    },
+    {
+      "comp_solo_us": 4188.416,
+      "compute_overlap_slowdown": 1.0189,
+      "h2d_overlap_efficiency": 0.9815,
+      "h2d_solo_us": 4861.28,
+      "layer_pipe_depth": 4,
+      "pipelined_us": 5664.352,
+      "serial_us": 9170.464
+    },
+    {
+      "comp_solo_us": 4188.416,
+      "compute_overlap_slowdown": 1.0155,
+      "h2d_overlap_efficiency": 0.9848,
+      "h2d_solo_us": 4861.28,
+      "layer_pipe_depth": 8,
+      "pipelined_us": 6354.304,
+      "serial_us": 9170.464
+    },
+    {
+      "comp_solo_us": 4188.416,
+      "compute_overlap_slowdown": 1.0002,
+      "h2d_overlap_efficiency": 0.9998,
+      "h2d_solo_us": 4861.28,
+      "layer_pipe_depth": 24,
+      "pipelined_us": 9051.456,
+      "serial_us": 9170.464
+    }
+  ],
+  "schema": "mopd_layer_pipe_overlap_sm90_v1",
+  "summary": {
+    "compute_overlap_slowdown": 1.0177,
+    "h2d_overlap_efficiency": 0.9826,
+    "nvlink_overlap_efficiency": 0.8434
+  },
+  "total_delta_mib": 256
+}

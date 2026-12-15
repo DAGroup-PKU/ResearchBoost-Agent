@@ -1,0 +1,194 @@
+[
+  {
+    "device": "NVIDIA H200",
+    "rank": 0,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649232,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 16640.600273851305,
+    "optimizer_samples_ms": [
+      16640.600273851305,
+      16355.790412984788,
+      16469.103750074282,
+      16652.773421024904,
+      16695.599579019472
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 1,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 16558.16962593235,
+    "optimizer_samples_ms": [
+      17077.31715287082,
+      16374.265971127898,
+      15851.55035299249,
+      16558.16962593235,
+      16603.973007993773
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 2,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 16598.022185033187,
+    "optimizer_samples_ms": [
+      13563.900826964527,
+      14329.097114037722,
+      16674.177804030478,
+      16598.022185033187,
+      16697.62824801728
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 3,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 16406.6055000294,
+    "optimizer_samples_ms": [
+      17142.406307160854,
+      16250.461156014353,
+      15723.102255957201,
+      16406.6055000294,
+      16509.59187815897
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 4,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 14234.796600881964,
+    "optimizer_samples_ms": [
+      14147.707250900567,
+      14234.796600881964,
+      14206.733131082729,
+      14372.20429093577,
+      14247.857046080753
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 5,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 13745.728999143466,
+    "optimizer_samples_ms": [
+      13772.531724069268,
+      13753.823955077678,
+      13728.494592010975,
+      13745.728999143466,
+      13728.696153033525
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 6,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649044,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 14199.554450111464,
+    "optimizer_samples_ms": [
+      14199.554450111464,
+      13848.55871880427,
+      14328.009811928496,
+      14147.769694915041,
+      14225.233600009233
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 7,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649028,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 14096.22918209061,
+    "optimizer_samples_ms": [
+      13736.623027129099,
+      14193.950928049162,
+      14037.464573048055,
+      14096.22918209061,
+      14229.824425885454
+    ]
+  }
+]

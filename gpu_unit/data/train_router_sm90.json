@@ -1,0 +1,30 @@
+{
+    "device": "NVIDIA H200",
+    "rows": 384,
+    "width": 3072,
+    "experts": 256,
+    "topk": 8,
+    "changed_rows": 384,
+    "inputs": [
+        {
+            "differing_rows": 0,
+            "relative_l2": {
+                "weights": 1.1654205991362687e-06,
+                "input_grad": 0.0008938565151765943,
+                "router_grad": 0.0008839186048135161
+            },
+            "min_expert_rows": 4,
+            "max_expert_rows": 22
+        },
+        {
+            "differing_rows": 0,
+            "relative_l2": {
+                "weights": 1.1731525546565535e-06,
+                "input_grad": 0.0009384661680087447,
+                "router_grad": 0.0009238803759217262
+            },
+            "min_expert_rows": 5,
+            "max_expert_rows": 24
+        }
+    ]
+}

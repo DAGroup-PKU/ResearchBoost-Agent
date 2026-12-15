@@ -1,0 +1,32 @@
+[
+  {
+    "backup": 0,
+    "held_rank_steps": 24,
+    "kernel_pairs": 15,
+    "median_span_us": 1869.48974609375,
+    "measured_duration_overlap_error": 0.021265188125635104,
+    "median_serial_error": 0.5177831258625216,
+    "calibrated_duration_overlap_error": 0.09118205941734864,
+    "matched_window": {
+      "steps": 12,
+      "profile_ms": 1.87896240234375,
+      "event_ms": 1.7492160201072693,
+      "relative_difference": 0.07417401895766074
+    }
+  },
+  {
+    "backup": 1,
+    "held_rank_steps": 24,
+    "kernel_pairs": 15,
+    "median_span_us": 2050.8486328125,
+    "measured_duration_overlap_error": 0.043109377524375714,
+    "median_serial_error": 0.5775409660002874,
+    "calibrated_duration_overlap_error": 0.2137057405496346,
+    "matched_window": {
+      "steps": 12,
+      "profile_ms": 2.0589609375,
+      "event_ms": 1.583344042301178,
+      "relative_difference": 0.3003875863312542
+    }
+  }
+]

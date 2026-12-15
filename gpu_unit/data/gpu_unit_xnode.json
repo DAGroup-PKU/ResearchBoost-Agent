@@ -1,0 +1,329 @@
+{
+ "world": 16,
+ "node": 8,
+ "device": "8x 141GB-class GPU (NVLink node), 2 nodes over 200Gb/s RoCE",
+ "torch": "2.13.0+cu130",
+ "nccl": "2.29.7",
+ "cases": [
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 24576,
+   "gpu_us": 41.73,
+   "host_us": 43.92,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 24576,
+   "gpu_us": 39.17,
+   "host_us": 34.87,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 24576,
+   "gpu_us": 42.89,
+   "host_us": 32.41,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 24576,
+   "gpu_us": 28.33,
+   "host_us": 37.34,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 24576,
+   "gpu_us": 29.52,
+   "host_us": 59.7,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 98304,
+   "gpu_us": 45.73,
+   "host_us": 44.36,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 98304,
+   "gpu_us": 55.19,
+   "host_us": 27.65,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 98304,
+   "gpu_us": 51.94,
+   "host_us": 27.98,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 98304,
+   "gpu_us": 24.91,
+   "host_us": 26.94,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 98304,
+   "gpu_us": 27.59,
+   "host_us": 49.62,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 393216,
+   "gpu_us": 69.23,
+   "host_us": 34.63,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 393216,
+   "gpu_us": 55.41,
+   "host_us": 34.03,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 393216,
+   "gpu_us": 50.83,
+   "host_us": 32.34,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 393216,
+   "gpu_us": 26.63,
+   "host_us": 36.64,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 393216,
+   "gpu_us": 41.16,
+   "host_us": 57.56,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 1572864,
+   "gpu_us": 82.1,
+   "host_us": 26.77,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 1572864,
+   "gpu_us": 68.77,
+   "host_us": 30.04,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 1572864,
+   "gpu_us": 69.94,
+   "host_us": 30.58,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 1572864,
+   "gpu_us": 39.72,
+   "host_us": 24.45,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 1572864,
+   "gpu_us": 42.34,
+   "host_us": 46.16,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 6291456,
+   "gpu_us": 119.72,
+   "host_us": 50.7,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 6291456,
+   "gpu_us": 83.76,
+   "host_us": 27.63,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 6291456,
+   "gpu_us": 82.67,
+   "host_us": 31.5,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 6291456,
+   "gpu_us": 68.27,
+   "host_us": 27.15,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 6291456,
+   "gpu_us": 69.54,
+   "host_us": 52.31,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 25165824,
+   "gpu_us": 224.67,
+   "host_us": 41.98,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 25165824,
+   "gpu_us": 151.39,
+   "host_us": 41.73,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 25165824,
+   "gpu_us": 146.95,
+   "host_us": 32.55,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 25165824,
+   "gpu_us": 162.89,
+   "host_us": 24.76,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 25165824,
+   "gpu_us": 141.13,
+   "host_us": 48.89,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 100663296,
+   "gpu_us": 603.06,
+   "host_us": 27.28,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 100663296,
+   "gpu_us": 447.42,
+   "host_us": 27.83,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 100663296,
+   "gpu_us": 407.77,
+   "host_us": 36.88,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 100663296,
+   "gpu_us": 445.49,
+   "host_us": 32.27,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 100663296,
+   "gpu_us": 476.39,
+   "host_us": 64.66,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_reduce",
+   "ranks": 16,
+   "bytes": 402653184,
+   "gpu_us": 1800.82,
+   "host_us": 30.38,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_all_gather",
+   "ranks": 16,
+   "bytes": 402653184,
+   "gpu_us": 1263.07,
+   "host_us": 32.73,
+   "case": "xnode"
+  },
+  {
+   "op": "flat_reduce_scatter",
+   "ranks": 16,
+   "bytes": 402653184,
+   "gpu_us": 1219.74,
+   "host_us": 48.04,
+   "case": "xnode"
+  },
+  {
+   "op": "node_all_reduce",
+   "ranks": 16,
+   "bytes": 402653184,
+   "gpu_us": 1554.83,
+   "host_us": 37.34,
+   "case": "xnode"
+  },
+  {
+   "op": "swap",
+   "ranks": 16,
+   "bytes": 402653184,
+   "gpu_us": 1891.22,
+   "host_us": 86.34,
+   "case": "xnode"
+  }
+ ]
+}

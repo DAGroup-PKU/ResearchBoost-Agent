@@ -1,0 +1,94 @@
+{
+  "device": "NVIDIA H200",
+  "entries": [
+    {
+      "bytes_per_rank": 402653184,
+      "effective_gb_s": 22.665726694836255,
+      "experts_moved": 1,
+      "median_max_rank_us": 17764.84775543213,
+      "pattern": "intra_ring"
+    },
+    {
+      "bytes_per_rank": 805306368,
+      "effective_gb_s": 22.691794286737345,
+      "experts_moved": 2,
+      "median_max_rank_us": 35488.8801574707,
+      "pattern": "intra_ring"
+    },
+    {
+      "bytes_per_rank": 1610612736,
+      "effective_gb_s": 22.63718320827315,
+      "experts_moved": 4,
+      "median_max_rank_us": 71148.99063110352,
+      "pattern": "intra_ring"
+    },
+    {
+      "bytes_per_rank": 3221225472,
+      "effective_gb_s": 22.700426024521867,
+      "experts_moved": 8,
+      "median_max_rank_us": 141901.54266357422,
+      "pattern": "intra_ring"
+    },
+    {
+      "bytes_per_rank": 402653184,
+      "effective_gb_s": 19.88693631083372,
+      "experts_moved": 1,
+      "median_max_rank_us": 20247.119903564453,
+      "pattern": "cross_rail"
+    },
+    {
+      "bytes_per_rank": 805306368,
+      "effective_gb_s": 19.983081856180583,
+      "experts_moved": 2,
+      "median_max_rank_us": 40299.407958984375,
+      "pattern": "cross_rail"
+    },
+    {
+      "bytes_per_rank": 1610612736,
+      "effective_gb_s": 19.963587390741782,
+      "experts_moved": 4,
+      "median_max_rank_us": 80677.52075195312,
+      "pattern": "cross_rail"
+    },
+    {
+      "bytes_per_rank": 3221225472,
+      "effective_gb_s": 20.076763300283925,
+      "experts_moved": 8,
+      "median_max_rank_us": 160445.4574584961,
+      "pattern": "cross_rail"
+    },
+    {
+      "bytes_per_rank": 402653184,
+      "effective_gb_s": 19.958778212142597,
+      "experts_moved": 1,
+      "median_max_rank_us": 20174.240112304688,
+      "pattern": "cross_skew_2x"
+    },
+    {
+      "bytes_per_rank": 805306368,
+      "effective_gb_s": 21.36570844644126,
+      "experts_moved": 2,
+      "median_max_rank_us": 37691.53594970703,
+      "pattern": "cross_skew_2x"
+    },
+    {
+      "bytes_per_rank": 1610612736,
+      "effective_gb_s": 21.410611614755865,
+      "experts_moved": 4,
+      "median_max_rank_us": 75224.9755859375,
+      "pattern": "cross_skew_2x"
+    },
+    {
+      "bytes_per_rank": 3221225472,
+      "effective_gb_s": 21.426267527318014,
+      "experts_moved": 8,
+      "median_max_rank_us": 150340.01922607422,
+      "pattern": "cross_skew_2x"
+    }
+  ],
+  "ranks_per_node": 4,
+  "roce_bw_mb_s": 19998.31652955549,
+  "roce_lat_us": 30.7,
+  "shuffle_bytes_per_expert": 402653184,
+  "world": 8
+}

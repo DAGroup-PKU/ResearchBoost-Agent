@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+*.dylib
+*.so
+cpp/bench_cpp
+.venv/
+gpu_unit/go.sh
+results/

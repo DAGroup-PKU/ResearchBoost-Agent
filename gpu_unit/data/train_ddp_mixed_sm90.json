@@ -1,0 +1,24 @@
+{
+    "device": "NVIDIA H200",
+    "rank": 0,
+    "overlap": false,
+    "buffers": {
+        "parameters": 20642921472,
+        "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": false,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 45791821440,
+    "allocated_after_step": 107728299008,
+    "optimizer_ms": 94.33858096599579,
+    "optimizer_samples_ms": [
+        96.07863891869783,
+        94.35005602426827,
+        94.31824716739357,
+        94.33858096599579,
+        94.32664001360536
+    ]
+}

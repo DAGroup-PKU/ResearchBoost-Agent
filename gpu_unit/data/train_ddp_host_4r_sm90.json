@@ -1,0 +1,98 @@
+[
+  {
+    "device": "NVIDIA H200",
+    "rank": 0,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649232,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 13812.345793936402,
+    "optimizer_samples_ms": [
+      13842.487761983648,
+      13822.842977009714,
+      13801.005815854296,
+      13779.44946102798,
+      13812.345793936402
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 1,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 13900.524681899697,
+    "optimizer_samples_ms": [
+      13896.187338978052,
+      13906.664287904277,
+      13900.524681899697,
+      13895.0719719287,
+      13924.114451976493
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 2,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 13532.879980979487,
+    "optimizer_samples_ms": [
+      13528.711140155792,
+      13524.010762106627,
+      13543.021276826039,
+      13535.117177991197,
+      13532.879980979487
+    ]
+  },
+  {
+    "device": "NVIDIA H200",
+    "rank": 3,
+    "overlap": false,
+    "buffers": {
+      "parameters": 20642921472,
+      "gradients": 41285842944
+    },
+    "allocated_after_ddp": 61929552896,
+    "buckets": 2,
+    "host_optimizer": true,
+    "threads": 1,
+    "optimizer_elements": 7631970240,
+    "optimizer_state_bytes": 91583649248,
+    "allocated_after_step": 61929552896,
+    "optimizer_ms": 13485.789177007973,
+    "optimizer_samples_ms": [
+      13503.704705042765,
+      13487.30596085079,
+      13485.789177007973,
+      13421.24712606892,
+      13419.541198993102
+    ]
+  }
+]

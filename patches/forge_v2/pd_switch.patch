@@ -1,0 +1,155 @@
+diff --git a/slime/rollout/pd_coordinator.py b/slime/rollout/pd_coordinator.py
+--- a/slime/rollout/pd_coordinator.py
++++ b/slime/rollout/pd_coordinator.py
+@@ -1,10 +1,2 @@
+-"""Slime disaggregated P/D/F rollout coordinator (baseline static implementation).
+-
+-Baseline behavior:
+-  - Fixed static P/D roles from switches.json (`initial_roles`).
+-  - FIFO prefill ordering.
+-  - Naive round-robin routing of prefill completions to decode ranks.
+-  - No dynamic role switching, no speculative `F` lane routing, no live KV
+-    migration, and no tool-wait PCIe KV offload (controlled by switches.json).
+-"""
++"""Online, forecast-aware disaggregated P/D/F rollout coordinator."""
+ from __future__ import annotations
+@@ -35,12 +27,69 @@
+         self._rr_cursor = 0
++        self._desired = list(self.initial_roles)
++        self._projected = [0] * self.n_ranks
++        self._backlog = 0
++
++    @staticmethod
++    def _work(t: dict) -> float:
++        # Estimate serial path length in decode-token equivalents.
++        turns = float(t.get('est_turns_left') or 0)
++        decode = float(t.get('est_d') or t.get('est_d_rem') or 0)
++        tool = float(t.get('est_tool_ms') or 0)
++        return 180 * turns + decode + 0.15 * min(tool, 1500)
++
++    @staticmethod
++    def _queued_info(state: dict, tid: int) -> dict:
++        for key in ('traj', 'traj_info', 'trajs', 'trajectories', 'tid_info',
++                    'traj_infos', 'traj_state', 'prefill_info', 'trajectory_info'):
++            table = state.get(key)
++            if isinstance(table, dict):
++                row = table.get(tid)
++            elif isinstance(table, (list, tuple)) and 0 <= tid < len(table):
++                row = table[tid]
++            else:
++                continue
++            if isinstance(row, dict):
++                return row
++        return {}
++
++    def _scale_decode(self, active: int) -> None:
++        # Grow decode capacity monotonically, so no live KV needs evacuation.
++        p = [r for r, role in enumerate(self._desired) if role == 'P']
++        slack = min(4, self._backlog // 4)
++        if len(p) == 5 and active >= 10 + slack:
++            self._desired[p[-1]] = 'F'
++        elif len(p) == 4 and active >= 21 + slack:
++            self._desired[p[1]] = 'F'
++        elif len(p) == 3 and active >= 35:
++            # Five speculative engines can admit 40 concurrent requests.
++            # Capture a bulk decoder before speculative slots run out.
++            self._desired[p[-1]] = 'D'
+ 
+     def plan_step(self, state: dict) -> dict:
+         """Produce scheduling decisions using only arrival-time observable cluster state."""
++        order = list(state.get('prefill_q', []))
++        self._backlog = len(order)
++        self._projected = [0] * self.n_ranks
++        conc = state.get('rank_conc')
++        if conc is not None:
++            self._scale_decode(sum(conc[r] for r in range(self.n_ranks)))
++
++        # Start long chains early so tool waits overlap other work. Give
++        # a bounded head start to groups near the FIFO release frontier.
++        work, groups = {}, {}
++        for tid in order:
++            t = self._queued_info(state, tid)
++            work[tid] = self._work(t)
++            gid = t.get('gid', t.get('group_id'))
++            groups[tid] = gid if isinstance(gid, int) else 0
++        first = min(groups.values(), default=0)
++        order.sort(key=lambda i: -(work[i] + 300 / (1 + 0.4 * (groups[i] - first))))
++        fast = [i for i in order if work[i] >= 480 or (groups[i] == first and work[i] >= 300)]
+         return {
+-            "roles": list(self.initial_roles),
+-            "prefill_order": list(state.get("prefill_q", [])),
+-            "route_fast": [],
++            'roles': list(self._desired),
++            'prefill_order': order,
++            'route_fast': fast,
+             "route_target": {},
+             "migrate_kv": [],
+             "offload_tool_kv": self.kv_offload_enabled,
+         }
+@@ -53,7 +102,7 @@
+         traj_info: dict,
+         want_fast: bool,
+     ) -> int | None:
+-        """Naive round-robin selection among decode ranks with available concurrency and KV room."""
++        """Choose a feasible decode rank using marginal load and transfer locality."""
+         roles = state["roles"]
+         rank_conc = state["rank_conc"]
+         rank_kv = state["rank_kv"]
+@@ -72,9 +121,26 @@
+             and rank_kv[r] + need_kv <= self.hbm_kv_tokens
+         ]
+ 
+-        pool = (f_ranks or d_ranks) if want_fast else (d_ranks or f_ranks)
++        pool = d_ranks + f_ranks
+         if not pool:
+             return None
+-        chosen = pool[self._rr_cursor % len(pool)]
+-        self._rr_cursor += 1
++        urgent = want_fast or self._work(traj_info) >= 480
++        spare = max(0, 20 - sum(rank_conc[r] for r in range(self.n_ranks)) - min(8, self._backlog))
++
++        def cost(r):
++            # Account for assignments made against the same scheduling snapshot.
++            n = max(rank_conc[r], self._projected[r])
++            if roles[r] == 'F':
++                load = 1.6 * n + 1.8 * max(0, n - 4)
++            else:
++                load = 0.75 * n + (11.0 if urgent else -2.0) + 0.7 * spare
++            fill = (rank_kv[r] + need_kv) / self.hbm_kv_tokens
++            load += 6 * fill + 60 * max(0, fill - 0.75)
++            if r // self.node_size != src_rank // self.node_size:
++                load += 1.0 + min(2.0, 50 * need_kv / self.hbm_kv_tokens)
++            return load, (r - self._rr_cursor) % self.n_ranks
++
++        chosen = min(pool, key=cost)
++        self._projected[chosen] = max(rank_conc[chosen], self._projected[chosen]) + 1
++        self._rr_cursor = (chosen + 1) % self.n_ranks
+         return int(chosen)
+diff --git a/switches.json b/switches.json
+--- a/switches.json
++++ b/switches.json
+@@ -1,17 +1,17 @@
+ {
+   "chunked_prefill_size": 8192,
+   "initial_roles": [
+     "P",
+-    "D",
+-    "D",
+-    "D",
++    "F",
++    "P",
++    "F",
+     "P",
+-    "D",
+-    "D",
+-    "D"
++    "F",
++    "P",
++    "P"
+   ],
+   "kv_offload_enabled": false,
+   "max_d_conc": 32,
+-  "max_f_conc": 4,
++  "max_f_conc": 8,
+   "spec_num_draft_tokens": 3
+ }

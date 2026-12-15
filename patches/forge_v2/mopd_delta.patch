@@ -1,0 +1,238 @@
+--- a/slime/backends/sglang_utils/teacher_router.py
++++ b/slime/backends/sglang_utils/teacher_router.py
+@@ -1,44 +1,95 @@
+-"""Baseline teacher router for Slime + SGLang multi-teacher logprob scoring."""
++"""Cache-aware online routing for multi-teacher logprob scoring."""
+ from __future__ import annotations
+ 
+ 
+ class TeacherRouter:
+-    """Baseline online router: stays on the current resident teacher if queued, else picks longest queue."""
++    """Prefer local reuse while distributing cold teachers across ranks."""
+ 
+     def __init__(
+         self,
+         n_ranks: int,
+         node_size: int,
+         n_teachers: int,
+         k_hbm: int,
+         k_dram: int,
+         delta_bytes: list[int],
+         switches: dict,
+     ):
+         self.n_ranks = int(n_ranks)
+         self.node_size = int(node_size)
+         self.n_teachers = int(n_teachers)
+         self.k_hbm = int(k_hbm)
+         self.k_dram = int(k_dram)
+         self.delta_bytes = list(delta_bytes)
+         self.switches = dict(switches)
+ 
++        # Mirror the manager's pinned FIFO. Offsets 0, 1, 3 spread hot
++        # replicas without repeating a pair across the eight ranks.
++        self._dram = [
++            dict.fromkeys(self._warm_order(r)[:self.k_dram])
++            for r in range(self.n_ranks)
++        ]
++        self._turn = 0
++        self._waiting: dict[int, tuple[int, int]] = {}
++
++    def _warm_order(self, rank: int) -> list[int]:
++        def key(t):
++            offset = (t - rank) % self.n_ranks
++            return (offset != 0, t // self.n_ranks, offset not in (1, 3), offset)
++
++        return sorted(range(self.n_teachers), key=key)
++
+     def select_action(self, state: dict) -> dict:
+         """Choose target teacher and optional prefetch hints for `state["active_rank"]`."""
+         rank = int(state["active_rank"])
+         queue_lens = state["queue_lens"]
+         hbm_slots = state["hbm_slots"][rank]
+ 
+-        # Stay on the teacher currently in slot 0 if it still has queued requests.
+-        cur = hbm_slots[0] if hbm_slots else None
+-        if cur is not None and queue_lens[cur] > 0:
+-            target = cur
+-        else:
+-            # Otherwise pick the teacher with the longest waiting queue.
+-            target = max(range(self.n_teachers), key=lambda t: (queue_lens[t], -t))
++        # First observation approximates FIFO urgency without inspecting
++        # future arrivals. Remember the size of the oldest observed cohort.
++        self._turn += 1
++        for t in range(self.n_teachers):
++            if queue_lens[t] > 0:
++                self._waiting.setdefault(t, (self._turn, queue_lens[t]))
++            else:
++                self._waiting.pop(t, None)
++
++        pinned = self._dram[rank]
++        resident = set()
++        sole = set()
++        for r in range(self.n_ranks):
++            peer_slots = set(state["hbm_slots"][r])
++            resident.update(peer_slots)
++            if r != rank:
++                options = self._waiting.keys() & (peer_slots | self._dram[r].keys())
++                if len(options) == 1:
++                    sole.update(options)
++        cached = resident.union(*self._dram)
++
++        def priority(t):
++            # Preserve a peer's sole local option within a locality tier.
++            # An NVMe reload of remote HBM weights is the last resort.
++            if t in hbm_slots:
++                tier = 4
++            elif t in pinned:
++                tier = 2 if t in resident else 3
++            elif t not in cached:
++                tier = 1
++            else:
++                tier = -1 if t in resident else 0
++            first, count = self._waiting[t]
++            return (tier, t not in sole, -first, count, queue_lens[t], -self.delta_bytes[t], -t)
++
++        target = max(self._waiting, key=priority, default=0)
++        if self._waiting:
++            self._waiting.pop(target)
++            if target not in hbm_slots and target not in pinned:
++                if len(pinned) >= self.k_dram:
++                    del pinned[next(iter(pinned))]
++                pinned[target] = None
+ 
+         return {
+             "target_teacher": int(target),
+             "prefetch_dram": [],
+             "prefetch_hbm": None,
+         }
+--- a/sglang/srt/weight_sync/delta_manager.py
++++ b/sglang/srt/weight_sync/delta_manager.py
+@@ -1,11 +1,11 @@
+-"""Baseline synchronous delta weight manager for SGLang multi-teacher serving."""
++"""Bounded two-tier delta cache for SGLang multi-teacher serving."""
+ from __future__ import annotations
+ 
+ from collections import deque
+ 
+ 
+ class DeltaManager:
+-    """Baseline manager: uses a single HBM slot with synchronous NVMe -> DRAM -> HBM loading."""
++    """Warm striped delta caches and retain applied teachers in LRU order."""
+ 
+     def __init__(self, runtime, switches: dict):
+         self.rt = runtime
+@@ -20,21 +20,26 @@
+         # Track per-rank pinned DRAM cache: teacher_id -> (dram_slot, ready_event_id | None)
+         self.dram_map: list[dict[int, tuple[int, str | None]]] = [{} for _ in range(self.n_ranks)]
+         self.dram_fifo: list[deque[int]] = [deque() for _ in range(self.n_ranks)]
++        # Unallocated slots precede occupied slots in the replacement order.
++        self.width = self.k_hbm if self.switches.get("enable_hbm_double_buffer") else 1
++        self.slot_order = [deque(range(self.width)) for _ in range(self.n_ranks)]
++
++    def _warm_order(self, rank: int) -> list[int]:
++        def key(t):
++            offset = (t - rank) % self.n_ranks
++            return (offset != 0, t // self.n_ranks, offset not in (1, 3), offset)
++
++        return sorted(range(self.rt.n_teachers), key=key)
+ 
+     def on_init(self) -> None:
+-        """Initialize slot 0 on every rank with its starting teacher."""
+-        for r in range(self.n_ranks):
+-            init_t = r % self.rt.n_teachers
+-            self.rt.hbm_alloc_slot(r, 0)
+-            dram_slot = self.rt.dram_alloc(r, init_t)
+-            ev_nvme = self.rt.nvme_read_to_dram(r, init_t, dram_slot, async_bg=False)
+-            self.rt.sync_event(r, ev_nvme, target_stream="h2d")
+-            ev_h2d = self.rt.pcie_h2d_delta(r, init_t, dram_slot, 0, stream="h2d")
+-            self.rt.sync_event(r, ev_h2d, target_stream="compute")
+-            self.rt.gpu_apply_delta(r, 0, init_t, stream="compute")
+-            self.hbm_teacher[r][0] = init_t
+-            self.dram_map[r][init_t] = (dram_slot, None)
+-            self.dram_fifo[r].append(init_t)
++        """Prime HBM, then stage the rest of each rank's pinned working set."""
++        stripes = [self._warm_order(r) for r in range(self.n_ranks)]
++        for i in range(min(self.k_dram, self.rt.n_teachers)):
++            for r, stripe in enumerate(stripes):
++                if i < self.width:
++                    self._activate(r, stripe[i])
++                else:
++                    self._stage(r, stripe[i])
+ 
+     def _ensure_in_dram(self, rank: int, teacher_id: int, *, async_bg: bool = False) -> tuple[int, str | None]:
+         """Ensure `teacher_id` delta is staged in `rank`'s pinned host DRAM pool (FIFO eviction)."""
+@@ -52,29 +57,47 @@
+         self.dram_fifo[rank].append(teacher_id)
+         return dram_slot, ev_nvme
+ 
+-    def ensure_teacher_ready_and_score(
+-        self,
+-        rank: int,
+-        teacher_id: int,
+-        requests: list[dict],
+-    ) -> int:
+-        """Synchronously load `teacher_id` into HBM slot 0 (if not resident) and score `requests`."""
+-        slot_idx = 0
+-        current = self.hbm_teacher[rank][slot_idx]
+-
+-        if current != teacher_id:
+-            if current is not None:
+-                self.rt.gpu_revert_delta(rank, slot_idx, current, stream="compute")
+-            dram_slot, ev_nvme = self._ensure_in_dram(rank, teacher_id, async_bg=False)
+-            if ev_nvme is not None:
+-                self.rt.sync_event(rank, ev_nvme, target_stream="h2d")
+-                self.dram_map[rank][teacher_id] = (dram_slot, None)
++    def _stage(self, rank: int, teacher_id: int) -> int:
++        """Make the pinned delta available to subsequent operations on H2D."""
++        dram_slot, ev_nvme = self._ensure_in_dram(rank, teacher_id, async_bg=False)
++        if ev_nvme is not None:
++            self.rt.sync_event(rank, ev_nvme, target_stream="h2d")
++            self.dram_map[rank][teacher_id] = (dram_slot, None)
++        return dram_slot
++
++    def _activate(self, rank: int, teacher_id: int) -> int:
++        """Return a slot whose applied teacher is ready on the compute stream."""
++        slots = self.hbm_teacher[rank]
++        order = self.slot_order[rank]
++        if teacher_id in slots:
++            slot_idx = slots.index(teacher_id)
++        else:
++            slot_idx = order[0]
++            current = slots[slot_idx]
++            if current is None:
++                self.rt.hbm_alloc_slot(rank, slot_idx)
++            else:
++                # Prior scores and revert share compute; DMA must wait for both.
++                reverted = self.rt.gpu_revert_delta(rank, slot_idx, current, stream="compute")
++                self.rt.sync_event(rank, reverted, target_stream="h2d")
++            dram_slot = self._stage(rank, teacher_id)
+             ev_h2d = self.rt.pcie_h2d_delta(rank, teacher_id, dram_slot, slot_idx, stream="h2d")
+             self.rt.sync_event(rank, ev_h2d, target_stream="compute")
+             self.rt.gpu_apply_delta(rank, slot_idx, teacher_id, stream="compute")
+             self.hbm_teacher[rank][slot_idx] = teacher_id
+ 
++        order.remove(slot_idx)
++        order.append(slot_idx)
++        return slot_idx
++
++    def ensure_teacher_ready_and_score(
++        self,
++        rank: int,
++        teacher_id: int,
++        requests: list[dict],
++    ) -> int:
++        slot_idx = self._activate(rank, teacher_id)
+         self.rt.score_layer_batch(
+             rank,
+             teacher_id,
+             slot_idx,
+--- a/switches.json
++++ b/switches.json
+@@ -1,6 +1,6 @@
+ {
+   "dram_evict_policy": "fifo",
+-  "enable_hbm_double_buffer": false,
++  "enable_hbm_double_buffer": true,
+   "enable_nvlink_peer_reuse": false,
+   "layer_pipe_depth": 0,
+   "max_nvme_prefetch": 0,

@@ -1,0 +1,8 @@
+{
+  "projection_and_poll_write_0": 7.267999928444624,
+  "moe_push_poll_torch.bfloat16_write_0": 7.1379998698830605,
+  "moe_push_poll_torch.float32_write_0": 7.240000180900097,
+  "projection_and_poll_write_1": 7.323999889194965,
+  "moe_push_poll_torch.bfloat16_write_1": 7.23800016567111,
+  "moe_push_poll_torch.float32_write_1": 7.273999974131584
+}

@@ -1,0 +1,30 @@
+{
+  "fit_seed": 523,
+  "holdout_seed": 931,
+  "entries": [
+    {
+      "write": false,
+      "base_us": 22.807693029920934,
+      "per_active_us": 5.3010201231691925,
+      "min_active": 2,
+      "max_active": 35,
+      "training": 64,
+      "heldout": 64,
+      "in_range": 64,
+      "median_relative_error": 0.016986123290060495,
+      "p95_relative_error": 0.06387771108507254
+    },
+    {
+      "write": true,
+      "base_us": 22.546906367906544,
+      "per_active_us": 5.290361259234121,
+      "min_active": 2,
+      "max_active": 35,
+      "training": 64,
+      "heldout": 64,
+      "in_range": 64,
+      "median_relative_error": 0.01843914667853197,
+      "p95_relative_error": 0.06976472413601573
+    }
+  ]
+}

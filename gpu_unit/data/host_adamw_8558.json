@@ -1,0 +1,31 @@
+{
+  "cpu": "Intel Xeon Platinum 8558",
+  "container_image_id_prefix": "84a62c3b8555",
+  "cpu_quota": 8,
+  "dtype": "float32",
+  "fused": true,
+  "sample": {
+    "torch_version": "2.11.0+cu128",
+    "affinity_cpus": 192,
+    "workers": 8,
+    "threads": 1,
+    "sizes": [
+      16777216,
+      4194304,
+      1048576
+    ],
+    "per_param": true,
+    "step_max_seconds": [
+      0.031109376,
+      0.030933515,
+      0.030727407,
+      0.030594732000000003,
+      0.030361577,
+      0.030298636,
+      0.030250704000000003,
+      0.036570414,
+      0.040807791
+    ],
+    "seconds_per_gparam": 1.395425660269601
+  }
+}

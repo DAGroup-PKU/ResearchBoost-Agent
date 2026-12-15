@@ -1,0 +1,630 @@
+# gpu_unit/data/gpu_unit_node.json: 8x 141GB-class GPU (NVLink node), 2 nodes over 200Gb/s RoCE x8 torch 2.13.0+cu130 nccl 2.29.7
+# gpu_unit/data/gpu_unit_xnode.json: 8x 141GB-class GPU (NVLink node), 2 nodes over 200Gb/s RoCE x16 torch 2.13.0+cu130 nccl 2.29.7
+
+== kernel chain (wall, from idle)
+   gemm768 x8                         sim       290.3  real       301.6    -3.8%  PASS
+   gemm768 x48                        sim      1741.9  real      1696.1    +2.7%  PASS
+   gemm3072 x8                        sim      1008.4  real      1032.9    -2.4%  PASS
+   gemm3072 x48                       sim      6050.4  real      5883.9    +2.8%  PASS
+   tiny_add x100                      sim       585.0  real       604.8    -3.3%  PASS
+   tiny_add x600                      sim      3510.0  real      3571.2    -1.7%  PASS
+
+== NCCL all_reduce 8 GPU (net8 table)
+      0.023 MB                        sim        26.6  real        28.9    -7.8%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+      0.023 MB                        sim        24.1  real        25.0    -3.6%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+      0.023 MB                        sim       290.1  real       252.1   +15.1%  FAIL
+
+== NCCL all_gather 8 GPU (net8 table)
+      0.023 MB                        sim        26.2  real        22.5   +16.3%  FAIL
+
+== NCCL all_gather 8 GPU host launch
+      0.023 MB                        sim        24.7  real        25.0    -1.3%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+      0.023 MB                        sim       286.7  real       275.4    +4.1%  PASS
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+      0.023 MB                        sim        25.6  real        21.3   +20.0%  FAIL
+
+== NCCL reduce_scatter 8 GPU host launch
+      0.023 MB                        sim        25.5  real        30.4   -16.1%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+      0.023 MB                        sim       281.5  real       296.2    -5.0%  PASS
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+      0.023 MB                        sim        12.8  real        14.4   -11.5%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+      0.023 MB                        sim        10.9  real        11.6    -6.2%  PASS
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+      0.023 MB                        sim        10.4  real        11.6    -9.9%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+      0.023 MB                        sim        10.2  real        14.2   -28.2%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+      0.023 MB                        sim        10.1  real        14.2   -29.2%  FAIL
+
+== NCCL all_reduce 8 GPU (net8 table)
+      0.094 MB                        sim        26.8  real        25.0    +7.5%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+      0.094 MB                        sim        24.1  real        22.7    +6.3%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+      0.094 MB                        sim       292.4  real       242.9   +20.4%  FAIL
+
+== NCCL all_gather 8 GPU (net8 table)
+      0.094 MB                        sim        26.7  real        19.6   +36.3%  FAIL
+
+== NCCL all_gather 8 GPU host launch
+      0.094 MB                        sim        24.7  real        23.5    +5.0%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+      0.094 MB                        sim       291.9  real       237.6   +22.9%  FAIL
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+      0.094 MB                        sim        25.0  real        20.3   +22.7%  FAIL
+
+== NCCL reduce_scatter 8 GPU host launch
+      0.094 MB                        sim        25.5  real        24.9    +2.3%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+      0.094 MB                        sim       280.0  real       250.8   +11.6%  FAIL
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+      0.094 MB                        sim        13.2  real        15.7   -16.5%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+      0.094 MB                        sim        11.9  real        11.9    -0.0%  PASS
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+      0.094 MB                        sim        10.9  real        11.9    -8.4%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+      0.094 MB                        sim        11.2  real        12.1    -7.3%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+      0.094 MB                        sim        10.2  real        12.1   -15.5%  FAIL
+
+== NCCL all_reduce 8 GPU (net8 table)
+      0.375 MB                        sim        32.1  real        25.2   +27.7%  FAIL
+
+== NCCL all_reduce 8 GPU host launch
+      0.375 MB                        sim        24.1  real        23.0    +4.9%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+      0.375 MB                        sim       345.3  real       245.3   +40.8%  FAIL
+
+== NCCL all_gather 8 GPU (net8 table)
+      0.375 MB                        sim        31.6  real        20.9   +51.2%  FAIL
+
+== NCCL all_gather 8 GPU host launch
+      0.375 MB                        sim        24.7  real        24.4    +1.4%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+      0.375 MB                        sim       340.8  real       250.4   +36.1%  FAIL
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+      0.375 MB                        sim        31.1  real        20.9   +48.9%  FAIL
+
+== NCCL reduce_scatter 8 GPU host launch
+      0.375 MB                        sim        25.5  real        25.3    +0.9%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+      0.375 MB                        sim       336.8  real       258.5   +30.3%  FAIL
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+      0.375 MB                        sim        15.1  real        19.0   -20.8%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+      0.375 MB                        sim        17.8  real        15.5   +15.3%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+      0.375 MB                        sim        11.9  real        15.5   -23.3%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+      0.375 MB                        sim        16.5  real        15.2    +8.6%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+      0.375 MB                        sim        11.2  real        15.2   -26.2%  FAIL
+
+== NCCL all_reduce 8 GPU (net8 table)
+      1.500 MB                        sim        43.2  real        40.4    +7.1%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+      1.500 MB                        sim        24.1  real        23.2    +4.0%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+      1.500 MB                        sim       456.3  real       350.7   +30.1%  FAIL
+
+== NCCL all_gather 8 GPU (net8 table)
+      1.500 MB                        sim        31.7  real        24.2   +30.8%  FAIL
+
+== NCCL all_gather 8 GPU host launch
+      1.500 MB                        sim        24.7  real        30.8   -19.9%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+      1.500 MB                        sim       341.5  real       276.2   +23.6%  FAIL
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+      1.500 MB                        sim        29.7  real        24.5   +21.3%  FAIL
+
+== NCCL reduce_scatter 8 GPU host launch
+      1.500 MB                        sim        25.5  real        26.0    -1.9%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+      1.500 MB                        sim       322.8  real       263.9   +22.3%  FAIL
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+      1.500 MB                        sim        24.4  real        25.4    -4.3%  PASS
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+      1.500 MB                        sim        41.1  real        21.2   +93.6%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+      1.500 MB                        sim        17.8  real        21.2   -16.0%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+      1.500 MB                        sim        36.9  real        20.7   +78.3%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+      1.500 MB                        sim        16.5  real        20.7   -20.2%  FAIL
+
+== NCCL all_reduce 8 GPU (net8 table)
+      6.000 MB                        sim        72.5  real        66.3    +9.4%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+      6.000 MB                        sim        24.1  real        23.5    +2.5%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+      6.000 MB                        sim       749.3  real       647.5   +15.7%  FAIL
+
+== NCCL all_gather 8 GPU (net8 table)
+      6.000 MB                        sim        51.3  real        37.5   +36.7%  FAIL
+
+== NCCL all_gather 8 GPU host launch
+      6.000 MB                        sim        24.7  real        23.5    +5.3%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+      6.000 MB                        sim       537.7  real       360.1   +49.3%  FAIL
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+      6.000 MB                        sim        47.1  real        38.9   +21.2%  FAIL
+
+== NCCL reduce_scatter 8 GPU host launch
+      6.000 MB                        sim        25.5  real        25.4    +0.4%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+      6.000 MB                        sim       496.8  real       367.3   +35.3%  FAIL
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+      6.000 MB                        sim        50.9  real        52.2    -2.4%  PASS
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+      6.000 MB                        sim        86.9  real        42.8  +103.2%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+      6.000 MB                        sim        41.1  real        42.8    -4.0%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+      6.000 MB                        sim        81.8  real        38.5  +112.5%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+      6.000 MB                        sim        36.9  real        38.5    -4.1%  PASS
+
+== NCCL all_reduce 8 GPU (net8 table)
+     24.000 MB                        sim       165.7  real       162.3    +2.1%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+     24.000 MB                        sim        24.1  real        23.0    +4.9%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+     24.000 MB                        sim      1681.0  real      1597.6    +5.2%  PASS
+
+== NCCL all_gather 8 GPU (net8 table)
+     24.000 MB                        sim       102.5  real       103.0    -0.5%  PASS
+
+== NCCL all_gather 8 GPU host launch
+     24.000 MB                        sim        24.7  real        23.5    +5.1%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+     24.000 MB                        sim      1049.5  real      1005.6    +4.4%  PASS
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+     24.000 MB                        sim        97.2  real        90.3    +7.7%  PASS
+
+== NCCL reduce_scatter 8 GPU host launch
+     24.000 MB                        sim        25.5  real        24.1    +5.7%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+     24.000 MB                        sim       997.4  real       878.1   +13.6%  FAIL
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+     24.000 MB                        sim       133.9  real       134.8    -0.7%  PASS
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+     24.000 MB                        sim       268.9  real        88.9  +202.5%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+     24.000 MB                        sim        86.9  real        88.9    -2.2%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+     24.000 MB                        sim       271.9  real        82.9  +227.8%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+     24.000 MB                        sim        81.8  real        82.9    -1.4%  PASS
+
+== NCCL all_reduce 8 GPU (net8 table)
+     96.000 MB                        sim       442.8  real       446.9    -0.9%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+     96.000 MB                        sim        24.1  real        23.0    +4.8%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+     96.000 MB                        sim      4452.1  real      4436.6    +0.3%  PASS
+
+== NCCL all_gather 8 GPU (net8 table)
+     96.000 MB                        sim       289.5  real       289.8    -0.1%  PASS
+
+== NCCL all_gather 8 GPU host launch
+     96.000 MB                        sim        24.7  real        23.9    +3.4%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+     96.000 MB                        sim      2919.7  real      2881.8    +1.3%  PASS
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+     96.000 MB                        sim       294.2  real       285.2    +3.2%  PASS
+
+== NCCL reduce_scatter 8 GPU host launch
+     96.000 MB                        sim        25.5  real        24.2    +5.5%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+     96.000 MB                        sim      2967.5  real      2830.1    +4.9%  PASS
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+     96.000 MB                        sim       468.7  real       466.9    +0.4%  PASS
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+     96.000 MB                        sim       968.1  real       268.4  +260.8%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+     96.000 MB                        sim       268.9  real       268.4    +0.2%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+     96.000 MB                        sim       987.4  real       270.4  +265.1%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+     96.000 MB                        sim       271.9  real       270.4    +0.5%  PASS
+
+== NCCL all_reduce 8 GPU (net8 table)
+    384.000 MB                        sim      1520.1  real      1549.5    -1.9%  PASS
+
+== NCCL all_reduce 8 GPU host launch
+    384.000 MB                        sim        24.1  real        23.1    +4.2%  PASS
+
+== NCCL all_reduce 8 GPU x10 wall
+    384.000 MB                        sim     15225.1  real     15453.6    -1.5%  PASS
+
+== NCCL all_gather 8 GPU (net8 table)
+    384.000 MB                        sim      1014.0  real      1053.0    -3.7%  PASS
+
+== NCCL all_gather 8 GPU host launch
+    384.000 MB                        sim        24.7  real        24.2    +2.0%  PASS
+
+== NCCL all_gather 8 GPU x10 wall
+    384.000 MB                        sim     10164.7  real     10548.2    -3.6%  PASS
+
+== NCCL reduce_scatter 8 GPU (net8 table)
+    384.000 MB                        sim      1098.8  real      1058.8    +3.8%  PASS
+
+== NCCL reduce_scatter 8 GPU host launch
+    384.000 MB                        sim        25.5  real        24.5    +4.3%  PASS
+
+== NCCL reduce_scatter 8 GPU x10 wall
+    384.000 MB                        sim     11013.5  real     10562.3    +4.3%  PASS
+
+== NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes
+    384.000 MB                        sim      1752.2  real      1757.8    -0.3%  PASS
+
+== NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes
+    384.000 MB                        sim      3675.2  real       964.7  +281.0%  FAIL
+
+== NCCL all_gather 4 GPU cost.json, shard bytes
+    384.000 MB                        sim       968.1  real       964.7    +0.4%  PASS
+
+== NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes
+    384.000 MB                        sim      3703.4  real       989.8  +274.1%  FAIL
+
+== NCCL reduce_scatter 4 GPU cost.json, shard bytes
+    384.000 MB                        sim       987.4  real       989.8    -0.2%  PASS
+
+== send/recv in node: net.py
+      0.047 MB one way                sim        12.3  real        10.8   +14.0%  FAIL
+      0.047 MB both ways              sim        12.3  real        14.1   -12.7%  FAIL
+
+== send/recv in node: gpu.comm_us
+      0.047 MB one way                sim        45.3  real        10.8  +318.4%  FAIL
+
+== send/recv in node: net.py
+      0.188 MB one way                sim        13.4  real        12.8    +4.9%  PASS
+      0.188 MB both ways              sim        13.4  real        17.6   -24.2%  FAIL
+
+== send/recv in node: gpu.comm_us
+      0.188 MB one way                sim        46.2  real        12.8  +262.7%  FAIL
+
+== send/recv in node: net.py
+      0.750 MB one way                sim        17.5  real        15.4   +13.8%  FAIL
+      0.750 MB both ways              sim        17.5  real        23.4   -25.1%  FAIL
+
+== send/recv in node: gpu.comm_us
+      0.750 MB one way                sim        50.0  real        15.4  +224.9%  FAIL
+
+== send/recv in node: net.py
+      3.000 MB one way                sim        34.0  real        33.1    +2.8%  PASS
+      3.000 MB both ways              sim        34.0  real        47.6   -28.5%  FAIL
+
+== send/recv in node: gpu.comm_us
+      3.000 MB one way                sim        64.9  real        33.1   +96.2%  FAIL
+
+== send/recv in node: net.py
+     12.000 MB one way                sim       100.0  real       100.2    -0.2%  PASS
+     12.000 MB both ways              sim       100.0  real       116.9   -14.5%  FAIL
+
+== send/recv in node: gpu.comm_us
+     12.000 MB one way                sim       124.4  real       100.2   +24.2%  FAIL
+
+== send/recv in node: net.py
+     48.000 MB one way                sim       364.0  real       376.1    -3.2%  PASS
+     48.000 MB both ways              sim       364.0  real       402.1    -9.5%  PASS
+
+== send/recv in node: gpu.comm_us
+     48.000 MB one way                sim       362.8  real       376.1    -3.5%  PASS
+
+== send/recv in node: net.py
+    192.000 MB one way                sim      1419.9  real       564.6  +151.5%  FAIL
+    192.000 MB both ways              sim      1419.9  real       701.1  +102.5%  FAIL
+
+== send/recv in node: gpu.comm_us
+    192.000 MB one way                sim      1316.1  real       564.6  +133.1%  FAIL
+
+== PCIe one GPU
+   48 MB h2d                          sim       940.3  real       919.4    +2.3%  PASS
+   48 MB d2h                          sim      1271.7  real       926.3   +37.3%  FAIL
+   48 MB h2d+d2h at once              sim      2198.6  real      1031.6  +113.1%  FAIL
+   48 MB 2x h2d at once               sim      1867.2  real      1838.8    +1.5%  PASS
+
+== PCIe all 8 GPUs at once
+   48 MB h2d                          sim       940.3  real      2120.3   -55.7%  FAIL
+   48 MB d2h                          sim      1271.7  real      3801.7   -66.5%  FAIL
+   48 MB h2d+d2h                      sim      2198.6  real      6043.4   -63.6%  FAIL
+
+== PCIe one GPU
+   384 MB h2d                         sim      7428.7  real      7269.9    +2.2%  PASS
+   384 MB d2h                         sim     10079.7  real      7307.1   +37.9%  FAIL
+   384 MB h2d+d2h at once             sim     17495.1  real      7981.0  +119.2%  FAIL
+   384 MB 2x h2d at once              sim     14844.1  real     14541.9    +2.1%  PASS
+
+== PCIe all 8 GPUs at once
+   384 MB h2d                         sim      7428.7  real     17244.1   -56.9%  FAIL
+   384 MB d2h                         sim     10079.7  real     31743.8   -68.2%  FAIL
+   384 MB h2d+d2h                     sim     17495.1  real     49751.8   -64.8%  FAIL
+
+== disk write+fsync
+   1 procs x 768 MB                   sim     48629.6  real    343746.6   -85.9%  FAIL
+
+== disk read (cold)
+   1 procs x 768 MB                   sim     30596.7  real    225328.3   -86.4%  FAIL
+
+== disk write+fsync
+   4 procs x 768 MB                   sim    194518.4  real    539862.8   -64.0%  FAIL
+
+== disk read (cold)
+   4 procs x 768 MB                   sim    122387.0  real    281750.0   -56.6%  FAIL
+
+== disk write+fsync
+   8 procs x 768 MB                   sim    389036.9  real    772902.8   -49.7%  FAIL
+
+== disk read (cold)
+   8 procs x 768 MB                   sim    244774.0  real    335712.7   -27.1%  FAIL
+
+== SM sharing (kernel under all_reduce)
+   gemm192  static  alone    20.1     sim        39.2  real        30.9   +27.1%  FAIL
+   gemm896  static  alone    41.0     sim        80.0  real        82.5    -3.0%  PASS
+   gemm3072 static  alone   117.3     sim       211.5  real       197.2    +7.3%  PASS
+   gemm6144 static  alone   231.3     sim       364.7  real       310.2   +17.5%  FAIL
+   silu     fine    alone    40.1     sim        49.0  real        45.9    +7.0%  PASS
+   sdpa     dynamic alone   126.0     sim       154.0  real       139.8   +10.1%  FAIL
+
+== GEMM+all_reduce serial (8 GPU)
+   1536x4 6144 KB                     sim      3951.8  real      4096.4    -3.5%  PASS
+
+== GEMM+all_reduce 2-half async (8 GPU)
+   1536x4 6144 KB                     sim      4254.8  real      4281.9    -0.6%  PASS
+
+== overlap verdict
+   1536x4 6144 KB                     async faster? sim False real False  PASS
+
+== GEMM+all_reduce serial (8 GPU)
+   768x6 24576 KB                     sim      4476.2  real      4476.7    -0.0%  PASS
+
+== GEMM+all_reduce 2-half async (8 GPU)
+   768x6 24576 KB                     sim      5191.4  real      5085.0    +2.1%  PASS
+
+== overlap verdict
+   768x6 24576 KB                     async faster? sim False real False  PASS
+
+== GEMM+all_reduce serial (8 GPU)
+   3072x2 1536 KB                     sim      3475.1  real      3590.7    -3.2%  PASS
+
+== GEMM+all_reduce 2-half async (8 GPU)
+   3072x2 1536 KB                     sim      3703.9  real      3700.6    +0.1%  PASS
+
+== overlap verdict
+   3072x2 1536 KB                     async faster? sim False real False  PASS
+
+== all_to_all uneven 8 GPU (fluid)
+   total    84.3 MB                   sim       100.0  real       134.2   -25.5%  FAIL
+   total   607.4 MB                   sim       498.8  real       900.9   -44.6%  FAIL
+
+== memory peak after step
+   step 0                             sim   3000001.0  real   3670016.0   -18.3%  FAIL
+   step 1                             sim  73000001.0  real  73670144.0    -0.9%  PASS
+   step 2                             sim  73000001.0  real  73670144.0    -0.9%  PASS
+   step 3                             sim 606870919.0  real 606871552.0    -0.0%  PASS
+   step 4                             sim 606883264.0  real 606884352.0    -0.0%  PASS
+   step 5                             sim 606883264.0  real 606884352.0    -0.0%  PASS
+   step 6                             sim 1536883263.0  real 1537225728.0    -0.0%  PASS
+
+== 2-node flat_all_reduce (16 GPU)
+      0.023 MB                        sim        48.9  real        41.7   +17.2%  FAIL
+
+== 2-node flat_all_gather (16 GPU)
+      0.023 MB                        sim        66.6  real        39.2   +70.0%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+      0.023 MB                        sim        71.2  real        42.9   +66.0%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+      0.023 MB                        sim        26.6  real        28.3    -6.1%  PASS
+
+== 2-node swap (16 GPU)
+      0.023 MB                        sim        32.4  real        29.5    +9.8%  PASS
+
+== 2-node flat_all_reduce (16 GPU)
+      0.094 MB                        sim        52.5  real        45.7   +14.8%  FAIL
+
+== 2-node flat_all_gather (16 GPU)
+      0.094 MB                        sim        71.4  real        55.2   +29.4%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+      0.094 MB                        sim        73.7  real        51.9   +42.0%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+      0.094 MB                        sim        26.8  real        24.9    +7.7%  PASS
+
+== 2-node swap (16 GPU)
+      0.094 MB                        sim        35.4  real        27.6   +28.3%  FAIL
+
+== 2-node flat_all_reduce (16 GPU)
+      0.375 MB                        sim        75.9  real        69.2    +9.7%  PASS
+
+== 2-node flat_all_gather (16 GPU)
+      0.375 MB                        sim        75.7  real        55.4   +36.7%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+      0.375 MB                        sim        80.0  real        50.8   +57.3%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+      0.375 MB                        sim        32.1  real        26.6   +20.6%  FAIL
+
+== 2-node swap (16 GPU)
+      0.375 MB                        sim        48.1  real        41.2   +17.0%  FAIL
+
+== 2-node flat_all_reduce (16 GPU)
+      1.500 MB                        sim       103.8  real        82.1   +26.4%  FAIL
+
+== 2-node flat_all_gather (16 GPU)
+      1.500 MB                        sim        99.9  real        68.8   +45.3%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+      1.500 MB                        sim       100.1  real        69.9   +43.2%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+      1.500 MB                        sim        43.2  real        39.7    +8.8%  PASS
+
+== 2-node swap (16 GPU)
+      1.500 MB                        sim        56.9  real        42.3   +34.4%  FAIL
+
+== 2-node flat_all_reduce (16 GPU)
+      6.000 MB                        sim       138.3  real       119.7   +15.5%  FAIL
+
+== 2-node flat_all_gather (16 GPU)
+      6.000 MB                        sim       104.9  real        83.8   +25.2%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+      6.000 MB                        sim       103.0  real        82.7   +24.6%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+      6.000 MB                        sim        72.5  real        68.3    +6.2%  PASS
+
+== 2-node swap (16 GPU)
+      6.000 MB                        sim        77.7  real        69.5   +11.7%  FAIL
+
+== 2-node flat_all_reduce (16 GPU)
+     24.000 MB                        sim       237.6  real       224.7    +5.7%  PASS
+
+== 2-node flat_all_gather (16 GPU)
+     24.000 MB                        sim       164.9  real       151.4    +8.9%  PASS
+
+== 2-node flat_reduce_scatter (16 GPU)
+     24.000 MB                        sim       161.7  real       146.9   +10.0%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+     24.000 MB                        sim       165.7  real       162.9    +1.7%  PASS
+
+== 2-node swap (16 GPU)
+     24.000 MB                        sim       154.4  real       141.1    +9.4%  PASS
+
+== 2-node flat_all_reduce (16 GPU)
+     96.000 MB                        sim       661.7  real       603.1    +9.7%  PASS
+
+== 2-node flat_all_gather (16 GPU)
+     96.000 MB                        sim       610.9  real       447.4   +36.5%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+     96.000 MB                        sim       584.4  real       407.8   +43.3%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+     96.000 MB                        sim       442.8  real       445.5    -0.6%  PASS
+
+== 2-node swap (16 GPU)
+     96.000 MB                        sim       490.5  real       476.4    +3.0%  PASS
+
+== 2-node flat_all_reduce (16 GPU)
+    384.000 MB                        sim      2406.8  real      1800.8   +33.7%  FAIL
+
+== 2-node flat_all_gather (16 GPU)
+    384.000 MB                        sim      2502.7  real      1263.1   +98.1%  FAIL
+
+== 2-node flat_reduce_scatter (16 GPU)
+    384.000 MB                        sim      2375.4  real      1219.7   +94.7%  FAIL
+
+== 2-node node_all_reduce (16 GPU)
+    384.000 MB                        sim      1520.1  real      1554.8    -2.2%  PASS
+
+== 2-node swap (16 GPU)
+    384.000 MB                        sim      1840.5  real      1891.2    -2.7%  PASS
+
+115/223 within tolerance (default 10%; host launch 50%, memory 1%)
+  FAIL NCCL all_reduce 8 GPU x10 wall: 5 cases, error +15.1%..+40.8%
+  FAIL NCCL all_gather 8 GPU (net8 table): 5 cases, error +16.3%..+51.2%
+  FAIL NCCL reduce_scatter 8 GPU (net8 table): 5 cases, error +20.0%..+48.9%
+  FAIL NCCL all_reduce 4 GPU cost.json, bytes as emu.dist passes: 3 cases, error -20.8%..-11.5%
+  FAIL NCCL reduce_scatter 4 GPU cost.json, bytes as emu.dist passes: 6 cases, error -28.2%..+274.1%
+  FAIL NCCL reduce_scatter 4 GPU cost.json, shard bytes: 4 cases, error -29.2%..-15.5%
+  FAIL NCCL all_gather 8 GPU x10 wall: 4 cases, error +22.9%..+49.3%
+  FAIL NCCL reduce_scatter 8 GPU x10 wall: 5 cases, error +11.6%..+35.3%
+  FAIL NCCL all_reduce 8 GPU (net8 table): 1 cases, error +27.7%..+27.7%
+  FAIL NCCL all_gather 4 GPU cost.json, bytes as emu.dist passes: 6 cases, error +15.3%..+281.0%
+  FAIL NCCL all_gather 4 GPU cost.json, shard bytes: 2 cases, error -23.3%..-16.0%
+  FAIL send/recv in node: net.py: 9 cases, error -28.5%..+151.5%
+  FAIL send/recv in node: gpu.comm_us: 6 cases, error +24.2%..+318.4%
+  FAIL PCIe one GPU: 4 cases, error +37.3%..+119.2%
+  FAIL PCIe all 8 GPUs at once: 6 cases, error -68.2%..-55.7%
+  FAIL disk write+fsync: 3 cases, error -85.9%..-49.7%
+  FAIL disk read (cold): 3 cases, error -86.4%..-27.1%
+  FAIL SM sharing (kernel under all_reduce): 3 cases, error +10.1%..+27.1%
+  FAIL all_to_all uneven 8 GPU (fluid): 2 cases, error -44.6%..-25.5%
+  FAIL memory peak after step: 1 cases, error -18.3%..-18.3%
+  FAIL 2-node flat_all_reduce (16 GPU): 5 cases, error +14.8%..+33.7%
+  FAIL 2-node flat_all_gather (16 GPU): 7 cases, error +25.2%..+98.1%
+  FAIL 2-node flat_reduce_scatter (16 GPU): 8 cases, error +10.0%..+94.7%
+  FAIL 2-node swap (16 GPU): 4 cases, error +11.7%..+34.4%
+  FAIL 2-node node_all_reduce (16 GPU): 1 cases, error +20.6%..+20.6%

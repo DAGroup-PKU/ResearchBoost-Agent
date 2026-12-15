@@ -1,0 +1,414 @@
+--- a/Megatron-LM/megatron/core/transformer/moe/eplb_manager.py
++++ b/Megatron-LM/megatron/core/transformer/moe/eplb_manager.py
+@@ -1,12 +1,12 @@
+-"""Megatron-LM MoE Expert Placement & Load Balancing (EPLB) Manager (baseline)."""
++"""Traffic-aware expert placement and transient replication."""
+ 
+ from __future__ import annotations
+ 
+ import numpy as np
+ 
+ 
+ class EPLBManager:
+-    """Baseline EPLB manager: static uniform expert placement with no shuffle and no replicas."""
++    """Balance decode and training while retaining uniform permanent storage."""
+ 
+     def __init__(self, num_ranks: int, node_size: int, num_layers: int, num_experts: int,
+                  expert_bytes: int, shuffle_state_mult: int = 3):
+@@ -16,6 +16,40 @@
+         self.num_experts = int(num_experts)
+         self.expert_bytes = int(expert_bytes)
+         self.shuffle_state_mult = int(shuffle_state_mult)
+ 
++    def _node_counts(self, counts):
++        shape = (-1, self.node_size, self.num_layers, self.num_experts)
++        return counts.reshape(shape).sum(axis=1, dtype=np.int64)
++
++    def _groups(self, owner):
++        # Swaps preserve the number of experts per rank in every layer.
++        return np.argsort(owner, axis=1).reshape(
++            -1, self.node_size, self.num_experts // self.num_ranks
++        )
++
++    def _swap_gain(self, values, ids, a, b, unchanged, floor):
++        """Drop in peak rank traffic for each possible pair of experts."""
++        weight = np.take_along_axis(values, ids.reshape(self.num_layers, -1), axis=1)
++        weight = weight.reshape(self.num_layers, self.num_ranks, -1)
++        load = weight.sum(axis=2)
++        left, right = load[:, a], load[:, b]
++        delta = weight[:, a, :, None] - weight[:, b, None, :]
++        pair = np.maximum(left, right)
++        post = np.maximum(left[..., None, None] - delta, right[..., None, None] + delta)
++        if floor is None:
++            # Decode GEMMs have a minimum and maximum token bucket.
++            load = np.clip(load, 128, 8192)
++            pair = np.clip(pair, 128, 8192)
++            post = np.clip(post, 128, 8192)
++            floor = np.zeros(self.num_layers)
++
++        # Account for the unaffected ranks and the fixed source-side NIC
++        # floor. A small secondary term permits progress through tied peaks.
++        rest = np.where(unchanged, load[:, None, :], 0).max(axis=-1)
++        bound = np.maximum(rest, floor[:, None])[..., None, None]
++        pair = pair[..., None, None]
++        gain = np.maximum(pair, bound) - np.maximum(post, bound)
++        return 0.85 * gain + 0.15 * (pair - post)
++
+     def before_rollout_chunk(
+         self,
+@@ -24,9 +58,181 @@
+         owner: np.ndarray,
+         spare_bytes: int,
+     ) -> np.ndarray | None:
+         """Optionally return a new permanent owner array (L, E) before rollout chunk >= 1."""
+-        return None
++        move_bytes = self.expert_bytes * self.shuffle_state_mult
++        limit = int(spare_bytes) // max(1, move_bytes)
++        n, r = self.node_size, self.num_ranks
++        if limit <= 0 or n < 2:
++            return None
++
++        # An intra-node exchange leaves source-side RoCE traffic unchanged.
++        # Evaluate all possible rank pairs, not just the lightest receiver.
++        a, b = np.triu_indices(r, 1)
++        local = a // n == b // n
++        a, b = a[local], b[local]
++        ranks = np.arange(r)
++        unchanged = (ranks != a[:, None]) & (ranks != b[:, None])
++        conflicts = ~unchanged[:, a] | ~unchanged[:, b]
++        totals = prev_counts.sum(axis=0, dtype=np.int64)
++        traffic = self._node_counts(prev_counts)
++        layer, expert = np.indices(owner.shape)
++        remote = totals - traffic[owner // n, layer, expert]
++        across = ranks[:, None, None] // n != owner[None, :, :] // n
++        send_floor = (prev_counts * across).sum(axis=2).max(axis=0)
++
++        # Price one parallel NVLink migration wave in equivalent routes,
++        # amortized over four decode iterations and a conservative link ratio.
++        wave = max(512.0, move_bytes / (4 * 6144 * 10))
++        width = self.num_experts // r
++        placement = owner.copy()
++        changed = False
++        for _ in range(min(6, limit)):
++            ids = self._groups(placement).reshape(self.num_layers, r, width)
++            score = self._swap_gain(totals, ids, a, b, unchanged, None)
++            score += self._swap_gain(remote, ids, a, b, unchanged, send_floor)
++            score = score.reshape(self.num_layers, len(a), -1)
++            best = score.argmax(axis=2)
++            saving = score.max(axis=2)
++
++            # Each accepted wave admits at most one receive per GPU and one
++            # exchange per layer, so independent gain estimates remain valid.
++            batch = []
++            gain = 0.0
++            for _ in range(r // 2):
++                l, p = divmod(int(saving.argmax()), len(a))
++                if saving[l, p] < 0.10 * wave:
++                    break
++                gain += float(saving[l, p])
++                src, dst = int(a[p]), int(b[p])
++                i, j = divmod(int(best[l, p]), width)
++                batch.append((l, ids[l, src, i], ids[l, dst, j], src, dst))
++                saving[l] = 0
++                saving[:, conflicts[p]] = 0
++            if gain < 0.75 * wave:
++                break
++            for l, x, y, src, dst in batch:
++                placement[l, x], placement[l, y] = dst, src
++            changed = True
++        return placement if changed else None
++
++    def _balance_nodes(self, traffic, owner):
++        # At most one cross-node exchange per GPU. Compare the aggregate
++        # drop in the node-average bound with one NIC wave of Adam state.
++        total = traffic.sum(axis=0)
++        w0, w1 = total + traffic[1], total + traffic[0]
++        left, right = self._groups(owner).reshape(self.num_layers, 2, -1).transpose(1, 0, 2)
++
++        def gather(w, ids):
++            return np.take_along_axis(w, ids, axis=1)
++
++        a = gather(w0, left)
++        b = gather(w1, right)
++        l0 = a.sum(axis=1)[:, None, None]
++        l1 = b.sum(axis=1)[:, None, None]
++        new0 = l0 - a[:, :, None] + gather(w0, right)[:, None, :]
++        new1 = l1 - b[:, None, :] + gather(w1, left)[:, :, None]
++        gain = np.maximum(l0, l1) - np.maximum(new0, new1)
++        gain = gain.reshape(self.num_layers, -1)
++        best = gain.argmax(axis=1)
++        saved = gain[np.arange(self.num_layers), best]
++        trial = owner.copy()
++        busy = set()
++        benefit = 0
++        for l in np.argsort(-saved):
++            if saved[l] <= 0:
++                break
++            i, j = divmod(int(best[l]), right.shape[1])
++            x, y = left[l, i], right[l, j]
++            src, dst = owner[l, x], owner[l, y]
++            if src not in busy and dst not in busy:
++                trial[l, x], trial[l, y] = dst, src
++                busy.update((src, dst))
++                benefit += int(saved[l])
++        # Four training all-to-alls at an estimated 6 KiB/route.
++        cost = self.expert_bytes * self.shuffle_state_mult
++        return trial if benefit * 4 * 6144 > cost * self.node_size else owner
++
++    def _pools(self, n):
++        # Idempotent maps describe disjoint owner/peer groups. This yields
++        # only 41 options for four GPUs, including the no-replica option.
++        ranks = np.arange(n)
++        if n <= 4:
++            roots = np.indices((n,) * n).reshape(n, -1).T
++            parent = np.take_along_axis(roots, roots, axis=1)
++            return roots[(parent == roots).all(axis=1)]
++        # Bound the search on larger nodes; ranks are sorted by load.
++        return np.where(ranks < ranks[:, None], n - 1, ranks)
++
++    def _replicas(self, counts, placement, double):
++        n, nodes = self.node_size, self.num_ranks // self.node_size
++        plan = [{} for _ in range(self.num_layers)]
++        group = np.arange(self.num_layers * nodes)
++        layer = group // nodes
++        ids = self._groups(placement)
++        if n > 4:
++            totals = counts.sum(axis=0)
++            order = totals[layer[:, None, None], ids].sum(-1).argsort(axis=1)
++            ids = np.take_along_axis(ids, order[..., None], axis=1)
++
++        # Gather the source-specific demand for each owner's hottest expert.
++        rows = counts[:, layer[:, None, None], ids].swapaxes(0, 1)
++        total = rows.sum(axis=1)
++        pick = total.argmax(axis=-1)
++        hot_id = np.take_along_axis(ids, pick[..., None], axis=2)[..., 0]
++        hot = np.take_along_axis(rows, pick[:, None, :, None], axis=3)[..., 0]
++        fixed = rows.sum(axis=-1)
++        other = np.where(np.arange(ids.shape[2]) == pick[..., None], 0, total).max(axis=-1)
++
++        # Shape: layer-node, source, option, rank. Remove each pool's
++        # movable routes before calculating its dispatch water level.
++        roots = self._pools(n)
++        own = roots == np.arange(n)
++        same = roots[:, :, None] == roots[:, None, :]
++        base = fixed[:, :, None, :] - hot[:, :, None, :] * own
++        floors = np.sort(np.where(same, base[..., None, :], np.inf), axis=-1)
++        # The minimum prefix average is the continuous water-fill solution.
++        # The dispatcher rounds to whole routes and conserves each expert.
++        sums = np.cumsum(floors, axis=-1) + hot[:, :, roots][..., None]
++        level = (sums / np.arange(1, n + 1)).min(axis=-1)
++        arrivals = np.maximum(base, level)
++
++        # Separate the compute critical path from the busiest RoCE NIC.
++        stationary = np.where(own, other[:, None, :], total.max(axis=-1)[:, None, :])
++        peak = np.maximum(stationary, (arrivals - base).sum(axis=1))
++        gpu = (arrivals.sum(axis=1) + 0.10 * peak + 64 * (~own)).max(axis=-1)
++        remote = group[:, None] % nodes != np.arange(self.num_ranks)[None, :] // n
++        incoming = (arrivals * remote[:, :, None, None]).sum(axis=1).max(axis=-1)
++        outgoing = (fixed.sum(axis=2) * remote).max(axis=1)
++        nic = np.maximum(incoming, outgoing[:, None])
++        wire = np.clip((80 * 2**20) / max(1, self.expert_bytes), 0.3, 1.2)
++
++        # Penalize both a long copy wave and its aggregate link occupancy.
++        # Joint scoring avoids replicating on a non-critical second node.
++        copies = (~own).sum(axis=1)
++        fanout = same.sum(axis=2).max(axis=1) - 1
++        tax = 140 * fanout + 150 * (copies > 0)
++        if nodes == 2:
++            def critical(x):
++                return np.maximum(x[::2, :, None], x[1::2, None, :])
++
++            score = critical(gpu) + wire * critical(nic)
++            score += np.maximum(tax[:, None], tax)
++            score += 105 * (copies[:, None] + copies)
++            best = score.reshape(self.num_layers, -1).argmin(axis=1)
++            chosen = np.stack(divmod(best, len(roots)), axis=1).ravel()
++        else:
++            chosen = (gpu + wire * nic + tax + 105 * copies).argmin(axis=1)
++
++        assigned = roots[chosen]
++        for g, dst in zip(*np.nonzero(assigned != np.arange(n))):
++            l = int(layer[g])
++            if not double and l % 2:
++                continue
++            e = int(hot_id[g, assigned[g, dst]])
++            peer = int(placement[l, hot_id[g, dst]])
++            plan[l].setdefault(e, []).append(peer)
++        return plan
+ 
+     def before_train(
+         self,
+         train_counts: np.ndarray,
+@@ -41,10 +247,23 @@
+           - "scratch_slots_per_rank": optional int override for temp replica buffer slots per GPU
+           - "double_buffer": bool (use 2 alternating scratch slots when >=2 layers have replicas)
+         """
++        slots = int(spare_bytes) // max(1, self.expert_bytes)
++        placement = owner.copy()
++        if self.num_ranks == 2 * self.node_size and slots >= max(3, self.shuffle_state_mult):
++            traffic = self._node_counts(train_counts)
++            placement = self._balance_nodes(traffic, placement)
++
++        # Each peer receives at most one expert. Reserve one dW buffer
++        # in addition to the alternating weight slots. With two slots
++        # restrict replicas to even layers so aliasing remains safe.
++        double = slots >= 3
++        replicas = [{} for _ in range(self.num_layers)]
++        if slots >= 2 and self.node_size > 1:
++            replicas = self._replicas(train_counts, placement, double)
+         return {
+-            "owner": owner.copy(),
+-            "replicas": [{} for _ in range(self.num_layers)],
+-            "double_buffer": True,
++            "owner": placement,
++            "replicas": replicas,
++            "double_buffer": double,
+         }
+ 
+     def plan_layer_prefetch(
+--- a/Megatron-LM/megatron/core/transformer/moe/token_dispatcher.py
++++ b/Megatron-LM/megatron/core/transformer/moe/token_dispatcher.py
+@@ -23,28 +23,39 @@
+         """Compute per-destination token counts and per-expert breakdown for one source rank."""
+         send_to_rank = np.zeros(self.num_ranks, dtype=np.int64)
+         send_exp_to_rank: list[dict[int, int]] = [{} for _ in range(self.num_ranks)]
+-        src_node = src_rank // self.node_size
+         for e in range(self.num_experts):
+             cnt = int(rows_e[e])
+             if cnt <= 0:
+                 continue
+             ow = int(owner_l[e])
+-            reps = replicas_l.get(e, [])
+-            pool = [ow] + [int(pr) for pr in reps if int(pr) != ow]
+-            if len(pool) == 1:
+-                dst = pool[0]
+-                send_to_rank[dst] += cnt
+-                send_exp_to_rank[dst][e] = send_exp_to_rank[dst].get(e, 0) + cnt
+-            else:
+-                local_pool = [p for p in pool if p // self.node_size == src_node]
+-                use_pool = local_pool if local_pool else pool
+-                base = cnt // len(use_pool)
+-                rem = cnt % len(use_pool)
+-                for idx, dst in enumerate(use_pool):
+-                    c = base + (1 if idx < rem else 0)
+-                    if c > 0:
+-                        send_to_rank[dst] += c
+-                        send_exp_to_rank[dst][e] = send_exp_to_rank[dst].get(e, 0) + c
++            send_to_rank[ow] += cnt
++            send_exp_to_rank[ow][e] = cnt
++
++        # The planner chooses disjoint pools, so one water-fill sweep
++        # suffices. Preserve integer counts separately for every expert.
++        for e, peers in replicas_l.items():
++            cnt = int(rows_e[e])
++            if cnt <= 0:
++                continue
++            ow = int(owner_l[e])
++            pool = [ow] + [int(p) for p in peers if p != ow]
++            send_to_rank[ow] -= cnt
++            del send_exp_to_rank[ow][e]
++
++            # Reserve one route per participant when possible.
++            for dst in pool[:cnt]:
++                send_to_rank[dst] += 1
++                send_exp_to_rank[dst][e] = 1
++            if cnt <= len(pool):
++                continue
++            pool.sort(key=lambda d: (send_to_rank[d], d != src_rank))
++            total = cnt - len(pool) + sum(int(send_to_rank[d]) for d in pool)
++            for size in range(len(pool), 0, -1):
++                dst = pool[size - 1]
++                extra = max(0, total // size - int(send_to_rank[dst]))
++                send_to_rank[dst] += extra
++                send_exp_to_rank[dst][e] += extra
++                total -= int(send_to_rank[dst])
+         return send_to_rank, send_exp_to_rank
+ 
+     def assign_token_destinations(
+@@ -55,20 +66,16 @@
+         replicas_l: dict[int, list[int]],
+     ) -> np.ndarray:
+         """Assign each individual token (used in small-model numeric witness) to owner or replica."""
+-        dsts = np.empty(len(token_experts), dtype=np.int32)
+-        src_node = src_rank // self.node_size
+-        rr_counter: dict[int, int] = {}
+-        for idx, e_raw in enumerate(token_experts):
+-            e = int(e_raw)
+-            ow = int(owner_l[e])
+-            reps = replicas_l.get(e, [])
+-            pool = [ow] + [int(pr) for pr in reps if int(pr) != ow]
+-            if len(pool) == 1:
+-                dsts[idx] = pool[0]
+-            else:
+-                local_pool = [p for p in pool if p // self.node_size == src_node]
+-                use_pool = local_pool if local_pool else pool
+-                k = rr_counter.get(e, 0)
+-                dsts[idx] = use_pool[k % len(use_pool)]
+-                rr_counter[e] = k + 1
++        experts = np.asarray(token_experts, dtype=np.int64).reshape(-1)
++        dsts = np.array(owner_l[experts], dtype=np.int32, copy=True)
++        if replicas_l:
++            counts = np.bincount(experts, minlength=self.num_experts)
++            _, by_rank = self.compute_dispatch_counts(src_rank, counts, owner_l, replicas_l)
++            for e, peers in replicas_l.items():
++                positions = np.flatnonzero(experts == e)
++                start = 0
++                for dst in [int(owner_l[e])] + list(peers):
++                    end = start + by_rank[dst].get(e, 0)
++                    dsts[positions[start:end]] = dst
++                    start = end
+         return dsts
+--- a/Megatron-LM/megatron/core/transformer/moe/moe_layer.py
++++ b/Megatron-LM/megatron/core/transformer/moe/moe_layer.py
+@@ -26,6 +26,8 @@
+         scratch_slots_override: int | None = None,
+     ) -> tuple[list[str | None], list[int]]:
+         """Allocate zero-permanent-overhead transient scratch slots for this training step."""
++        self._resident = {}
++        self._grad_done = {}
+         layers_with_reps = sum(1 for lr in clean_reps if lr)
+         max_reps_per_rank = [0] * self.num_ranks
+         for lr in clean_reps:
+@@ -73,6 +75,11 @@
+         """Stream intra-node replica weights on copy_stream after waiting on slot-free event."""
+         if not reps_l or slot_name is None:
+             return None
++        # Forward and backward share immutable weights until AdamW. If a
++        # slot has not been overwritten, reuse its original ready event.
++        cached = self._resident.get(slot_name)
++        if cached is not None and cached[0] == layer_idx:
++            return cached[1]
+         transfers = []
+         participants: set[int] = set()
+         recv_experts_by_rank: dict[int, list[int]] = {}
+@@ -102,6 +109,7 @@
+             ctx.mark_slot_write(r, "copy", slot_name, layer_idx, exps)
+         for r in sorted(participants):
+             ctx.record_event(r, "copy", f"{ready_ev_prefix}_r{r}")
++        self._resident[slot_name] = (layer_idx, ready_ev_prefix)
+         return ready_ev_prefix
+ 
+     def sync_replica_ready(
+@@ -113,6 +121,13 @@
+     ) -> None:
+         """Make compute stream wait for copy_stream replica prefetch before reading slot."""
++        # A peer's transient gradient storage cannot be reused while its
++        # previous reduction is reading it on the communication stream.
++        for peers in reps_l.values():
++            for r in peers:
++                previous = self._grad_done.pop(r, None)
++                if previous is not None:
++                    ctx.wait_event(r, "compute", previous)
+         if ready_ev_prefix is None or not reps_l:
+             return
+         participants: set[int] = set()
+         for e, peers in reps_l.items():
+@@ -159,6 +174,8 @@
+             done_prefix = f"{sync_id}_done"
+             for r in grp:
+                 ctx.record_event(r, "comm", f"{done_prefix}_r{r}")
++            for r in peers:
++                self._grad_done[r] = f"{done_prefix}_r{r}"
+             pending.append((done_prefix, grp))
+         return pending
+ 

@@ -1,0 +1,108 @@
+{
+  "sglang_commit": "aad24f8",
+  "hosts": 2,
+  "ranks_per_host": 8,
+  "cpu_affinity_per_host": "0-1,48-49,96-97,144-145",
+  "scope": "Empty tokenizer and RPC queues, native CPU request broadcasts, steady-state decode. Seven 32-step windows on shared CPUs. No concurrent device work in this measurement.",
+  "entries": [
+    {
+      "dp": 1,
+      "interval": 1,
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        896.33228125,
+        685.66740625,
+        887.50034375,
+        1138.69671875,
+        981.992375,
+        835.93865625,
+        615.20515625
+      ],
+      "median_max_rank_us_per_step": 887.50034375
+    },
+    {
+      "dp": 1,
+      "interval": 16,
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        57.5771875,
+        56.78146875,
+        114.13653125,
+        243.58865625,
+        106.715625,
+        54.49421875,
+        170.85690625
+      ],
+      "median_max_rank_us_per_step": 106.715625
+    },
+    {
+      "dp": 2,
+      "interval": 1,
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        1766.69871875,
+        1804.24403125,
+        2364.47684375,
+        863.23046875,
+        3502.41346875,
+        3296.7305,
+        2169.45165625
+      ],
+      "median_max_rank_us_per_step": 2169.45165625
+    },
+    {
+      "dp": 2,
+      "interval": 16,
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        100.52471875,
+        137.6744375,
+        266.3078125,
+        146.77509375,
+        109.61953125,
+        157.23803125,
+        392.03825
+      ],
+      "median_max_rank_us_per_step": 146.77509375
+    }
+  ],
+  "mlp_sync_info_scope": "Native MLPSyncBatchInfo construction, finalize_local for DP1 or CPU all_gather for DP2. Same two hosts and timing protocol. Steady-state synthetic 128-request decode, equal per-shard batch sizes; separate preflight verifies unequal counts, attention pairs and a vetoed graph vote.",
+  "mlp_sync_info": [
+    {
+      "dp": 1,
+      "stage": "mlp_sync_info",
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        19.98515625,
+        98.5604375,
+        13.5393125,
+        12.12028125,
+        13.06721875,
+        11.24225,
+        13.74528125
+      ],
+      "median_max_rank_us_per_step": 13.5393125
+    },
+    {
+      "dp": 2,
+      "stage": "mlp_sync_info",
+      "ranks": 16,
+      "steps_per_window": 32,
+      "max_rank_us_per_step": [
+        3292.52384375,
+        2060.1341875,
+        5786.3895,
+        4173.1695,
+        1662.95884375,
+        2568.29859375,
+        2499.38359375
+      ],
+      "median_max_rank_us_per_step": 2568.29859375
+    }
+  ]
+}
