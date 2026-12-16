@@ -5,6 +5,8 @@
 <h3>Pure-CPU operator, collective, and HBM emulation for SGLang, Megatron-LM, and cluster-scale RL —<br>calibrated on H200 hardware and verified end-to-end on multi-node H200 clusters</h3>
 
 <p>
+<a href="https://ai4ai-for-anything.github.io/blog/transfer-law/"><img alt="Blog (EN)" src="https://img.shields.io/badge/Blog-Transfer_Law-DC2626?style=flat-square"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/transfer-law/?lang=zh"><img alt="Blog (中文)" src="https://img.shields.io/badge/博客-中文版-991B1B?style=flat-square"></a>
 <a href="#key-results"><img alt="Key Results" src="https://img.shields.io/badge/H200_Verified-1.46×–2.88×-1D4ED8?style=flat-square"></a>
 <a href="docs/TUTORIAL.md"><img alt="Tutorial" src="https://img.shields.io/badge/docs-Tutorial-0D9488?style=flat-square"></a>
 <a href="docs/CALIBRATION.md"><img alt="Calibration" src="https://img.shields.io/badge/docs-Calibration_%26_Boundaries-7C3AED?style=flat-square"></a>
@@ -16,6 +18,8 @@
 </div>
 
 <br>
+
+> **Technical Blog**: Read the full interactive write-up in [**English**](https://ai4ai-for-anything.github.io/blog/transfer-law/) or [**中文**](https://ai4ai-for-anything.github.io/blog/transfer-law/?lang=zh).
 
 > **Overview** · Local kernel optimizations often transfer cleanly from small proxy models to 100B–400B deployments, whereas **macro framework bottlenecks**—cross-node collective topology, pipeline/expert memory capacity, hybrid CPU-GPU optimizer streaming, and disaggregated RL cluster scheduling—undergo sharp phase transitions with scale and hardware topology. Following the frozen-judge protocol of [RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench), this repository enables coding agents to optimize unmodified production framework trees (**SGLang**, **Megatron-LM**, and **Slime / Forge-v2**) **entirely on CPUs** using H200-calibrated operator, SM-preemption, collective, PCIe/NVMe, and `CUDACachingAllocator` mocks—then verifies the frozen winning patches directly on multi-node **H200** GPU clusters.
 
@@ -82,6 +86,7 @@ python3 gpu_code/mopd_delta_gpu.py --mode mock --world-size 16 --node-size 8
 
 ## Documentation
 
+- **Technical Blog (Interactive Figures & Full Analysis)**: [Transfer Law for RSI-Infra (EN)](https://ai4ai-for-anything.github.io/blog/transfer-law/) · [中文版](https://ai4ai-for-anything.github.io/blog/transfer-law/?lang=zh)
 - **Simulator Tutorial & PyTorch API Mapping**: [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
 - **H200 Calibration Validation, Pitfalls & Known Boundaries**: [`docs/CALIBRATION.md`](docs/CALIBRATION.md)
 - **Frozen 2-Node 122B SFT Verification Protocol**: [`eval/SFT_NATIVE.md`](eval/SFT_NATIVE.md)
