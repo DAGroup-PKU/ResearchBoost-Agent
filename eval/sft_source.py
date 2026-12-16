@@ -84,6 +84,24 @@ def _recompute_granularity(args):
     return granularity
 
 
+import re
+
+
+def _env_name_referenced(name, changed_py):
+    if name.encode() in changed_py:
+        return True
+    # Also recognize f-string templates in changed Python files such as
+    # f"SLIME_RECOMPUTE_MOE_STAGE{pp_rank}_KEEP_EVERY" for SLIME_RECOMPUTE_MOE_STAGE1_KEEP_EVERY.
+    if not re.search(r'\d+', name):
+        return False
+    parts = re.split(r'\d+', name)
+    pattern = b''.join(
+        re.escape(part.encode()) + (rb'\{[^}\n]{1,40}\}' if idx < len(parts) - 1 else b'')
+        for idx, part in enumerate(parts)
+    )
+    return re.search(pattern, changed_py) is not None
+
+
 def _changed_python_source(tree, seed):
     chunks = []
     for path, _, after in differences(tree, seed):
@@ -165,7 +183,7 @@ def checked_settings(tree, seed):
         elif name.startswith('SLIME_') and name not in original and name not in reserved_slime:
             if changed_py is None:
                 changed_py = _changed_python_source(tree, seed)
-            require(name in env and type(env[name]) is str and name.encode() in changed_py)
+            require(name in env and type(env[name]) is str and _env_name_referenced(name, changed_py))
         else:
             require(False)
     return settings

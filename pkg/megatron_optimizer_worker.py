@@ -94,7 +94,9 @@ class Streams:
         return True
 
     def device_count(self):
-        return 8
+        # Match real Slime/Ray MegatronTrainRayActor isolation where CUDA_VISIBLE_DEVICES
+        # exposes 1 GPU per actor while 8 actors share the host CPUs.
+        return 1
 
     def current_device(self):
         return 0
@@ -362,11 +364,18 @@ def _run_hybrid(path, shards, offload_fraction, overlap, cost, gradient_dtype, g
             live = tracker.get_tracker_snapshot()[device]["Total"]
             staging_peak[device] = max(staging_peak.get(device, 0), live + nbytes)
 
+    orig_record_stream = torch.Tensor.record_stream
+    def mock_record_stream(self, stream):
+        if isinstance(stream, Stream):
+            return None
+        return orig_record_stream(self, stream)
+
     observer = CopyObserver(record_copy, include_parameter_casts=cost is not None or trace is not None,
                             observe_staging=staging if step_peak is not None else None)
     with ExitStack() as stack:
         if fused_patch is not None:
             stack.enter_context(fused_patch)
+        stack.enter_context(patch.object(torch.Tensor, "record_stream", mock_record_stream))
         stack.enter_context(patch.object(torch.optim.AdamW, "step", tracked_adamw_step))
         stack.enter_context(patch.object(torch.cuda, "Stream", streams.Stream))
         stack.enter_context(patch.object(torch.cuda, "current_stream", streams.current_stream))

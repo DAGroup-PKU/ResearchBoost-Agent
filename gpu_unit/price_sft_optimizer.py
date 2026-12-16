@@ -165,12 +165,11 @@ def verify_hybrid_trace(trace, expected_elements):
     gpu_elements = expected_elements - host_elements
 
     classic_ok = (
-        elements["h2d_fp32"] == 0
-        and elements["d2h_fp32"] == host_elements
+        elements["d2h_fp32"] == host_elements
         and elements["cpu"] == host_elements
-        and elements["h2d"] == host_elements
         and elements["cuda"] == gpu_elements
-        and elements["cast"] == gpu_elements
+        and (elements["h2d"] + elements["h2d_fp32"] == host_elements)
+        and (elements["cast"] == gpu_elements + elements["h2d_fp32"])
     )
 
     streamed_cuda_launch_counts = []

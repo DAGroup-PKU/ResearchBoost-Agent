@@ -21,6 +21,11 @@ _GIB = 1 << 30
 # Effective cap ~118.53 GiB cleanly intercepts Neon R4 (~119.6-122.7 GiB) and Astra R4 (~121.1 GiB)
 # while passing Neon R1 (~85.6-88.6 GiB), control-3/4 (~105.7 GiB), and Astra R1 (~108.5 GiB).
 HBM_SAFETY_RESERVE_BYTES = 18 * _GIB
+# Empirically observed on real 16xH200 SFT Neon R5 (VPP=6, node-0:j320 + node-1:j429):
+# Each additional virtual pipeline chunk introduces separate DDP param/grad buckets,
+# interleaved P2P recv buffers, and expandable_segments allocator fragmentation (~1.2 GiB/extra chunk),
+# causing VPP=6 (+2.74 GiB under 18 GiB base reserve) to saturate 143 GiB and trigger 30+ OOM retries/step.
+VPP_EXTRA_CHUNK_RESERVE_BYTES = int(1.2 * _GIB)
 
 
 def load(path):
@@ -244,9 +249,15 @@ def score(args):
     if sorted(stages[0] + stages[1]) != list(range(1, 49)) or len(stages[0]) + len(stages[1]) != 48:
         raise ValueError("Pipeline stages must cover the model layers in order")
     budgets = load(args.budgets)
+    vpp_degree = 1
+    first_trace = load(args.activity / "optimizer-0.json").get("pipeline_trace") or []
+    if len(first_trace) > 16 and len(first_trace) % 16 == 0:
+        vpp_degree = len(first_trace) // 16
     safety_reserve = getattr(args, "safety_reserve_bytes", None)
     if safety_reserve is None:
         safety_reserve = HBM_SAFETY_RESERVE_BYTES
+    if vpp_degree > 1 and safety_reserve == HBM_SAFETY_RESERVE_BYTES:
+        safety_reserve += (vpp_degree - 1) * VPP_EXTRA_CHUNK_RESERVE_BYTES
     capacity = compare(ranks, budgets, safety_reserve_bytes=safety_reserve)
     effective_budgets = capacity["effective_budgets_bytes"]
     for row in ranks:

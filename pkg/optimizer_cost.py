@@ -213,10 +213,16 @@ class HybridGridCost:
             return us_per_gparam * (elements / 1e9)
         if update_mode != "cpu_adam":
             raise ValueError(f"Uncalibrated hybrid optimizer update mode: {update_mode}")
+        oversub_factor = 1.0
+        # On 8-GPU H200 nodes (192 host vCPUs / 8 concurrent ranks = 24 vCPUs/rank),
+        # setting omp_threads > 24 per rank (e.g., 192 under Ray CUDA_VISIBLE_DEVICES=1)
+        # triggers 8x OpenMP spin-barrier thrashing (measured ~108s vs 6.31s at omp=8..24).
+        if omp_threads > 24:
+            oversub_factor = (omp_threads / 24.0) ** 1.35
         key = (pin_fp32_master, omp_threads, batched_16m)
         points = self.curves.get(key)
         if points is None and omp_threads >= 8:
-            # 8 ranks x >=8 threads saturates dual-socket host DRAM bandwidth; conservatively price at measured omp=8.
+            # 8 ranks x 8..24 threads saturates dual-socket host DRAM bandwidth; price at measured omp=8.
             key = (pin_fp32_master, 8, batched_16m)
             points = self.curves.get(key)
         if points is None:
@@ -228,7 +234,7 @@ class HybridGridCost:
         if (self.full_scale_min_numel is not None and elements >= 0.5 * self.full_scale_min_numel
                 and key in self.full_scale_ratios):
             us_per_gparam *= self._interp(self.full_scale_ratios[key], fraction)
-        return us_per_gparam * (elements / 1e9)
+        return us_per_gparam * (elements / 1e9) * oversub_factor
 
 
 def device_adam_us(calibration, counts, gradient_dtype, moment_dtype, store_param_remainders):
