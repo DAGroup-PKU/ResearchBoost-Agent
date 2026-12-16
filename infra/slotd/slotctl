@@ -1,0 +1,240 @@
+#!/usr/bin/python3.12
+"""slotctl: the command-line client of slotd (JSON over HTTP on 127.0.0.1:18950; from another machine run it over
+ssh, e.g. `ssh host slotctl ls`).
+
+  slotctl submit -f spec.json                 submit a job spec (JSON); prints the job id
+  slotctl submit --name N --gpus 4 [--slot g4-7] [--gang G [--gang-size N]] [--timing] [--exclusive] [--timeout S] [--idle-watch S] [--key K]
+                 [--priority P] [--after ID ...] [--retry-on CODE ... --retries N --backoff S]
+                 [--archive DEST] [--output PATH ...] [--env K=V ...] [--cwd DIR]
+                 (--image IMG [--docker-arg ARG ...] [-- ARGS...] | -- CMD ARGS...)
+  slotctl ls [--all]                          jobs
+  slotctl show ID                             one job: spec, events, placement checks, archive
+  slotctl logs ID [-n N] [-f]                 output of the current attempt
+  slotctl wait ID                             block until the job ends; exit 0 if it SUCCEEDED
+  slotctl cancel ID
+  slotctl slots                               slot states
+  slotctl host                                topology: nodes, GPUs, reserved CPUs, slots
+  slotctl drain SLOT [--note TEXT] | undrain SLOT
+  slotctl telemetry ID [-n N]                 per-5 s CPU/GPU samples of the job's slot
+  slotctl archive ID [--dest DEST]            (re)archive a finished job; `slotctl archive ID --show` the manifest
+  slotctl files ID [PATH]                     list the job directory, or print one of its files
+  slotctl events [--since ID]
+  slotctl pause | resume                      stop/restart placing jobs (submit a batch, then resume)
+  slotctl status
+"""
+import argparse
+import http.client
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+URL = os.environ.get('SLOTD_URL', 'http://127.0.0.1:18950')
+
+
+def call(method, path, body=None, raw=False):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(URL + path, data=data, method=method,
+                                 headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            text = r.read().decode()
+    except urllib.error.HTTPError as e:
+        text = e.read().decode()
+        try:
+            sys.exit('slotd: %s' % json.loads(text).get('error', text))
+        except ValueError:
+            sys.exit('slotd: HTTP %d %s' % (e.code, text))
+    except (urllib.error.URLError, ConnectionError, http.client.HTTPException) as e:
+        # slotd restarts in a second or two (upgrades, systemd): retry for up to two minutes before giving up
+        call.down = getattr(call, 'down', 0) + 1
+        if call.down > 40:
+            sys.exit('slotd not reachable at %s (%s)' % (URL, getattr(e, 'reason', e)))
+        time.sleep(3)
+        return call(method, path, body, raw)
+    call.down = 0
+    return text if raw else json.loads(text)
+
+
+def stamp(t):
+    return time.strftime('%m-%d %H:%M:%S', time.localtime(t)) if t else ''
+
+
+def table(rows, cols):
+    widths = [max(len(c), *(len(str(r[i])) for r in rows)) if rows else len(c) for i, c in enumerate(cols)]
+    print('  '.join(c.ljust(w) for c, w in zip(cols, widths)))
+    for r in rows:
+        print('  '.join(str(x).ljust(w) for x, w in zip(r, widths)))
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='slotctl', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    s = sub.add_parser('submit')
+    s.add_argument('-f', '--file')
+    s.add_argument('--name')
+    s.add_argument('--gpus', type=int, default=0)
+    s.add_argument('--timing', action='store_true')
+    s.add_argument('--exclusive', action='store_true')
+    s.add_argument('--timeout', type=int)
+    s.add_argument('--idle-watch', type=int)
+    s.add_argument('--key')
+    s.add_argument('--priority', type=int)
+    s.add_argument('--after', type=int, action='append', default=[])
+    s.add_argument('--retry-on', type=int, action='append', default=[])
+    s.add_argument('--retries', type=int, default=1)
+    s.add_argument('--backoff', type=int, default=0)
+    s.add_argument('--archive')
+    s.add_argument('--output', action='append', default=[])
+    s.add_argument('--env', action='append', default=[])
+    s.add_argument('--cwd')
+    s.add_argument('--kill-grace', type=int)
+    s.add_argument('--slot')
+    s.add_argument('--gang')
+    s.add_argument('--gang-size', type=int)
+    s.add_argument('--image')
+    s.add_argument('--docker-arg', action='append', default=[])
+    s.add_argument('rest', nargs=argparse.REMAINDER)
+    s = sub.add_parser('ls')
+    s.add_argument('--all', action='store_true')
+    for name in ('show', 'wait', 'cancel'):
+        sub.add_parser(name).add_argument('id', type=int)
+    s = sub.add_parser('logs')
+    s.add_argument('id', type=int)
+    s.add_argument('-n', type=int, default=50)
+    s.add_argument('-f', '--follow', action='store_true')
+    s = sub.add_parser('telemetry')
+    s.add_argument('id', type=int)
+    s.add_argument('-n', type=int, default=20)
+    s = sub.add_parser('archive')
+    s.add_argument('id', type=int)
+    s.add_argument('--dest')
+    s.add_argument('--show', action='store_true')
+    s = sub.add_parser('files')
+    s.add_argument('id', type=int)
+    s.add_argument('path', nargs='?')
+    sub.add_parser('slots')
+    sub.add_parser('host')
+    s = sub.add_parser('drain')
+    s.add_argument('slot')
+    s.add_argument('--note', default='')
+    sub.add_parser('undrain').add_argument('slot')
+    sub.add_parser('pause')
+    sub.add_parser('resume')
+    sub.add_parser('status')
+    s = sub.add_parser('events')
+    s.add_argument('--since', type=int, default=0)
+    a = ap.parse_args()
+
+    if a.cmd == 'submit':
+        if a.file:
+            spec = json.load(open(a.file)) if a.file != '-' else json.load(sys.stdin)
+        else:
+            rest = a.rest[1:] if a.rest[:1] == ['--'] else a.rest
+            spec = {'name': a.name, 'gpus': a.gpus}
+            if a.image:
+                spec.update(image=a.image, docker_args=a.docker_arg, args=rest)
+            else:
+                if not rest:
+                    sys.exit('give a command after --, or --image')
+                spec['cmd'] = rest
+            for k, v in (('timeout_s', a.timeout), ('idle_watch_s', a.idle_watch), ('key', a.key),
+                         ('priority', a.priority), ('cwd', a.cwd), ('kill_grace_s', a.kill_grace), ('slot', a.slot),
+                         ('gang', a.gang), ('gang_size', a.gang_size)):
+                if v is not None:
+                    spec[k] = v
+            if a.timing:
+                spec['timing'] = True
+            if a.exclusive:
+                spec['exclusive'] = True
+            if a.after:
+                spec['after'] = a.after
+            if a.retry_on:
+                spec['retry'] = {'on_exit': a.retry_on, 'max': a.retries, 'backoff_s': a.backoff}
+            if a.archive:
+                spec['archive'] = a.archive
+            if a.output:
+                spec['outputs'] = a.output
+            if a.env:
+                spec['env'] = dict(x.split('=', 1) for x in a.env)
+        r = call('POST', '/api/jobs', spec)
+        print(('j%d (already submitted with this key)' if r['existing'] else 'j%d') % r['id'])
+    elif a.cmd == 'ls':
+        jobs = call('GET', '/api/jobs' + ('?all=1' if a.all else ''))
+        table([('j%d' % j['id'], j['name'], j['gpus'], j['state'], j['slot'] or '', j['attempt'], stamp(j['started']),
+                stamp(j['ended']), '' if j['exit_code'] is None else j['exit_code'],
+                j.get('archive_state') or '', (j['wait_reason'] or j['reason'] or j['flags'] or '')[:90]) for j in jobs],
+              ['id', 'name', 'gpus', 'state', 'slot', 'try', 'started', 'ended', 'exit', 'archive', 'note'])
+    elif a.cmd == 'show':
+        j = call('GET', '/api/jobs/%d' % a.id)
+        ev = j.pop('events')
+        pl = j.pop('placement')
+        print(json.dumps(j, indent=1, default=str))
+        print('\nplacement checks:')
+        for p in pl:
+            print('  %s %s cgroup %s %s' % ('OK ' if p['ok'] else 'BAD', p['container'], p['cgroup'], p['view']))
+        print('\nevents:')
+        for e in ev:
+            print('  %s %-9s %s' % (stamp(e['ts']), e['kind'], e['msg']))
+    elif a.cmd == 'logs':
+        seen = 0
+        while True:
+            text = call('GET', '/api/jobs/%d/log?n=%d' % (a.id, 100000 if a.follow and seen else a.n), raw=True)
+            lines = text.splitlines()
+            if not a.follow:
+                print(text, end='')
+                break
+            new = lines[seen:] if seen else lines
+            for line in new:
+                print(line, flush=True)
+            seen = len(lines) if seen else len(lines)
+            j = call('GET', '/api/jobs/%d' % a.id)
+            if j['state'] not in ('QUEUED', 'RUNNING'):
+                break
+            time.sleep(3)
+    elif a.cmd == 'wait':
+        while True:
+            j = call('GET', '/api/jobs/%d' % a.id)
+            if j['state'] not in ('QUEUED', 'RUNNING'):
+                print('j%d %s exit %s' % (a.id, j['state'], j['exit_code']))
+                sys.exit(0 if j['state'] == 'SUCCEEDED' else 1)
+            time.sleep(5)
+    elif a.cmd == 'cancel':
+        print(call('POST', '/api/jobs/%d/cancel' % a.id)['result'])
+    elif a.cmd == 'slots':
+        table([(s['name'], ','.join(map(str, s['gpus'])), s['cpus'], s['mems'], 'yes' if s['validated'] else 'no',
+                s['state'], '%d s' % s['idle_s']) for s in call('GET', '/api/slots')],
+              ['slot', 'gpus', 'cpus', 'mems', 'validated', 'state', 'gpus idle'])
+    elif a.cmd == 'host':
+        print(json.dumps(call('GET', '/api/host'), indent=1))
+    elif a.cmd == 'drain':
+        print(call('POST', '/api/slots/%s/drain' % a.slot, {'note': a.note}))
+    elif a.cmd == 'undrain':
+        print(call('POST', '/api/slots/%s/undrain' % a.slot, {}))
+    elif a.cmd == 'telemetry':
+        print(call('GET', '/api/jobs/%d/telemetry?n=%d' % (a.id, a.n), raw=True), end='')
+    elif a.cmd == 'archive':
+        if a.show:
+            print(json.dumps(call('GET', '/api/jobs/%d/archive' % a.id), indent=1))
+        else:
+            print(call('POST', '/api/jobs/%d/archive' % a.id, {'dest': a.dest} if a.dest else {})['result'])
+    elif a.cmd == 'files':
+        if a.path:
+            print(call('GET', '/api/jobs/%d/files?path=%s' % (a.id, urllib.parse.quote(a.path)), raw=True), end='')
+        else:
+            table([(f['path'], f['size']) for f in call('GET', '/api/jobs/%d/files' % a.id)], ['path', 'bytes'])
+    elif a.cmd in ('pause', 'resume'):
+        print(call('POST', '/api/' + a.cmd, {}))
+    elif a.cmd == 'status':
+        print(json.dumps(call('GET', '/api/status'), indent=1))
+    elif a.cmd == 'events':
+        for e in call('GET', '/api/events?since=%d' % a.since):
+            print('%6d %s %-5s %-9s %s' % (e['id'], stamp(e['ts']), 'j%d' % e['job'] if e['job'] else '-', e['kind'],
+                                          e['msg']))
+
+
+if __name__ == '__main__':
+    main()

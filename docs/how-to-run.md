@@ -29,6 +29,9 @@ Run **one trial per host at a time**. The judges time the training loop; a timed
 the verdict INVALID (to be judged again), and a task's scratch directory is shared by its trials. CPU-heavy work on
 the same host (other trials, builds, large file walks) shifts timings by several percent.
 
+To queue isolated trials by NUMA slot or share a GPU slot across multiple concurrent trials via dynamic GPU leases,
+see the [`slotd` & oversubscription guide](slotd-oversub.md).
+
 ## Images
 
 **Images are built on site.** There are no prebuilt or registry images: every `harbor run` of a task builds its image

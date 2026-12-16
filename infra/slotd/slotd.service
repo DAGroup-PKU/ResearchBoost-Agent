@@ -1,0 +1,16 @@
+[Unit]
+Description=slotd: per-host GPU slot scheduler (NUMA slots, placement audit, queue)
+After=docker.service
+Wants=docker.service
+
+[Service]
+ExecStart=__PYTHON__ /opt/slotd/slotd.py --config /opt/slotd/config.json
+Restart=always
+RestartSec=3
+# Only the daemon is stopped on restart: running jobs continue under detached runners and are re-adopted.
+KillMode=process
+StandardOutput=append:/var/log/slotd.log
+StandardError=append:/var/log/slotd.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+{
+  "state_dir": "/var/lib/slotd",
+  "listen": "127.0.0.1:18950",
+  "reserve_cores_per_node": 2,
+  "slot_sizes": [1, 2, 4, 8],
+  "validated_sizes": [4, 8],
+  "idle_watch_s": 30,
+  "timing_idle_watch_s": 120,
+  "host_concurrency": 2,
+  "confine_host": false,
+  "confine_cgroups": []
+}

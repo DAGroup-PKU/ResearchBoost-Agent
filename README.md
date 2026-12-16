@@ -44,7 +44,7 @@
 
 #### Score vs. API cost
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. GPT-6.3 Astra is on the Pareto frontier at 35.03 ECI and $380.23." width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. DeepSeek V4.1 Flash-1214 is on the Pareto frontier at 25.94 ECI and $121." width="100%"></a>
 
 #### Per-Task
 
@@ -99,7 +99,7 @@ specified Hopper GPUs.
    harbor view ./jobs
    ```
 
-[GPU requirements, assets and build instructions →](docs/how-to-run.md)
+[GPU requirements, assets and build instructions →](docs/how-to-run.md) · [Multi-trial `slotd` & GPU oversubscription guide →](docs/slotd-oversub.md)
 
 ## Citation
 
