@@ -199,9 +199,9 @@
 
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img src="docs/assets/readme/bench-banner-en.jpg" alt="RSI-Infra Bench：agent 能让真实训练快多少？" width="100%"></a>
 
-把 RBA 的冻结评测程序变成考 agent 本身的基准。**[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 给编码 agent 一个真实训练任务、1–4 张 Hopper GPU 和 10 小时，评测程序只接受训练不变、速度更快的改动。预览版有 8 道题、19 个模型，基于 [Harbor](https://pypi.org/project/harbor/0.24.0/) 运行。
+把 RBA 的冻结评测程序变成考 agent 本身的基准。**[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 给编码 agent 一个真实训练任务、1–4 张 Hopper GPU 和 10 小时，评测程序只接受训练不变、速度更快的改动。预览版有 8 道题、20 个模型，基于 [Harbor](https://pypi.org/project/harbor/0.24.0/) 运行。
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html"><img src="docs/assets/readme/bench-leaderboard-en.png" alt="RSI-Infra Bench 预览版综合分数（ECI；Claude Opus 5.5 = 40，Kimi k3.1-pro = 10）：Gemini 4 Neon 43.26, Claude Opus 5.5 40.00, Claude Sonnet 5.5 36.54, GPT-6.3 Astra 35.03, Gemini 4 Hydrogen 31.97, Gemini 4 Carbon 31.87, GPT-6.2 Astra 28.44, MiniMax M4 22.51, GPT-6.2 Sol 22.10, MiniMax M3.1 Flash 20.76, GLM-5.4 20.36, Claude Haiku 5.5 19.66, Qwen4-Max 15.36, Step-5 Preview 14.72, DeepSeek V4.1 Flash-1017 14.12, GPT-6 Astra (suspected nerf) 14.05, GLM-5.3 13.77, Kimi k3.1-pro 10.00, Hy4 2.93" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html"><img src="docs/assets/readme/bench-leaderboard-en.png" alt="RSI-Infra Bench 预览版综合分数（ECI；Claude Opus 5.5 = 40，Kimi k3.1-pro = 10）：Gemini 4 Neon 43.32, Claude Opus 5.5 40.00, Claude Sonnet 5.5 36.61, GPT-6.3 Astra 35.06, Gemini 4 Hydrogen 31.99, Gemini 4 Carbon 31.90, GPT-6.2 Astra 28.45, DeepSeek V4.1 Flash-1214 25.94, MiniMax M4 22.50, GPT-6.2 Sol 22.11, MiniMax M3.1 Flash 20.69, GLM-5.4 20.40, Claude Haiku 5.5 19.65, Qwen4-Max 15.40, Step-5 Preview 14.75, DeepSeek V4.1 Flash-1017 14.19, GPT-6 Astra (suspected nerf) 13.85, GLM-5.3 13.73, Kimi k3.1-pro 10.00, Hy4 3.03" width="100%"></a>
 
 <a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench 综合分数与 API 费用的帕累托前沿，GPT-6.3 Astra 得分 35.03，费用 380.23 美元" width="100%"></a>
 
