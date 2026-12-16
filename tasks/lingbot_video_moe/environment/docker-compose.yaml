@@ -1,0 +1,17 @@
+# Host paths come from the environment of `harbor run` (see researchboost.env.example):
+#   RESEARCHBOOST_ASSETS_ROOT   asset cache root; this task reads <root>/lingbot_video_moe (provision beforehand)
+#   RESEARCHBOOST_SCRATCH_ROOT  scratch root; <root>/<subdir> is mounted as /tmp and emptied at trial start
+services:
+  main:
+    shm_size: 32gb
+    ipc: private
+    environment:
+      RESEARCHBOOST_SMOKE: ${RESEARCHBOOST_SMOKE:-}
+      RESEARCHBOOST_SKIP_CONTROLS: ${RESEARCHBOOST_SKIP_CONTROLS:-}
+      RESEARCHBOOST_PREP_TRUST_PACK: ${RESEARCHBOOST_PREP_TRUST_PACK:-}
+      NCCL_DEBUG: WARN
+      TORCH_NCCL_ASYNC_ERROR_HANDLING: "1"
+    volumes:
+      - ${RESEARCHBOOST_ASSETS_ROOT:?set RESEARCHBOOST_ASSETS_ROOT (see researchboost.env.example)}/lingbot_video_moe:/opt/researchboost/assets:ro
+      - ${RESEARCHBOOST_SCRATCH_ROOT:?set RESEARCHBOOST_SCRATCH_ROOT (see researchboost.env.example)}/${RESEARCHBOOST_SCRATCH_SUBDIR:-lingbot_video_moe}:/tmp
+      - ../prep-pack:/opt/researchboost/prep-pack:ro
