@@ -1,0 +1,20 @@
+# Pinned core training stack on top of pytorch/pytorch:2.8.0-cuda12.8-cudnn9-devel.
+# Matches DanceGRPO Wan2.1 script pins (diffusers 0.35.0, peft 0.17.0, transformers 4.56.0).
+diffusers==0.35.0
+transformers==4.56.0
+peft==0.17.0
+accelerate==1.10.1
+safetensors==0.5.3
+einops==0.8.1
+sentencepiece==0.2.0
+ftfy==6.3.1
+protobuf==5.29.4
+pillow==11.2.1
+numpy==2.2.6
+scipy==1.15.3
+tqdm==4.67.1
+pyyaml==6.0.2
+packaging==25.0
+ninja==1.11.1.4
+huggingface-hub==0.34.4
+tokenizers==0.22.0
