@@ -1,0 +1,26 @@
+# Pinned core training stack on top of pytorch/pytorch:2.8.0-cuda12.8-cudnn9-devel.
+# Matches NVlabs/AnyFlow AnyFlow2.0/requirements.txt for MiniMax-H3 data-free distillation
+# (skips eval-only detectron2, VBench, dreamsim, decord2, and wandb).
+diffusers==0.42.1
+transformers==5.14.1
+peft==0.20.0
+accelerate==1.10.0
+huggingface-hub>=1.32.0,<2.0
+tokenizers>=0.22.0,<=0.23.0
+safetensors>=0.8.0
+omegaconf==2.3.0
+einops==0.8.1
+sentencepiece>=0.2.0
+ftfy>=6.3.0
+protobuf>=5.29.0
+pillow>=11.0.0
+opencv-python-headless==4.11.0.86
+numpy<2.0.0
+scipy>=1.14.0
+tqdm>=4.66.0
+pyyaml>=6.0.2
+packaging>=24.0
+ninja>=1.11.1
+filelock>=3.16.0
+regex>=2024.5.15
+requests>=2.32.0
