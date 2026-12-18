@@ -2,13 +2,13 @@
 
 [← ResearchBoost-Agent](../../README.md#results)
 
-**32 projects · 8 research domains**
+**33 projects · 8 research domains**
 
 Each report includes the workload, hardware, timing and validation results, with links to the project’s code and experiments.
 
 | Domain | Projects | Report |
 |---|---|---|
-| LLM | [NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat) by [@Bool1020](https://github.com/Bool1020), YOCO, [LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec) by [@Bool1020](https://github.com/Bool1020) | [Open report](llm.md) |
+| LLM | [NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat) by [@Bool1020](https://github.com/Bool1020), YOCO, [LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec) by [@Bool1020](https://github.com/Bool1020), [NextTransformer](https://github.com/kaikai23/Faster-NextTransformer) by [@kaikai23](https://github.com/kaikai23) | [Open report](llm.md) |
 | MLLM | LLaVA, BAGEL, R3, [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi) | [Open report](multimodal.md) |
 | Image Generation | [G-STAR](https://github.com/DAGroup-PKU/G-STAR), RAE, DMD2, JiT | [Open report](image-generation.md) |
 | Video Generation | [Wan2.2-VSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), [SANA-WM](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), Self-Forcing, [MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3) by [@2018cx](https://github.com/2018cx) | [Open report](video-generation.md) |
