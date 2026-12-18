@@ -1,0 +1,224 @@
+diff --git a/verl/plugin/platform/platform_manager.py b/verl/plugin/platform/platform_manager.py
+index 17f297b..e09051f 100644
+--- a/verl/plugin/platform/platform_manager.py
++++ b/verl/plugin/platform/platform_manager.py
+@@ -169,6 +169,7 @@ def set_platform(platform: PlatformBase) -> None:
+ # references (platform_cuda/npu import PlatformBase from platform_base, not
+ # from this module).
+ # ---------------------------------------------------------------------------
++from .platform_musa import PlatformMUSA  # noqa: E402, F401
+ from .platform_cuda import PlatformCUDA  # noqa: E402, F401
+ from .platform_npu import PlatformNPU  # noqa: E402, F401
+ from .platform_rocm import PlatformROCm  # noqa: E402, F401
+diff --git a/verl/single_controller/base/worker.py b/verl/single_controller/base/worker.py
+index 051635f..b578e68 100644
+--- a/verl/single_controller/base/worker.py
++++ b/verl/single_controller/base/worker.py
+@@ -278,6 +278,13 @@ class Worker(WorkerHelper):
+             local_rank = ray.get_runtime_context().get_accelerator_ids()[get_resource_name()][0]
+             os.environ["LOCAL_RANK"] = local_rank
+             get_torch_device().set_device(int(local_rank))
++        elif get_visible_devices_keyword().upper() == "MUSA_VISIBLE_DEVICES":
++            # Ray sets CUDA_VISIBLE_DEVICES when managing GPU resources on MUSA;
++            # map it directly to physical MUSA device if MUSA_VISIBLE_DEVICES is unset.
++            if not os.environ.get("MUSA_VISIBLE_DEVICES") and cuda_val:
++                first_id = int(cuda_val.split(",")[0])
++                os.environ["LOCAL_RANK"] = str(first_id)
++                get_torch_device().set_device(first_id)
+ 
+     def _configure_with_store(self, store: dict):
+         """
+diff --git a/verl/utils/fsdp_utils.py b/verl/utils/fsdp_utils.py
+index fd9bf11..9c01197 100644
+--- a/verl/utils/fsdp_utils.py
++++ b/verl/utils/fsdp_utils.py
+@@ -494,10 +494,11 @@ def fsdp2_load_full_state_dict(model: torch.nn.Module, full_state: dict, device_
+         from verl.third_party.torch.distributed.checkpoint.state_dict import StateDictOptions, set_model_state_dict
+ 
+     # To broadcast, it needs to be instantiated in the GPU.
++    _target_dev = torch.device(f"{get_device_name()}:{get_device_id()}")
+     if dist.get_rank() == 0:
+-        model = model.to(device=get_device_id(), non_blocking=True)
++        model = model.to(device=_target_dev, non_blocking=True)
+     else:
+-        model = model.to_empty(device=get_device_id())
++        model = model.to_empty(device=_target_dev)
+ 
+     cpu_offload = cpu_offload is not None
+     options = StateDictOptions(full_state_dict=True, cpu_offload=cpu_offload, broadcast_from_rank0=True)
+@@ -515,7 +516,7 @@ def fsdp2_load_full_state_dict(model: torch.nn.Module, full_state: dict, device_
+     if cpu_offload:
+         offload_fsdp2_model_to_cpu(model, empty_cache=False)
+         for buf in model.buffers():
+-            buf.data = buf.data.to(get_device_id())
++            buf.data = buf.data.to(_target_dev)
+ 
+ 
+ @contextmanager
+diff --git a/verl/utils/ray_utils.py b/verl/utils/ray_utils.py
+index eff3d91..e0324bf 100644
+--- a/verl/utils/ray_utils.py
++++ b/verl/utils/ray_utils.py
+@@ -37,6 +37,7 @@ def ray_noset_visible_devices(env_vars=os.environ):
+     # https://github.com/ray-project/ray/blob/161849364a784442cc659fb9780f1a6adee85fce/python/ray/_private/accelerators/intel_gpu.py#L97-L98
+     NOSET_VISIBLE_DEVICES_ENV_VARS_LIST = [
+         "RAY_EXPERIMENTAL_NOSET_CUDA_VISIBLE_DEVICES",
++        "RAY_EXPERIMENTAL_NOSET_MUSA_VISIBLE_DEVICES",
+         "RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES",
+         "RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES",
+         "RAY_EXPERIMENTAL_NOSET_ASCEND_RT_VISIBLE_DEVICES",
+diff --git a/verl/workers/engine/fsdp/transformer_impl.py b/verl/workers/engine/fsdp/transformer_impl.py
+index 415322b..381e6fb 100644
+--- a/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/workers/engine/fsdp/transformer_impl.py
+@@ -1069,7 +1069,7 @@ class EngineTrainModeCtx(BaseEngineCtx):
+         super().__exit__(exc_type, exc_value, traceback)
+ 
+ 
+-@EngineRegistry.register(model_type="language_model", backend=["fsdp", "fsdp2"], device=["cuda", "npu"])
++@EngineRegistry.register(model_type="language_model", backend=["fsdp", "fsdp2"], device=["cuda", "npu", "musa"])
+ class FSDPEngineWithLMHead(FSDPEngine):
+     def prepare_model_inputs(self, micro_batch: TensorDict):
+         distillation_use_topk = tu.get_non_tensor_data(data=micro_batch, key="distillation_use_topk", default=False)
+@@ -1549,7 +1549,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
+             return loss, output
+ 
+ 
+-@EngineRegistry.register(model_type="value_model", backend=["fsdp", "fsdp2"], device=["cuda", "npu"])
++@EngineRegistry.register(model_type="value_model", backend=["fsdp", "fsdp2"], device=["cuda", "npu", "musa"])
+ class FSDPEngineWithValueHead(FSDPEngineWithLMHead):
+     """
+     The only difference between critic and actor is how the raw model output is processed
+diff --git a/verl/plugin/platform/platform_musa.py b/verl/plugin/platform/platform_musa.py
+new file mode 100644
+--- /dev/null
++++ b/verl/plugin/platform/platform_musa.py
+@@ -0,0 +1,128 @@
++# Copyright 2026
++"""Moore Threads MUSA (MTT S5000 / MP31) platform implementation for verl."""
++
++import logging
++import os
++from contextlib import contextmanager
++from types import ModuleType
++from typing import Any, Optional
++
++import torch
++
++from .platform_base import PlatformBase
++from .platform_manager import PlatformRegistry
++
++logger = logging.getLogger(__name__)
++
++
++def _ensure_torch_musa() -> bool:
++    if hasattr(torch, "musa"):
++        return True
++    try:
++        import torch_musa  # noqa: F401
++        return hasattr(torch, "musa")
++    except Exception as e:
++        logger.debug("torch_musa unavailable: %s", e)
++        return False
++
++
++_ensure_torch_musa()
++
++
++@PlatformRegistry.register(platform="moore")
++class PlatformMUSA(PlatformBase):
++    """Platform backend for Moore Threads MUSA GPUs."""
++
++    @property
++    def device_name(self) -> str:
++        return "musa"
++
++    @property
++    def vendor_name(self) -> str:
++        return "moore"
++
++    @property
++    def device_module(self) -> ModuleType:
++        _ensure_torch_musa()
++        return torch.musa
++
++    def is_available(self) -> bool:
++        return _ensure_torch_musa() and torch.musa.is_available()
++
++    def is_platform_available(self, use_smi_check=False) -> bool:
++        if not _ensure_torch_musa():
++            return False
++        if use_smi_check:
++            return True
++        return torch.musa.is_available()
++
++    def current_device(self) -> int:
++        return torch.musa.current_device()
++
++    def device_count(self) -> int:
++        return torch.musa.device_count()
++
++    def set_device(self, device_index: int) -> None:
++        torch.musa.set_device(device_index)
++
++    def synchronize(self, device_index: Optional[int] = None) -> None:
++        torch.musa.synchronize(device_index)
++
++    def manual_seed(self, seed: int) -> None:
++        torch.musa.manual_seed(seed)
++
++    def manual_seed_all(self, seed: int) -> None:
++        torch.musa.manual_seed_all(seed)
++
++    def set_allocator_settings(self, settings: str) -> None:
++        try:
++            torch.musa.memory._set_allocator_settings(settings)
++        except Exception as e:
++            logger.debug("torch.musa.memory._set_allocator_settings skipped: %s", e)
++
++    def empty_cache(self) -> None:
++        torch.musa.empty_cache()
++
++    def get_device_capability(self, device_index: int = 0) -> tuple[Optional[int], Optional[int]]:
++        if not self.is_available():
++            return (None, None)
++        return torch.musa.get_device_capability(device_index)
++
++    def communication_backend_name(self) -> str:
++        return "mccl"
++
++    def visible_devices_envvar(self) -> str:
++        return "MUSA_VISIBLE_DEVICES"
++
++    def ray_resource_name(self) -> str:
++        return "GPU"
++
++    def ray_resource_options(self, num_gpus: float) -> dict[str, Any]:
++        return {"num_gpus": num_gpus}
++
++    def ray_noset_envvars(self) -> list[str]:
++        return ["RAY_EXPERIMENTAL_NOSET_CUDA_VISIBLE_DEVICES", "RAY_EXPERIMENTAL_NOSET_MUSA_VISIBLE_DEVICES"]
++
++    def is_ipc_supported(self) -> bool:
++        # Use POSIX shared-memory weight transfer (use_shm=True) for rock-solid correctness on MUSA.
++        return False
++
++    def rollout_env_vars(self) -> dict[str, str]:
++        return {
++            "MKL_NUM_THREADS": "1",
++            "TORCH_COMPILE_DISABLE": "1",
++            "PYTORCH_MUSA_ALLOC_CONF": os.environ.get("PYTORCH_MUSA_ALLOC_CONF", "expandable_segments:True"),
++        }
++
++    @contextmanager
++    def nvtx_range(self, msg: str):
++        yield
++
++    def profiler_start(self) -> None:
++        pass
++
++    def profiler_stop(self) -> None:
++        pass
++
++    def cudart(self) -> Any:
++        return None

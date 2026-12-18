@@ -1,0 +1,47 @@
+diff --git a/vllm_omni/diffusion/layers/activation.py b/vllm_omni/diffusion/layers/activation.py
+index 278e197..1e8ef6b 100644
+--- a/vllm_omni/diffusion/layers/activation.py
++++ b/vllm_omni/diffusion/layers/activation.py
+@@ -15,8 +15,9 @@ class SiluAndMul(CustomOp):
+ 
+     def __init__(self) -> None:
+         super().__init__()
+-        if current_omni_platform.is_cuda() or current_omni_platform.is_rocm() or current_omni_platform.is_musa():
+-            self.op = torch.ops._C.silu_and_mul
++        self.op = None
++        if current_omni_platform.is_cuda() or current_omni_platform.is_rocm():
++            self.op = getattr(torch.ops._C, "silu_and_mul", None)
+ 
+     @staticmethod
+     def forward_native(x: torch.Tensor) -> torch.Tensor:
+@@ -44,3 +45,6 @@ class SiluAndMul(CustomOp):
+         import torch_npu
+ 
+         return torch_npu.npu_swiglu(x, dim=-1)
++
++    def forward_musa(self, x: torch.Tensor) -> torch.Tensor:
++        return self.forward_native(x)
+diff --git a/vllm_omni/diffusion/layers/custom_op.py b/vllm_omni/diffusion/layers/custom_op.py
+index 470e5b3..ec85d98 100644
+--- a/vllm_omni/diffusion/layers/custom_op.py
++++ b/vllm_omni/diffusion/layers/custom_op.py
+@@ -92,5 +92,5 @@ class CustomOp(nn.Module):
+         return self.forward_cuda(*args, **kwargs)
+ 
+     def forward_musa(self, *args, **kwargs):
+-        # By default, we assume that MUSA ops are compatible with CUDA ops.
+-        return self.forward_cuda(*args, **kwargs)
++        # Use PyTorch-native implementation by default on MUSA to avoid NVIDIA _C ops.
++        return self.forward_native(*args, **kwargs)
+diff --git a/vllm_omni/platforms/musa/platform.py b/vllm_omni/platforms/musa/platform.py
+index 3ea1773..948623c 100644
+--- a/vllm_omni/platforms/musa/platform.py
++++ b/vllm_omni/platforms/musa/platform.py
+@@ -209,6 +209,6 @@ class MUSAOmniPlatform(OmniPlatform, MUSAPlatformBase):
+ 
+         cc = vllm_config.compilation_config
+         using_inductor = cc.backend == "inductor" and cc.mode != CompilationMode.NONE
+-        default = ["native"] if using_inductor else ["vllm_c", "native"]
++        default = ["native"]
+ 
+         return IrOpPriorityConfig.with_default(default)
