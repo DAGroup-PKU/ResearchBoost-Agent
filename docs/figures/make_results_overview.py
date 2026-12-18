@@ -47,6 +47,7 @@ PROJECTS = [
     ("ProteinMPNN", "sci", 2.25, "2.25×", False, "explore"),
     ("VGGT", "3d", 2.1857, "2.19×", False, "stat"),
     ("Self-Forcing", "vid", 2.08, "2.08×", False, "stat"),
+    ("ForgeWM", "vid", 2.0632, "2.06×", False, "stat"),
     ("MiniMax-H3", "vid", 1.857, "1.86×", False, "stat"),
     ("State", "sci", 1.675, "1.68×", False, "stat"),
     ("DMD2", "img", 1.6734, "1.67×", False, "stat"),
@@ -61,7 +62,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net"}
+COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "ForgeWM", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [
@@ -94,7 +95,7 @@ TEXT = {
         "est": "est.",
         "baseline": "1× baseline",
         "community": "Community case",
-        "foot": "Hatched: extrapolated estimate · LLM2Vec: SimCSE stage (MNTP 1.29×) · details in docs/results",
+        "foot": "Hatched: extrapolated estimate · LLM2Vec: SimCSE stage (MNTP 1.29×) · ForgeWM: Stage-3 DMD (Stage-1 2.01×) · details in docs/results",
         "scope_foot": "3DGS, LLaVA, YOCO, BAGEL, R3, NanoChat: best RSI-Infra Bench run · PIDG: module group including PNG output, not complete training.",
         "t_title": "Same work, a fraction of the time",
         "t_sub": "Baseline vs optimized, from the project reports",
@@ -110,7 +111,7 @@ TEXT = {
         "est": "估计",
         "baseline": "1× 基线",
         "community": "社区案例",
-        "foot": "斜纹：外推估计值 · LLM2Vec：SimCSE 阶段（MNTP 为 1.29×） · 详见 docs/results",
+        "foot": "斜纹：外推估计值 · LLM2Vec：SimCSE 阶段（MNTP 为 1.29×） · ForgeWM：Stage-3 DMD（Stage-1 为 2.01×） · 详见 docs/results",
         "scope_foot": "3DGS、LLaVA、YOCO、BAGEL、R3、NanoChat：RSI-Infra Bench 最好成绩 · PIDG：包含 PNG 写出的模块组耗时，不是完整训练耗时。",
         "t_title": "同样的工作，只用几分之一的时间",
         "t_sub": "基线与优化后的耗时，数据来自各项目报告",
