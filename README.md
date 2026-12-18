@@ -64,7 +64,7 @@
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 32 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 33 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -74,20 +74,21 @@
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 32 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (Original 3DGS), with how each was validated" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 33 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (Original 3DGS), with how each was validated" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
 Open a domain for the workloads, or the reports for experiment settings and validation results. A *bench run* is the best judged result so far on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) and links to the run's trace; *released code* is the speedup of the linked repository.
 
 <details>
-<summary><strong>LLM</strong> · 3 projects — NanoChat, YOCO, LLM2Vec</summary>
+<summary><strong>LLM</strong> · 4 projects — NanoChat, YOCO, LLM2Vec, NextTransformer</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
 | [Faster-NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat) by [@Bool1020](https://github.com/Bool1020) | D24 (~1.384B) · Tensorwise FP8 training | **1.26×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html)) · 1.20× owner-reported |
 | [Faster-YOCO](https://github.com/AI4AI-for-Anything/Faster-YOCO) | YOCO-3B pretraining · BF16, no FP8 | **2.68×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html)) · 2.12× released code |
 | [Faster-LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec) by [@Bool1020](https://github.com/Bool1020) | Mistral-7B · BF16 LoRA; MNTP / SimCSE (independent stages) | **1.2900× / 1.6009×** |
+| [Faster-NextTransformer](https://github.com/kaikai23/Faster-NextTransformer) by [@kaikai23](https://github.com/kaikai23) | NextTransformer `dense_full` (1.356B) · 32 × H100 BF16 pretraining (merged upstream in [NextTransformer#121](https://github.com/Interactive-Active-AI/NextTransformer/pull/121)) | **1.29×** |
 
 [Measurement setup & validation →](docs/results/llm.md)
 
@@ -276,7 +277,7 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`docs/results/`](docs/results) | Results from 32 projects, grouped by domain, with measurement scope and validation records |
+| [`docs/results/`](docs/results) | Results from 33 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |
