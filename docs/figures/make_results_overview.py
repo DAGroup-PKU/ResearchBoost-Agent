@@ -27,13 +27,16 @@ DOMAINS = {
 # (name, domain, speedup that sets the bar length (a (low, high) pair for a range), label, extrapolated estimate?, validation)
 PROJECTS = [
     ("Motus", "emb", 9.59, "9.59×", False, "bitwise"),
+    ("TransMorph", "cv", 7.2772, "7.28×", False, "stat"),
     ("G-STAR", "img", (2.72, 6.18), "2.72–6.18×", False, "stat"),
     ("3DGS", "3d", 5.82, "5.82×", False, "stat"),
     ("RAE", "img", 5.4144, "5.41×", False, "stat"),
     ("Wan2.2-VSA", "vid", 5.2816, "5.28×", False, "stat"),
     ("SANA-WM", "vid", 4.8543, "4.85×", False, "stat"),
     ("RoboTwin", "emb", 4.38, "4.38×", True, "bitwise"),
+    ("M3D-CLIP", "cv", 4.2597, "4.26×", False, "stat"),
     ("PIDG (module)", "3d", 4.1749, "4.17×", False, "task"),
+    ("fastMRI", "cv", 3.6287, "3.63×", False, "stat"),
     ("FastWAM", "emb", 3.46, "3.46×", False, "task"),
     ("RF-DETR-Seg", "cv", 3.164, "3.16×", False, "bitwise"),
     ("LLaVA", "mllm", 3.12, "3.12×", False, "stat"),
@@ -61,7 +64,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net"}
+COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net", "TransMorph", "M3D-CLIP", "fastMRI"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [
