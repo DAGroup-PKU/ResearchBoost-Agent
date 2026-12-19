@@ -2,7 +2,7 @@
 
 [← ResearchBoost-Agent](../../README.md#results)
 
-**32 projects · 8 research domains**
+**33 projects · 8 research domains**
 
 Each report includes the workload, hardware, timing and validation results, with links to the project’s code and experiments.
 
@@ -14,7 +14,7 @@ Each report includes the workload, hardware, timing and validation results, with
 | Video Generation | [Wan2.2-VSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), [SANA-WM](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), Self-Forcing, [MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3) by [@2018cx](https://github.com/2018cx) | [Open report](video-generation.md) |
 | Embodied AI | RoboTwin, Motus, FastWAM, [OpenWAM](https://github.com/OpenWAM-Official/OpenWAM) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [SuperMimic](https://github.com/hwbhwbhwb/Faster-SuperMimic) by [@hwbhwbhwb](https://github.com/hwbhwbhwb) | [Open report](embodied-ai.md) |
 | AI for Science | [ProteinMPNN](https://github.com/micky-li-hd/Faster-ProteinMPNN) by [@micky-li-hd](https://github.com/micky-li-hd), [Protenix](https://github.com/micky-li-hd/Faster-Protenix) by [@micky-li-hd](https://github.com/micky-li-hd), [FermiNet](https://github.com/sen-ye/faster-ferminet) by [@sen-ye](https://github.com/sen-ye), [State](https://github.com/YHDGD5/Faster-State) by [@YHDGD5](https://github.com/YHDGD5) | [Open report](ai4s.md) |
-| 3D Reconstruction | [3DGS](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html), [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [VGGT](https://github.com/SuperFCR/Faster-VGGT) by [@SuperFCR](https://github.com/SuperFCR) | [Open report](3d-reconstruction.md) |
+| 3D Reconstruction | [3DGS](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html), [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong), [VGGT](https://github.com/SuperFCR/Faster-VGGT) by [@SuperFCR](https://github.com/SuperFCR), [4DGaussians](https://github.com/Tzy010822/Faster-4DGaussians) by [@Tzy010822](https://github.com/Tzy010822) | [Open report](3d-reconstruction.md) |
 | Computer Vision | [RF-DETR-Seg](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA) by [@moonight3547](https://github.com/moonight3547), [CoTracker3](https://github.com/moonight3547/Faster-CoTracker3-RBA) by [@moonight3547](https://github.com/moonight3547), [nnU-Net](https://github.com/cai114514/Faster-nnUNet) by [@cai114514](https://github.com/cai114514) | [Open report](computer-vision.md) |
 
 Speedups compare each workload with its own baseline. **est.** marks an extrapolated result.
@@ -23,4 +23,4 @@ Updated **2026-12-15** from the linked project reports and [website results](htt
 
 Best judged runs on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), as of 2026-12-13: 3DGS **5.82×** on one H200, LLaVA **3.12×** on 2 × H200, YOCO **2.68×** on 2 × H200, BAGEL **2.50×** on 4 × H200, R3 **2.41×** on 4 × H200 and NanoChat **1.26×** on 2 × H200. Their released code or project reports measured 2.39×, 2.12×, 1.82×, 2.08× and 1.20× for LLaVA, YOCO, BAGEL, R3 and NanoChat.
 
-Other 3D reconstruction cases: **1.13×** across complete Original 3DGS pipelines and **4.17×** for the PIDG module group on one A800, plus **Faster-VGGT** at **2.19×** (Tier N2, −31.7% peak VRAM) and **1.86×** (pure lossless Tier N1) on one A100; [measurement scope and judge statuses](3d-reconstruction.md).
+Other 3D reconstruction cases: **1.13×** across complete Original 3DGS pipelines and **4.17×** for the PIDG module group on one A800, **Faster-VGGT** at **2.19×** (Tier N2, −31.7% peak VRAM) and **1.86×** (pure lossless Tier N1) on one A100, and **Faster-4DGaussians** at **14.71×** steady-state (**~9.4–11.0×** full-run E2E, Tier N2; plus HyperNeRF outside the frozen judge at **11.08×** 3-run mean / **9.11×** steady-state and **9.11× / 7.77×** E2E) on one A100; [measurement scope and judge statuses](3d-reconstruction.md).

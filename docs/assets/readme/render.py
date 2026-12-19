@@ -51,8 +51,8 @@ def icon(name, size=24, stroke=2.2):
 
 # Domain colors match docs/figures/make_results_overview.py.
 DOMAINS = [
+    ("3d", "#333333", "3D recon", "三维重建", "4DGaussians", "14.71×"),
     ("emb", "#6250d6", "Embodied AI", "具身智能", "Motus", "9.59×"),
-    ("3d", "#333333", "3D recon", "三维重建", "3DGS", "5.82×"),
     ("img", "#eb6834", "Image gen", "图像生成", "RAE", "5.41×"),
     ("vid", "#eda100", "Video gen", "视频生成", "Wan2.2-VSA", "5.28×"),
     ("cv", "#087f86", "Vision", "计算机视觉", "RF-DETR-Seg", "3.16×"),
@@ -73,8 +73,8 @@ T = {
                     ("bench-run", "terminal", "Run the benchmark", "crimson"), ("bench-board", "chart", "Leaderboard & traces", "ink"),
                     ("bench-blog", "book", "Read the blog post", "light")],
         "cards": [
-            ("results", "chart", "01 · RESULTS", "Up to 9.59× faster,<br>across eight domains",
-             "32 projects, from LLM pretraining to 3D reconstruction, robot policies and protein design, each measured against its own baseline.",
+            ("results", "chart", "01 · RESULTS", "Up to 14.71× faster,<br>across eight domains",
+             "33 projects, from LLM pretraining to 3D reconstruction, robot policies and protein design, each measured against its own baseline.",
              "See all results"),
             ("prompt", "terminal", "02 · ONE PROMPT", "Paste one prompt,<br>get a verified speedup",
              "Open Codex or Claude Code on a GPU host. The agent finds the code, asks only what is yours to decide, and does the rest.",
@@ -149,8 +149,8 @@ T = {
                     ("bench-run", "terminal", "基准与运行方法", "crimson"), ("bench-board", "chart", "排行榜与 trace", "ink"),
                     ("bench-blog", "book", "阅读博客", "light")],
         "cards": [
-            ("results", "chart", "01 · 结果", "最高 9.59× 加速，<br>覆盖八个领域",
-             "32 个项目，覆盖大模型预训练、三维重建、机器人策略和蛋白质设计，每个都与自身的基线对比。",
+            ("results", "chart", "01 · 结果", "最高 14.71× 加速，<br>覆盖八个领域",
+             "33 个项目，覆盖大模型预训练、三维重建、机器人策略和蛋白质设计，每个都与自身的基线对比。",
              "查看全部结果"),
             ("prompt", "terminal", "02 · 一段提示词", "粘贴一段话，<br>拿到验证过的加速",
              "在 GPU 主机上打开 Codex 或 Claude Code。agent 自己找到代码，只问需要你决定的事，其余全部自己完成。",
