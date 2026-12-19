@@ -21,6 +21,7 @@ DOMAINS = {
     "emb": ("#6250d6", "Embodied AI", "具身智能"),
     "sci": ("#e87ba4", "AI for Science", "AI for Science"),
     "cv": ("#087f86", "Computer vision", "计算机视觉"),
+    "omni": ("#a14a96", "Omni", "Omni"),
     "3d": ("#333333", "3D reconstruction", "三维重建"),
 }
 
@@ -31,6 +32,7 @@ PROJECTS = [
     ("3DGS", "3d", 5.82, "5.82×", False, "stat"),
     ("RAE", "img", 5.4144, "5.41×", False, "stat"),
     ("Wan2.2-VSA", "vid", 5.2816, "5.28×", False, "stat"),
+    ("Qwen3-TTS", "omni", 5.1683, "5.17×", False, "stat"),
     ("SANA-WM", "vid", 4.8543, "4.85×", False, "stat"),
     ("RoboTwin", "emb", 4.38, "4.38×", True, "bitwise"),
     ("PIDG (module)", "3d", 4.1749, "4.17×", False, "task"),
@@ -61,7 +63,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net"}
+COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net", "Qwen3-TTS"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [
