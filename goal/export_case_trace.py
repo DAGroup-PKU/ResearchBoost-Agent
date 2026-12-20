@@ -34,7 +34,9 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = "rba-trace@1"
-DEFAULT_MAX_TOOL_OUTPUT_BYTES = 16 * 1024
+# Default 0 = 100% lossless (no truncation of any turn, tool input, or tool output).
+# Pass --max-tool-output-bytes <N> only if opting into blob truncation manually.
+DEFAULT_MAX_TOOL_OUTPUT_BYTES = 0
 
 # Never export credential or secret files even if located near session directories.
 FORBIDDEN_FILENAMES = {
@@ -165,7 +167,7 @@ class Sanitizer:
     def sanitize_obj(self, obj: Any, max_str_bytes: int | None = None) -> Any:
         if isinstance(obj, str):
             s = self.sanitize_text(obj)
-            if max_str_bytes is not None:
+            if max_str_bytes is not None and max_str_bytes > 0:
                 b = s.encode("utf-8", errors="replace")
                 if len(b) > max_str_bytes:
                     digest = hashlib.sha256(b).hexdigest()[:12]
@@ -837,7 +839,7 @@ def main() -> int:
     ap.add_argument("--extra-session", action="append", default=[], help="Extra session .jsonl file or directory (repeatable)")
     ap.add_argument("--redact-term", action="append", default=[], help="Extra literal string to redact (repeatable)")
     ap.add_argument("--max-tool-output-bytes", type=int, default=DEFAULT_MAX_TOOL_OUTPUT_BYTES,
-                    help="Max bytes per string field inside sanitized session JSONL (default: 16384)")
+                    help="Optional max bytes per string inside sanitized session JSONL (default: 0 = lossless, no truncation)")
     args = ap.parse_args()
 
     raw_task = Path(args.task)
@@ -887,6 +889,13 @@ def main() -> int:
     print(f"  sessions    : {trace['telemetry']['session_count']} file(s), "
           f"{trace['telemetry']['llm_requests']} LLM reqs, {trace['telemetry']['tool_calls_total']} tool calls")
     print(f"  redactions  : {trace['redaction_report']['counts']} (residual secrets: 0)")
+    for s in trace.get("sessions", []):
+        if s.get("compressed_bytes", 0) > 95 * 1024 * 1024:
+            print(
+                f"  WARNING: {s['export_file']} is {s['compressed_bytes'] / (1024 * 1024):.1f} MiB "
+                "(near GitHub's 100 MiB file limit; consider uploading as a GitHub Release asset or Git LFS).",
+                file=sys.stderr,
+            )
     return 0
 
 

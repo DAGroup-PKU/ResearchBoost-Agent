@@ -129,7 +129,12 @@ class ExportCaseTraceTests(unittest.TestCase):
             self.assertEqual(trace["telemetry"]["tool_calls_by_name"]["shell_command"], 1)
             self.assertEqual(trace["telemetry"]["elapsed_minutes"], 15.0)
             self.assertEqual(trace["redaction_report"]["residual_secret_hits"], 0)
-            self.assertGreaterEqual(trace["redaction_report"]["counts"].get("truncated_blobs", 0), 1)
+            # Default export is 100% lossless (no truncation of tool outputs or code writes)
+            self.assertEqual(trace["redaction_report"]["counts"].get("truncated_blobs", 0), 0)
+            sanitized_gz = out_dir / "sessions" / "01-codex.sanitized.jsonl.gz"
+            decompressed = gzip.open(sanitized_gz, "rt", encoding="utf-8").read()
+            self.assertIn("X" * 40_000, decompressed)
+            self.assertNotIn("... [truncated ", decompressed)
             self.assertEqual([r["outcome"] for r in trace["rounds"]], ["baseline", "failed_or_reverted", "pass"])
 
     def test_claude_engine_export(self) -> None:

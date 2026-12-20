@@ -91,7 +91,7 @@ Faster-YourProject/
 | **Tool calls** | `719` (`Bash: 635`, `Read: 42`, `Write: 19`, ...) |
 
 ## Sanitization Audit
-- **Redactions applied**: `{"path:generic": 9884, "secret:private_ip": 141, "truncated_blobs": 86}`
+- **Redactions applied**: `{"path:generic": 9884, "secret:private_ip": 141}`
 - **Residual secret self-check**: `0 hits` (`PASS`)
 ```
 
@@ -101,7 +101,7 @@ Faster-YourProject/
 
 - Credential files (`auth.json`, `.credentials.json`, `antigravity-oauth-token`, `*.env`, `*.pem`, `*.key`) are never copied.
 - API keys (`sk-*`, `sk-ant-*`, `ghp_*`, `hf_*`, `AIza*`, `AKIA*`), OAuth/JWT tokens, `Bearer` headers, private IPs, and host/cluster user paths (`/home/<user>`, `/cpfs01/<user>`, `/pfs/...`) are automatically redacted, followed by a residual-secret self-audit.
-- Oversized raw tool outputs (>16 KiB) inside the session JSONL are truncated (preserving head, tail, byte count, and SHA256) and gzip-compressed so even a 10-hour run typically packs down to **0.2–3 MiB** — well under GitHub's 100 MiB file limit. Always review the bundle once before pushing to a public repository.
+- **Lossless compression (no truncation):** Session JSONLs are **never truncated** by default — every turn, thought/message, code read/write, and tool output is preserved 100% intact and losslessly compressed with standard `gzip` (`.sanitized.jsonl.gz`, typically ~4× smaller, e.g. ~1–5 MiB even for multi-hour runs with hundreds of turns — well under GitHub's 100 MiB file limit). Always review the bundle once before pushing to a public repository.
 
 ### The automatic check
 
