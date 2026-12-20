@@ -16,7 +16,7 @@
 ### What we look for
 
 - **A frozen judge PASS.** `bench.py check --final` passes (bitwise or statistical) on the original workload, and the judge's hash is the one recorded before optimization started.
-- **Complete `WORK_LOG.md` and sanitized Agent Trace.** Every new case must include the full optimization log (including failed, OOM, or rejected rounds) and sanitized trace artifacts produced by `goal/export_case_trace.sh`.
+- **Complete `WORK_LOG.md` and full sanitized Agent Trace.** Every new case must include both the complete `WORK_LOG.md` (including failed, OOM, or rejected rounds) **and** the sanitized raw session trace (`sessions/*.sanitized.jsonl.gz`, not only a summary `TRACE.md`), exported via `goal/export_case_trace.sh`. Both the automatic issue verifier (`scripts/verify_case.py`) and the PR CI check enforce this.
 - **A real gain or a trajectory worth reading.** A speedup that clears the judge's benefit gate, or rounds that teach something: what was tried, what the judge rejected and why.
 - **Reproducibility.** A public repository and commands that reproduce the numbers. Extrapolated numbers are marked as estimates.
 
@@ -73,6 +73,7 @@ When a case issue is opened or edited, a workflow reads the optimized repository
 | Gate 3 | `numerics.trajectory.bound` recomputed with this repository's `numerics`, with the committed trajectory report | the final check's trajectory recordings in its directory, and the frozen trajectory file |
 | Trajectory σ | σ recomputed from the reference recordings, with the frozen trajectory file | the reference trajectory recordings |
 | Calibration | the leave-one-out of gate 3 (`numerics.trajectory.leave_one_out`, once this repository's `numerics` has it) on the legitimate variant and the control arm | their trajectory recordings, and the leave-one-out report (`numerics-trajectory-loo@1`) that names them |
+| Agent trace | presence and JSONL validity of both `WORK_LOG.md` and at least one raw agent session trace (`*.jsonl` / `*.jsonl.gz`) | `WORK_LOG.md` and `rba-trace/sessions/*.sanitized.jsonl.gz` exported via `goal/export_case_trace.sh` (a summary `TRACE.md` alone reports `MISMATCH`) |
 
 Records can be anywhere in the repository; the check finds them by file name and schema (`check.json`-style results with `status` and `evaluator_sha256`, `numerics-trajectory@1` recordings, `numerics-trajectory-frozen@2`). If the default branch holds none, it reads the branch that holds the most. To see the comment before you submit, run the same check:
 
@@ -98,7 +99,7 @@ Do **not** edit `README.md`, `README.zh-CN.md`, `docs/results/*.md`, `docs/figur
    contributor: you
    upstream_pr: null       # URL if merged into the upstream repo
    trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/WORK_LOG.md
-   agent_trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/TRACE.md
+   agent_trace_url: https://github.com/you/Faster-YourProject/tree/main/rba-trace  # must contain sessions/*.sanitized.jsonl.gz
    issue: 123
    hardware: "1 × NVIDIA H200 141GB"
    workload_en: "One-line description of the training workload"

@@ -112,8 +112,8 @@ body:
   - type: input
     id: trace
     attributes:
-      label: Work log & sanitized Agent Trace
-      description: Link to your complete `WORK_LOG.md` (including failed/reverted rounds) and sanitized `rba-trace/` folder exported via `goal/export_case_trace.sh <task>` (`TRACE.md`, `trace.json`, `SUPERVISOR.md`, `final_check.json`, `sessions/*.sanitized.jsonl.gz`).
+      label: Work log & full sanitized Agent Trace
+      description: Required. Link to your `rba-trace/` folder exported via `goal/export_case_trace.sh <task>`. Must include both the complete `WORK_LOG.md` (with failed/reverted rounds) AND the full sanitized raw session JSONL (`sessions/*.sanitized.jsonl.gz`), not only a `TRACE.md` summary.
       placeholder: https://github.com/you/Faster-Project/tree/main/rba-trace
     validations:
       required: true
@@ -134,7 +134,7 @@ body:
           required: true
         - label: The judge was frozen before optimization started, and its hash did not change.
           required: true
-        - label: I exported and committed the full `WORK_LOG.md` (including failed rounds) and sanitized Agent Trace (`goal/export_case_trace.sh`).
+        - label: I exported and committed the full `WORK_LOG.md` (including failed rounds) AND full sanitized raw session trace (`sessions/*.sanitized.jsonl.gz` via `goal/export_case_trace.sh`).
           required: true
         - label: The optimized repository is public and reproduces the numbers above.
           required: true

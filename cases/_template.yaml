@@ -11,8 +11,8 @@ chip: NVIDIA                         # NVIDIA | MUSA | Ascend
 repo_url: https://github.com/you/Faster-YourProject
 contributor: you                     # Your GitHub handle (without @)
 upstream_pr: null                    # URL if merged into the upstream repo (auto-highlights in Featured chart)
-trace_url: https://github.com/you/Faster-YourProject/blob/main/WORK_LOG.md
-agent_trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/TRACE.md  # Recommended (exported via goal/export_case_trace.sh)
+trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/WORK_LOG.md       # REQUIRED: full WORK_LOG.md (incl. failed rounds)
+agent_trace_url: https://github.com/you/Faster-YourProject/tree/main/rba-trace             # REQUIRED: exported rba-trace/ dir with sessions/*.sanitized.jsonl.gz (via goal/export_case_trace.sh)
 issue: 123                           # Accepted RBA case-submission issue number
 
 hardware: "1 × NVIDIA H200 141GB"

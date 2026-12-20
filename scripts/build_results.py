@@ -419,15 +419,28 @@ def main() -> int:
 
     cat = load_catalog()
 
-    # Enforce trace_url requirement on newly submitted community YAML files if specified
+    # Enforce trace_url + full agent_trace_url requirement on newly submitted community YAML files
     req_set = {Path(p).resolve() for p in args.require_trace}
     if req_set:
         for c in cat.cases:
-            if c.path.resolve() in req_set and c.is_community and not c.trace_url:
+            if c.path.resolve() in req_set and c.is_community:
                 rel = c.path.relative_to(ROOT).as_posix()
-                cat.errors.append(
-                    f"{rel}: new community case must provide 'trace_url' (link to full WORK_LOG.md, including failed rounds)"
-                )
+                if not c.trace_url:
+                    cat.errors.append(
+                        f"{rel}: new community case must provide 'trace_url' "
+                        "(link to full WORK_LOG.md, including failed rounds)"
+                    )
+                if not c.agent_trace_url:
+                    cat.errors.append(
+                        f"{rel}: new community case must provide 'agent_trace_url' "
+                        "(link to rba-trace/ bundle or sessions/*.sanitized.jsonl.gz exported via goal/export_case_trace.sh)"
+                    )
+                elif c.agent_trace_url.rstrip("/").lower().endswith("/trace.md"):
+                    cat.errors.append(
+                        f"{rel}: 'agent_trace_url' points only to TRACE.md summary; "
+                        "link the full rba-trace/ directory (containing sessions/*.sanitized.jsonl.gz) "
+                        "or the sanitized session .jsonl.gz file directly"
+                    )
 
     for w in cat.warnings:
         print(f"warning: {w}", file=sys.stderr)

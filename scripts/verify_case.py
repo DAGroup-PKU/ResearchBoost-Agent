@@ -24,6 +24,7 @@ Every row says what it found, so "nothing wrong" and "nothing checked" read diff
   trajectory sigma   the frozen sigma recomputed from the committed reference recordings
   calibration        this repository's numerics.trajectory.leave_one_out on the declared variant and control
                      trajectories, when that function exists
+  agent trace        full WORK_LOG.md plus at least one valid sanitized raw agent session trace (*.jsonl or *.jsonl.gz)
 
 Nothing from the case repository is imported or executed. Its JSON is parsed, its files are hashed, and its Python
 sources are only parsed with `ast` to read literal constants (skip sets, file lists). See EVALUATOR_FORMS for why the
@@ -32,6 +33,7 @@ digests are recomputed by reimplementation rather than by running the case's own
 import argparse
 import ast
 import functools
+import gzip
 import hashlib
 import json
 import math
@@ -269,6 +271,7 @@ class Evidence:
         self.root = Path(root)
         self.checks, self.formulations, self.frozen, self.reports, self.loo_reports = [], [], [], [], []
         self.specs, self.manifests, self.other_traj_schemas = [], [], {}
+        self.work_logs, self.supervisors, self.trace_summaries, self.trace_jsons, self.session_candidates = [], [], [], [], []
         self.traj_dirs = {}                    # dir -> number of numerics-trajectory@1 files directly in it
         self.files = []
         for dirpath, dirnames, filenames in os.walk(self.root):
@@ -279,8 +282,17 @@ class Evidence:
                     continue
                 rel = p.relative_to(self.root).as_posix()
                 self.files.append(rel)
+                lname = name.lower()
                 if name == 'judge.sha256':
                     self.manifests.append(rel)
+                if lname == 'work_log.md':
+                    self.work_logs.append(rel)
+                elif lname == 'supervisor.md':
+                    self.supervisors.append(rel)
+                elif lname == 'trace.md':
+                    self.trace_summaries.append(rel)
+                if (lname.endswith('.jsonl') or lname.endswith('.jsonl.gz')) and p.stat().st_size <= MAX_JSON_BYTES:
+                    self.session_candidates.append(rel)
                 if name.endswith('.json') and p.stat().st_size <= MAX_JSON_BYTES:
                     self._classify(rel, p)
 
@@ -299,6 +311,8 @@ class Evidence:
             self.frozen.append((rel, d))
         elif schema == 'numerics-trajectory-loo@1':
             self.loo_reports.append((rel, d))
+        elif schema == 'rba-trace@1':
+            self.trace_jsons.append((rel, d))
         elif isinstance(schema, str) and 'traj' in schema:
             self.other_traj_schemas.setdefault(schema, []).append(rel)
         if 'status' in d and 'evaluator_sha256' in d and any(k in d for k in ('performance', 'correctness', 'final')):
@@ -1126,6 +1140,103 @@ def calibration_row(traj, evidence, frozen_rel, frozen, refs, cand_dirs, args):
                summary + ('' if res.get('ok') else '; ' + '; '.join(res.get('problems', [])[:2])), **base)
 
 
+# ---------------------------------------------------------------- agent trace & WORK_LOG
+
+def _session_record_engine(rec):
+    if not isinstance(rec, dict):
+        return None
+    rtype = rec.get('type')
+    if rtype in ('session_meta', 'response_item', 'event_msg', 'turn_context'):
+        return 'codex'
+    if 'sessionId' in rec or (rtype in ('user', 'assistant', 'system', 'progress') and isinstance(rec.get('message'), dict)):
+        return 'claude'
+    if ('stepIndex' in rec or isinstance(rec.get('tool_calls'), list)
+            or (rec.get('role') in ('model', 'assistant', 'user')
+                and bool(set(rec) & {'content', 'parts', 'text', 'tool_calls', 'usage'}))):
+        return 'agy'
+    return None
+
+
+def inspect_session_jsonl(path):
+    """Return {'engine', 'records', 'agent_records', 'bytes'} if path is a valid agent session JSONL(.gz), else None."""
+    opener = gzip.open if path.name.lower().endswith('.gz') else open
+    records, agent_records, engine = 0, 0, None
+    try:
+        with opener(path, 'rt', encoding='utf-8', errors='replace') as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                records += 1
+                if records <= 200 or agent_records == 0:
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue
+                    eng = _session_record_engine(rec)
+                    if eng:
+                        agent_records += 1
+                        if engine is None:
+                            engine = eng
+    except (OSError, EOFError, ValueError):
+        return None
+    if agent_records == 0:
+        return None
+    return {'engine': engine, 'records': records, 'agent_records': agent_records, 'bytes': path.stat().st_size}
+
+
+def check_agent_trace(evidence):
+    """Verify both WORK_LOG.md and at least one valid raw agent session JSONL(.gz) are committed."""
+    work_logs = [rel for rel in evidence.work_logs if evidence.path(rel).stat().st_size > 0]
+    valid_sessions, ignored_jsonl = [], []
+    for rel in evidence.session_candidates:
+        info = inspect_session_jsonl(evidence.path(rel))
+        if info:
+            valid_sessions.append(dict(info, file=rel))
+        else:
+            ignored_jsonl.append(rel)
+    trace_jsons = [rel for rel, _ in evidence.trace_jsons]
+    details = {
+        'work_logs': work_logs,
+        'sessions': valid_sessions,
+        'ignored_non_session_jsonl': ignored_jsonl,
+        'trace_summaries': evidence.trace_summaries,
+        'trace_jsons': trace_jsons,
+        'supervisors': evidence.supervisors,
+    }
+    extras = []
+    if trace_jsons:
+        extras.append(trace_jsons[0])
+    if evidence.supervisors:
+        extras.append(evidence.supervisors[0])
+    extra_note = (f'; also found {", ".join(extras)}' if extras else '')
+
+    if work_logs and valid_sessions:
+        s0 = valid_sessions[0]
+        sess_desc = (f'{len(valid_sessions)} session file(s), e.g. {s0["file"]} '
+                     f'({s0["engine"]}, {s0["records"]} records, {s0["bytes"] / 1024:.1f} KiB)')
+        return row('agent trace', PASS, f'{work_logs[0]} + {sess_desc}{extra_note}', **details)
+    if work_logs and not valid_sessions:
+        summary_only = ', '.join(evidence.trace_summaries + trace_jsons)
+        hint = f' (summary only: {summary_only})' if summary_only else ''
+        return row('agent trace', MISMATCH,
+                   f'{work_logs[0]} found{hint}, but no raw agent session trace (*.jsonl / *.jsonl.gz) committed; '
+                   'export with goal/export_case_trace.sh <task>', **details)
+    if valid_sessions and not work_logs:
+        s0 = valid_sessions[0]
+        return row('agent trace', MISMATCH,
+                   f'session trace {s0["file"]} ({s0["engine"]}, {s0["records"]} records) found, '
+                   'but WORK_LOG.md is missing', **details)
+    if evidence.trace_summaries or trace_jsons:
+        found = ', '.join(evidence.trace_summaries + trace_jsons)
+        return row('agent trace', MISMATCH,
+                   f'only summary artifact(s) found ({found}); both WORK_LOG.md and raw session trace '
+                   '(*.jsonl / *.jsonl.gz) are missing', **details)
+    return row('agent trace', NOT_FOUND,
+               'no WORK_LOG.md or agent session trace (*.jsonl / *.jsonl.gz) committed; '
+               'export with goal/export_case_trace.sh <task>', **details)
+
+
 # ---------------------------------------------------------------- output
 
 def cell(text, limit=700):
@@ -1175,6 +1286,7 @@ def verify(path, scratch, issue, args):
         rows.append(check_final(evidence, check_rel, check))
         rows.append(check_speedup(check_rel, check, issue))
         rows += trajectory_rows(evidence, check_rel, check, args)
+        rows.append(check_agent_trace(evidence))
     finally:
         if git is not None:
             git.close()
