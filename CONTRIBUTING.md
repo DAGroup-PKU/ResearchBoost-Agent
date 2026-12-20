@@ -3,17 +3,62 @@
 ## Contribute a case
 
 1. Run the [Quick start](README.md#quick-start) on your own training code.
-2. If you get a solid speedup or a non-trivial optimization trajectory, open a [case submission](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/new?template=case-submission.yml).
-3. An [automatic check](#the-automatic-check) comments on the issue with what it could verify from your repository. We review it. Once it is labelled `accepted`, open a pull request that adds it to [Results](README.md#results).
-4. When the pull request is merged, you appear among this repository's contributors.
+2. Export your sanitized optimization log and agent trace bundle into your repository:
+
+   ```bash
+   WORK=/path/to/work goal/export_case_trace.sh <task> --out /path/to/Faster-YourProject/rba-trace --tarball none
+   ```
+
+3. If you get a solid speedup or a non-trivial optimization trajectory, open a [case submission](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/new?template=case-submission.yml).
+4. An [automatic check](#the-automatic-check) comments on the issue with what it could verify from your repository. We review it. Once it is labelled `accepted`, open a pull request that adds **one file**: `cases/<project-slug>.yaml`.
+5. When the pull request is merged, CI automatically updates the English/Chinese README tables, domain reports, SVG charts, PNG cards, and `docs/results/cases.json`, and you appear among this repository's contributors.
 
 ### What we look for
 
-- **A frozen judge PASS.** `bench.py check` passes (bitwise or statistical) on the original workload, and the judge's hash is the one recorded before optimization started.
+- **A frozen judge PASS.** `bench.py check --final` passes (bitwise or statistical) on the original workload, and the judge's hash is the one recorded before optimization started.
+- **Complete `WORK_LOG.md` and sanitized Agent Trace.** Every new case must include the full optimization log (including failed, OOM, or rejected rounds) and sanitized trace artifacts produced by `goal/export_case_trace.sh`.
 - **A real gain or a trajectory worth reading.** A speedup that clears the judge's benefit gate, or rounds that teach something: what was tried, what the judge rejected and why.
 - **Reproducibility.** A public repository and commands that reproduce the numbers. Extrapolated numbers are marked as estimates.
 
 Labels: `needs-review` → `accepted` or `changes-requested`. Cases we consider for the benchmark also get `bench-candidate`. We may ask for logs or rerun the judge.
+
+### Exporting `WORK_LOG.md` and sanitized Agent Trace (`goal/export_case_trace.sh`)
+
+After a goal-mode run finishes, run one command from this repository:
+
+```bash
+# Default: exports to $WORK/<task>/rba-trace/ and $WORK/<task>/<task>-rba-trace.tar.gz
+WORK=/path/to/work goal/export_case_trace.sh <task>
+
+# Or export directly into your public case repository (skipping the tarball):
+WORK=/path/to/work goal/export_case_trace.sh <task> --out /path/to/Faster-YourProject/rba-trace --tarball none
+```
+
+If you launched the optimizer outside `clawo` (for example via an external Claude Code subagent), pass the raw session JSONL explicitly:
+
+```bash
+WORK=/path/to/work goal/export_case_trace.sh <task> \
+  --extra-session ~/.claude/projects/<project>/subagents/agent-<id>.jsonl \
+  --out /path/to/Faster-YourProject/rba-trace --tarball none
+```
+
+What `goal/export_case_trace.sh` packages into `rba-trace/`:
+
+| File | Content |
+|---|---|
+| `WORK_LOG.md` | Full round-by-round engineering log from `ws/WORK_LOG.md` (including failed/reverted rounds), sanitized |
+| `SUPERVISOR.md` | Supervision and judge-integrity log (auto-discovered from the task or `<task>_formulation/` directory) |
+| `final_check.json` | Authoritative final judge verdict (`clawo-final/latest/check.json`) |
+| `judge.sha256` / `FINAL.json` | Launch judge digest manifest and final candidate pointer (when present) |
+| `trace.json` | Machine-readable structured trace (`schema: rba-trace@1`): final verdict, token/tool telemetry, round timeline, redaction report |
+| `TRACE.md` | Human-readable summary of the run, telemetry, tool breakdown, and round timeline |
+| `sessions/*.sanitized.jsonl.gz` | Sanitized, gzip-compressed session JSONL from `home/.codex`, `home/.claude`, or `home/.gemini` |
+
+**Automatic security & size hygiene:**
+
+- Credential files (`auth.json`, `.credentials.json`, `antigravity-oauth-token`, `*.env`, `*.pem`, `*.key`) are never copied.
+- API keys (`sk-*`, `sk-ant-*`, `ghp_*`, `hf_*`, `AIza*`, `AKIA*`), OAuth/JWT tokens, `Bearer` headers, private IPs, and host/cluster user paths (`/home/<user>`, `/cpfs01/<user>`, `/pfs/...`) are automatically redacted, followed by a residual-secret self-audit.
+- Oversized raw tool outputs (>16 KiB) inside the session JSONL are truncated (preserving head, tail, byte count, and SHA256) and gzip-compressed so even a 10-hour run typically packs down to **0.2–3 MiB** — well under GitHub's 100 MiB file limit. Always review the bundle once before pushing to a public repository.
 
 ### The automatic check
 
@@ -35,24 +80,45 @@ Records can be anywhere in the repository; the check finds them by file name and
 python3 scripts/verify_case.py --repo https://github.com/you/Faster-Project --commit <judged commit> --issue-body issue.md
 ```
 
-### The pull request
+### The pull request (single-file YAML — zero merge conflicts)
 
-Change only the docs; your code stays in your repository.
+Results are maintained from a single source of truth under [`cases/`](cases/). **Your pull request only needs to add one file: `cases/<project-slug>.yaml`.**
 
-- `README.md` and `README.zh-CN.md`: one row in the domain's table, the count and project list in the domain's summary line, and the project count in the image alt texts and in the repository layout.
+Do **not** edit `README.md`, `README.zh-CN.md`, `docs/results/*.md`, `docs/figures/*.svg`, or `docs/assets/readme/card-results-*.png` by hand — this avoids merge conflicts when multiple case PRs are open at the same time.
 
-  ```markdown
-  | [Faster-Project](https://github.com/you/Faster-Project) by [@you](https://github.com/you) | One-line workload | **2.10×** |
-  ```
+1. Copy [`cases/_template.yaml`](cases/_template.yaml) to `cases/<project-slug>.yaml` (lowercase kebab-case, e.g. `cases/faster-qwen3-tts.yaml`) and fill in your case fields:
 
-- `docs/results/<domain>.md`: a section in the same layout as the others (speedup, hardware, measurement scope, validation, links), and the project in the list under the title.
-- `docs/results/README.md`: the project in its domain row, and the counts.
-- `docs/figures/make_results_overview.py`: a row in `PROJECTS`, kept sorted by speedup, and the project's name in `COMMUNITY`; run `python3 docs/figures/make_results_overview.py` to redraw the result figures in both READMEs.
-- `docs/assets/readme/render.py`: the project count in the results card text, and the top speedup or the domain count if they change. With Google Chrome installed, run `python3 docs/assets/readme/render.py card-results` to redraw the cards; otherwise take them from the check below.
+   ```yaml
+   project: Faster-YourProject
+   domain: cv              # llm | mllm | img | vid | emb | sci | 3d | cv | omni
+   speedup: 2.10           # number or [low, high] range
+   tier: N1                # N0 | N1 | N2 | task | explore | manual
+   chip: NVIDIA            # NVIDIA | MUSA | Ascend
+   repo_url: https://github.com/you/Faster-YourProject
+   contributor: you
+   upstream_pr: null       # URL if merged into the upstream repo
+   trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/WORK_LOG.md
+   agent_trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/TRACE.md
+   issue: 123
+   hardware: "1 × NVIDIA H200 141GB"
+   workload_en: "One-line description of the training workload"
+   measurement_scope: "Steady-state iteration time (ref -> cand -> ref)"
+   validation_summary: "Frozen judge PASS (Tier N1, statistical equivalence)"
+   summary: |
+     Brief summary of key bottlenecks, optimizations kept, failed/reverted rounds, and validation.
+   ```
 
-For a domain not listed yet, add a new block in the same form, and an entry in `DOMAINS` in both Python files: its name and color in `make_results_overview.py`, its tile on the results card in `render.py`. Commit with an email linked to your GitHub account; otherwise GitHub cannot credit you as a contributor.
+2. Validate locally before pushing:
 
-Before you push, run `python3 docs/figures/check_results.py`. It compares all of the above with `PROJECTS` (counts, each domain's projects, speedups, estimate and contributor marks) and lists every disagreement with its file and line. The same check runs on the pull request, which also redraws the SVG figures and, if the card text changed, the PNG cards. If the committed figures differ, the check fails, and the run's `results-figures` artifact holds the redrawn files: copy them into your branch at the same paths. The `results-cards-preview` artifact holds the PNG cards as the runner draws them, to look at before a merge. Writing the listings is up to you; the figures can come from the check. After a merge, the figures are redrawn on `main` and any change is proposed in a pull request.
+   ```bash
+   python3 scripts/build_results.py --validate-only --require-trace cases/<project-slug>.yaml
+   ```
+
+3. Commit with an email linked to your GitHub account (so GitHub credits you as a contributor) and open the pull request.
+4. On the pull request, the `Results` GitHub Action validates your YAML, dry-runs the full generator, and uploads a rendered preview artifact (`results-preview`) without requiring you to commit generated files.
+5. Once your PR is merged into `main`, the `Results` workflow automatically regenerates `README.md`, `README.zh-CN.md`, `docs/results/*.md`, `docs/results/cases.json`, the SVG figures, and stale PNG cards.
+
+For a brand-new domain not yet listed in `cases/_domains.yaml`, ask a maintainer in your case issue to register it first (or include a one-block entry in `cases/_domains.yaml`).
 
 ## Other contributions
 

@@ -31,6 +31,7 @@ body:
         - AI for Science
         - 3D Reconstruction
         - Computer Vision
+        - Omni
         - Other (name it below)
     validations:
       required: true
@@ -108,6 +109,22 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: trace
+    attributes:
+      label: Work log & sanitized Agent Trace
+      description: Link to your complete `WORK_LOG.md` (including failed/reverted rounds) and sanitized `rba-trace/` folder exported via `goal/export_case_trace.sh <task>` (`TRACE.md`, `trace.json`, `SUPERVISOR.md`, `final_check.json`, `sessions/*.sanitized.jsonl.gz`).
+      placeholder: https://github.com/you/Faster-Project/tree/main/rba-trace
+    validations:
+      required: true
+
+  - type: textarea
+    id: friction
+    attributes:
+      label: Formulator / Judge friction & lessons
+      description: Optional (highly encouraged). Any pain points during formulation, trajectory calibration, sandbox/GPU isolation, or skill cards that can help us improve ResearchBoost-Agent.
+      placeholder: e.g. Seed-to-seed variance required 20-step trajectories; FA2 deterministic backward needed extra VRAM headroom.
+
   - type: checkboxes
     id: confirm
     attributes:
@@ -116,6 +133,8 @@ body:
         - label: I ran the optimization with ResearchBoost-Agent (the Quick start or a task in this repository).
           required: true
         - label: The judge was frozen before optimization started, and its hash did not change.
+          required: true
+        - label: I exported and committed the full `WORK_LOG.md` (including failed rounds) and sanitized Agent Trace (`goal/export_case_trace.sh`).
           required: true
         - label: The optimized repository is public and reproduces the numbers above.
           required: true
