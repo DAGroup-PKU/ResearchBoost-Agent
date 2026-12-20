@@ -1,0 +1,38 @@
+slug: 3dgs
+project: 3DGS
+short_name: 3DGS
+domain: 3d
+speedup: 5.82
+speedup_label: 5.82×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html
+contributor: null
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html
+featured: true
+order: 10
+hardware: 1 × H200
+workload_en: Tanks & Temples truck · all 30,000 training iterations, against upstream with its accelerated rasterizer
+workload_zh: Tanks & Temples truck · 完整 30,000 次训练迭代，基线为上游代码加其加速版光栅化器
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html
+issue: null
+speedup_cell_en: '**5.82×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html))'
+speedup_cell_zh: '**5.82×**（[bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html)）'
+index_linked: true
+report_markdown: |
+  **Tanks & Temples truck · all 30,000 training iterations**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **5.82×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html) |
+  | Hardware | 1 × H200 |
+  | Measurement scope | All 30,000 iterations of upstream's `train.py` at 979 × 546, including densification; scene loading and process start are not timed. The baseline is upstream with its accelerated rasterizer (`3dgs_accel`) and fused SSIM |
+  | Validation | Statistical judge PASS (tier N1) on PSNR, SSIM, LPIPS and the number of Gaussians |
+
+  The best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Claude Opus 5.5 in ten hours. It runs a whole iteration in one CUDA file without autograd, uses smaller raster tiles, and updates Adam state only for visible Gaussians. The case below uses other scenes, hardware and timing boundaries, so the two speedups are not comparable.
+
+  [Run trace ↗](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-3dgs-opus.html) · [Task definition ↗](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench/tasks/gaussian_splatting)

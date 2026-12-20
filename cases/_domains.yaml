@@ -1,0 +1,191 @@
+domains:
+- id: llm
+  name_en: LLM
+  name_zh: 语言模型
+  chart_label_en: LLM
+  chart_label_zh: 语言模型
+  card_label_en: LLM
+  card_label_zh: 语言模型
+  color: '#2a78d6'
+  report_file: llm.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: mllm
+  name_en: MLLM
+  name_zh: 多模态模型
+  chart_label_en: MLLM
+  chart_label_zh: 多模态模型
+  card_label_en: MLLM
+  card_label_zh: 多模态模型
+  color: '#1baf7a'
+  report_file: multimodal.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: img
+  name_en: Image Generation
+  name_zh: 图像生成
+  chart_label_en: Image generation
+  chart_label_zh: 图像生成
+  card_label_en: Image gen
+  card_label_zh: 图像生成
+  color: '#eb6834'
+  report_file: image-generation.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+  card_featured_slug: faster-rae
+- id: vid
+  name_en: Video Generation
+  name_zh: 视频生成
+  chart_label_en: Video generation
+  chart_label_zh: 视频生成
+  card_label_en: Video gen
+  card_label_zh: 视频生成
+  color: '#eda100'
+  report_file: video-generation.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: emb
+  name_en: Embodied AI
+  name_zh: 具身智能
+  chart_label_en: Embodied AI
+  chart_label_zh: 具身智能
+  card_label_en: Embodied AI
+  card_label_zh: 具身智能
+  color: '#6250d6'
+  report_file: embodied-ai.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: sci
+  name_en: AI for Science
+  name_zh: AI for Science
+  chart_label_en: AI for Science
+  chart_label_zh: AI for Science
+  card_label_en: AI for Science
+  card_label_zh: AI for Science
+  color: '#e87ba4'
+  report_file: ai4s.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: 3d
+  name_en: 3D Reconstruction
+  name_zh: 三维重建
+  chart_label_en: 3D reconstruction
+  chart_label_zh: 三维重建
+  card_label_en: 3D recon
+  card_label_zh: 三维重建
+  color: '#333333'
+  report_file: 3d-reconstruction.md
+  report_link_en: Measurement setup, image quality & validation →
+  report_link_zh: 实验设置、画质与验证记录（英文） →
+  report_intro: |
+    Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT is contributed by [@SuperFCR](https://github.com/SuperFCR) on one NVIDIA A100-SXM4-80GB with a frozen-judge four-gate `PASS` and end-to-end training/validation verification. Judge statuses are listed below.
+  extra_sections:
+  - after: pidg
+    heading: Reproduction
+    body: |-
+      The public repository includes pinned upstream versions, retained and rejected patches, public-data SHA256 manifests, benchmark drivers and result tables. These runs used ResearchBoost methodology, skill cards and its unmodified generic numerical component; they did not launch `clawo`.
+
+      [Reproduction commands ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/docs/reproduce.md) · [Environment ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/docs/environment.md)
+- id: cv
+  name_en: Computer Vision
+  name_zh: 计算机视觉
+  chart_label_en: Computer vision
+  chart_label_zh: 计算机视觉
+  card_label_en: Vision
+  card_label_zh: 计算机视觉
+  color: '#087f86'
+  report_file: computer-vision.md
+  report_link_en: Measurement scope and validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+- id: omni
+  name_en: Omni
+  name_zh: 全模态
+  chart_label_en: Omni
+  chart_label_zh: 全模态
+  card_label_en: Omni
+  card_label_zh: 全模态
+  color: '#d6457a'
+  report_file: omni.md
+  report_link_en: Measurement setup & validation →
+  report_link_zh: 实验设置与验证记录（英文） →
+showcase:
+- name: Motus
+  domain: emb
+  baseline: 7.468
+  optimized: 0.779
+  baseline_label: 7.47 s
+  optimized_label: 0.78 s
+  speedup_label: 9.59×
+  estimate: false
+  scope_en: Fine-tuning · per iteration
+  scope_zh: 微调 · 每次迭代
+  quality_en: Bitwise identical over 1,100 iterations
+  quality_zh: 1,100 次迭代逐位一致
+- name: RoboTwin
+  domain: emb
+  baseline: 73.5
+  optimized: 16.8
+  baseline_label: 73.5 h
+  optimized_label: 16.8 h
+  speedup_label: 4.38×
+  estimate: true
+  scope_en: π0.5 policy evaluation · full benchmark
+  scope_zh: π0.5 策略评测 · 完整测试集
+  quality_en: Compared episodes bitwise identical
+  quality_zh: 对比的 episode 逐位一致
+- name: FastWAM
+  domain: emb
+  baseline: 1541.4
+  optimized: 445.7
+  baseline_label: 1,541 ms
+  optimized_label: 446 ms
+  speedup_label: 3.46×
+  estimate: false
+  scope_en: LIBERO training recipe · per iteration
+  scope_zh: LIBERO 训练配方 · 每次迭代
+  quality_en: LIBERO success 96.90% vs 97.15% released
+  quality_zh: LIBERO 成功率 96.90%，官方 97.15%
+- name: R3
+  domain: mllm
+  baseline: 24.72
+  optimized: 11.87
+  baseline_label: 24.7 s
+  optimized_label: 11.9 s
+  speedup_label: 2.08×
+  estimate: false
+  scope_en: BAGEL Tree-RL · per RL step
+  scope_zh: BAGEL Tree-RL · 每个 RL step
+  quality_en: Bitwise identical, 14 steps on 8 ranks
+  quality_zh: 8 卡 14 步逐位一致
+- name: YOCO
+  domain: llm
+  baseline: 5345
+  optimized: 2799
+  baseline_label: 89 min
+  optimized_label: 47 min
+  speedup_label: 1.91×
+  estimate: false
+  scope_en: 3B pretraining · 20k-update run
+  scope_zh: 3B 预训练 · 20,000 次更新端到端
+  quality_en: Statistical equivalence
+  quality_zh: 统计等价
+- name: DMD2
+  domain: img
+  baseline: 16.39
+  optimized: 9.79
+  baseline_label: 16.4 h
+  optimized_label: 9.8 h
+  speedup_label: 1.67×
+  estimate: false
+  scope_en: One-step distillation · 2,000 iterations
+  scope_zh: 一步蒸馏 · 2,000 次迭代
+  quality_en: FID-30k 8.70 vs 8.65 baseline
+  quality_zh: FID-30k 8.70，基线 8.65
+results_index_notes: |
+  Speedups compare each workload with its own baseline. **est.** marks an extrapolated result.
+
+  Updated **2026-12-15** from the linked project reports and [website results](https://ai4ai-for-anything.github.io/#research), including G-STAR's inference **2.72–6.18× on one H200** (merged upstream in [G-STAR#2](https://github.com/DAGroup-PKU/G-STAR/pull/2)), RAE’s **5.41× on 2 × H200**, DMD2’s **1.67× on 8 × H20**, MiniMax-H3’s repaired **1.8570× on 8 × H20**, OpenWAM’s **2.54–2.77× on 4 × H200** (merged upstream), LLaVA-OneVision-2’s **2.2–3.0× on Hopper and Blackwell** (merged upstream), MetaQuery’s **2.62× on 2 × B300**, Protenix’s manually validated **1.55× on 8 × H20**, FermiNet’s **1.25× on H20**, and Moore Threads MTT S5000 (MUSA) video generation cases **Wan2.2-VSA (5.28× on 8 × MTT S5000)** and **SANA-WM (4.85× on 4 × MTT S5000)**. LLM2Vec reports independent MNTP and SimCSE stage measurements; its validation limitations are documented in the [LLM report](llm.md#faster-llm2vec).
+
+  Best judged runs on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), as of 2026-12-13: 3DGS **5.82×** on one H200, LLaVA **3.12×** on 2 × H200, YOCO **2.68×** on 2 × H200, BAGEL **2.50×** on 4 × H200, R3 **2.41×** on 4 × H200 and NanoChat **1.26×** on 2 × H200. Their released code or project reports measured 2.39×, 2.12×, 1.82×, 2.08× and 1.20× for LLaVA, YOCO, BAGEL, R3 and NanoChat.
+
+  Other 3D reconstruction cases: **1.13×** across complete Original 3DGS pipelines and **4.17×** for the PIDG module group on one A800, plus **Faster-VGGT** at **2.19×** (Tier N2, −31.7% peak VRAM) and **1.86×** (pure lossless Tier N1) on one A100; [measurement scope and judge statuses](3d-reconstruction.md).

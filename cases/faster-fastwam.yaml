@@ -1,0 +1,36 @@
+slug: faster-fastwam
+project: Faster-FastWAM
+short_name: FastWAM
+domain: emb
+speedup: 3.46
+speedup_label: 3.46×
+tier: task
+validation: task
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-FastWAM
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 30
+hardware: 8 × B200
+workload_en: FastWAM-LIBERO training recipe
+workload_zh: FastWAM-LIBERO 训练
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **FastWAM-LIBERO training recipe**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.46×** |
+  | Hardware | 8 × B200 |
+  | Measurement scope | 1,541.4 → 445.7 ms/iteration |
+  | Validation | LIBERO evaluation reproduced |
+
+  LIBERO overall success: 96.90% for Faster-FastWAM and 97.15% for the released checkpoint.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-FastWAM) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-FastWAM/blob/main/docs/training.md)

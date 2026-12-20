@@ -1,0 +1,40 @@
+slug: faster-rae
+project: Faster-RAE
+short_name: RAE
+domain: img
+speedup: 5.4144
+speedup_label: 5.41×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-RAE
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: true
+order: 20
+hardware: 2 × H200
+workload_en: Stage-1 decoder + GAN training
+workload_zh: Stage-1 解码器 + GAN 训练
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **Stage-1 decoder + GAN training**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **5.41×** |
+  | Hardware | 2 × H200 |
+  | Measurement scope | Decoder + GAN step time, weighted 6:2:8 over the training phases: 8,381.01 → 1,547.90 ms per effective iteration · global batch 512 |
+  | Validation | Statistical equivalence |
+
+
+
+  ### Further results
+
+  The earlier optimization run at global batch 128 measured **5.32×** (345.13 ms per step after optimization). On **8 × H20** at global batch 512, step timing improves **3.22×**; a completed 16-epoch run achieves rFID **0.541**, compared with **0.569** for the public checkpoint.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-RAE) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-RAE/blob/main/docs/h20-results.md)

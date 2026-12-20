@@ -1,0 +1,42 @@
+slug: faster-llm2vec
+project: Faster-LLM2Vec
+short_name: LLM2Vec
+domain: llm
+speedup: 1.6009
+speedup_label: 1.60×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-LLM2Vec
+contributor: Bool1020
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 30
+hardware: 1 × NVIDIA H20
+workload_en: Mistral-7B · BF16 LoRA; MNTP / SimCSE (independent stages)
+workload_zh: Mistral-7B · BF16 LoRA；MNTP / SimCSE（独立阶段）
+trace_url: null
+agent_trace_url: null
+issue: null
+speedup_cell_en: '**1.2900× / 1.6009×**'
+speedup_cell_zh: '**1.2900× / 1.6009×**'
+index_linked: true
+report_markdown: |
+  Contributed by [@Bool1020](https://github.com/Bool1020).
+
+  **Mistral-7B-Instruct-v0.2 · BF16, FlashAttention2, LoRA rank 16, gradient checkpointing**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **1.2900× MNTP / 1.6009× SimCSE** |
+  | Hardware | 1 × NVIDIA H20 |
+  | Measurement scope | MNTP: 7,978.9 → 6,183.0 ms/update; SimCSE: 12,683.0 → 7,922.4 ms/update |
+  | Validation | Historical N1 statistical equivalence checks; seeds 42, 43 and 44, 60 updates per seed |
+
+  These are independent steady-state training-update measurements, excluding startup, evaluation and checkpoint saving. MNTP uses batch 32 / sequence length 512; SimCSE uses batch 128 / sequence length 128 and a fixed public MNTP adapter. The campaigns retained 11 full-check PASS checkpoints over 37 MNTP rounds and 13 over 22 SimCSE rounds.
+
+  Full-schedule training, MTEB quality evaluation and the MNTP-to-SimCSE adapter handoff remain untested. The combined source has not been revalidated on a GPU; measured source revisions are preserved on the experiment-mntp and experiment-simcse branches.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec/blob/main/docs/h20-results.md)

@@ -1,0 +1,40 @@
+slug: llava-onevision-2
+project: LLaVA-OneVision-2
+short_name: LLaVA-OneVision-2
+domain: mllm
+speedup:
+- 2.2
+- 3.0
+speedup_label: 2.2–3.0×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration
+contributor: GONGSHUKAI
+upstream_pr: https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205
+bench_run_url: null
+featured: true
+order: 40
+hardware: 8 Blackwell GPUs (`blackwell` preset) · 4 Hopper GPUs (`hopper_80g` preset)
+workload_en: 4B SFT · one epoch · merged upstream
+workload_zh: 4B 监督微调 · 一个 epoch · 已合入上游
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: true
+report_markdown: |
+  **LLaVA-OneVision-2-4B quick-start SFT · one epoch** · by [@GONGSHUKAI](https://github.com/GONGSHUKAI), merged upstream in [LLaVA-OneVision-2#205](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.0×** on Blackwell · **2.2×** on Hopper |
+  | Hardware | 8 Blackwell GPUs (`blackwell` preset) · 4 Hopper GPUs (`hopper_80g` preset) |
+  | Measurement scope | One epoch of the quick-start recipe against the original `main`; MFU 11.6% → 32.5% on Blackwell and 22.1% → 45.5% on Hopper |
+  | Validation | Statistical equivalence |
+
+  The speedups are opt-in switches covering activation recomputation, FlashAttention-4 attention, Triton-fused kernels, host-sync removal and cross-rank load balancing; `OV2_PRESET` loads the preset for each GPU architecture. Each change was kept only if training stayed bitwise identical to `main` or within its seed-to-seed variation. With no switch set, training is bitwise identical to `main` (28,260 tensors over the first three iterations). After one epoch, loss on a fixed evaluation batch was 0.5782 (Blackwell) and 0.5781 (Hopper) with the presets, against 0.5788 and 0.5783 for `main` on the same GPUs. Multi-node training with tensor and pipeline parallelism also runs with the speedups.
+
+  The `hopper_80g` preset keeps peak memory at 74.8 GiB per GPU; it was timed on Hopper GPUs with more than 80 GB and has not yet run on 80 GB cards. The `blackwell` preset peaks at 157.6 GiB per GPU.
+
+  [Code & project README ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) · [Switches & presets ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/blob/main/docs/faster_training.md) · [Pull request & review ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205)

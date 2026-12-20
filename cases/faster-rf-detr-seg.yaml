@@ -1,0 +1,38 @@
+slug: faster-rf-detr-seg
+project: Faster-RF-DETR-Seg
+short_name: RF-DETR-Seg
+domain: cv
+speedup: 3.164
+speedup_label: 3.16×
+tier: N0
+validation: bitwise
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA
+contributor: moonight3547
+upstream_pr: null
+bench_run_url: null
+featured: true
+order: 10
+hardware: 1 × NVIDIA A100-SXM4-80GB
+workload_en: RFDETRSegLarge box and instance-mask training on COCO 2017
+workload_zh: RFDETRSegLarge 在 COCO 2017 上的检测与实例分割训练
+trace_url: null
+agent_trace_url: null
+issue: 29
+index_linked: true
+report_markdown: |
+  **RFDETRSegLarge box and instance-mask training on COCO 2017** · by [@moonight3547](https://github.com/moonight3547)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.16×** after 40 warmup steps (369.63 → 116.82 ms/step). Frozen 10-warmup judge: **3.47×** (407.0 → 117.1 ms/step). |
+  | Hardware | 1 × NVIDIA A100-SXM4-80GB |
+  | Measurement scope | Eight GPU-preloaded real images per step, 408–624 pixels. Native BF16 with full box/mask matching and losses, backward, AdamW and EMA. In the frozen judge each A-B-A arm used a fresh process, ten warmup steps and two 15-step timing windows. |
+  | Validation | N0 in the deterministic audit. Two backward operators used deterministic ATen CPU implementations in the audit. Timed training used native CUDA. The disabled tree matched 3,499 tensor signatures on each of two steps. Six paired 20-step deterministic trajectories tested the enabled candidate. A fresh reference process strictly reloaded the checkpoint from eight public training updates and evaluated 16 held-out images. |
+
+  The timing evidence covers training steps on the specified input bank. In the extended A-B-A, each of three identical 30-step windows included every scale three times. The reference means differed by 0.354%. A faster experimental candidate exceeded the 1% reference-spread limit in both external checks (1.515% and 1.593%). Both measurements were excluded. [Second-sprint records](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA/blob/main/results/phase2/rfseg-rba-02-unqualified/REPORT.md). Short held-out validation and its per-run variability are reported separately.
+
+  [Code and reproduction](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA) · [External judge record](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA/blob/main/results/phase2/rfseg-rba-01/official.json) · [Independent review](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA/blob/main/results/review/REPORT.md)
+
+  An anonymous checkout repeated the complete external judge at 3.4546×. [Public-clone result](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA/blob/main/results/review/public-replay-summary.json). The same checkout repeated the 40-warmup measurement at 3.1647× with 0.214% reference spread. [Public timing windows](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA/blob/main/results/review/public-extended.json). [RBA case #29](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/29).

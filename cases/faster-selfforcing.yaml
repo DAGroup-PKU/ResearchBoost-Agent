@@ -1,0 +1,36 @@
+slug: faster-selfforcing
+project: Faster-SelfForcing
+short_name: Self-Forcing
+domain: vid
+speedup: 2.08
+speedup_label: 2.08×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-SelfForcing
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 30
+hardware: 2 × H200
+workload_en: Self-Forcing video DMD training
+workload_zh: 视频 DMD 训练
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **Self-Forcing video DMD training**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **2.08×** |
+  | Hardware | 2 × H200 |
+  | Measurement scope | Video DMD training |
+  | Validation | Statistical equivalence |
+
+
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-SelfForcing) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-SelfForcing/blob/main/docs/training.md)

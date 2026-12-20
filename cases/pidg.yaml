@@ -1,0 +1,56 @@
+slug: pidg
+project: PIDG
+short_name: PIDG (module)
+domain: 3d
+speedup: 4.1749
+speedup_label: 4.17×
+tier: task
+validation: task
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost
+contributor: HaoqinHong
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 30
+hardware: 1 × NVIDIA A800-SXM4-80GB
+workload_en: dry_ice · optical-flow module group
+workload_zh: dry_ice · 光流模块组
+trace_url: null
+agent_trace_url: null
+issue: null
+index_name: PIDG
+index_linked: true
+report_markdown: |
+  **Physics-Informed Deformable Gaussian Splatting · dry_ice · optical-flow module-group benchmark**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **4.17×**, final R06: retained flow optimization + restored original raster CUDA source |
+  | Hardware | 1 × NVIDIA A800-SXM4-80GB |
+  | Measurement scope | 9369.79 → 2244.31 ms for three native renders, the original velocity network, optical-flow/reconstruction losses, backward and five PNG writes |
+  | Module numerical status | R06 `checks[4]`: 2,435 checked, 1,368 bitwise-identical, 0 unresolved; generic `PASS` |
+  | Formal judge status | `formal_ResearchBoost_acceptance: false`; `formal_benefit_verdict: UNAVAILABLE_SHARED_WORKLOAD` |
+
+  ### Historical labels and the failing/passing checks
+
+  `both` in the harness selects the flow file **and** raster extension from the candidate tree. It describes module selection, not which selected modules contain optimization code. The raw labels and failed checks remain unchanged in the published JSON.
+
+  | Summary index | Run / recorded variant | Effective implementation | Generic status | Bitwise identical | Continuous violations |
+  |---|---|---|---|---:|---:|
+  | `checks[0]` | R01 / `flow-only` | Dense embedding gather + original raster | `INCORRECT` | 1,168 | 82 |
+  | `checks[1]` | R03 / `flow-only` | Exact-zero-eliding gather + original raster | `PASS` | 1,360 | 0 |
+  | `checks[2]` | R04 / `both` | R03 gather + grouped raster reduction | `INCORRECT` | 1,367 | 84 |
+  | `checks[3]` | R04 / `raster-only` | Original flow + grouped raster reduction | `INCORRECT` | 1,372 | 84 |
+  | `checks[4]` | R06 / `both` | R03 gather + original raster source rebuilt in candidate tree | `PASS` | 1,368 | 0 |
+
+  Each row has 2,435 checks. R01's embedding gather was rejected; R03 replaced it with the exact-zero-eliding gather implementation. R04's raster-only and accelerated combined implementations were rejected. Before R06, the rejected raster CUDA source was restored byte-for-byte to baseline and its candidate-local extension rebuilt; the R03 flow source stayed unchanged. Thus **1,360** belongs to the R03 flow-only PASS, while the **4.17×** confirmation and **1,368** bitwise checks belong to R06, still recorded as `both`.
+
+  The R06 flow source hash is `3566f99a…26a37b`; its restored raster backward is `ea9d57d6…81ac6b`, versus rejected R04 `9edf9e28…273f1a`. The [run-provenance record](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/results/pidg/run-provenance.json) includes full source/binary hashes and archived run paths. All five checks retain the same thresholds-file SHA256, `ea0ad940…8d8232`; no threshold relaxation was used between these candidates. R02 timing was configuration-invalid; the common GLM include-path build fix precedes subsequent valid measurements.
+
+  R06's longer dry_ice confirmation uses baseline → candidate → baseline independent processes, one warmup and three windows of three iterations per arm. Active clocks were comparable and its observed ratio exceeded the 3.27% diagnostic resolution threshold. That threshold and the generic module PASS do not constitute formal benefit acceptance on the shared GPU.
+
+  The gather optimization omits exactly-zero gradient vectors, preserving forward computation, nonzero/nonfinite gradients and higher-order differentiation. Five-scene ablations use the original 100,000-point initialization and training frames `0002/0003`. The headline covers the module group above, excluding the deformation network, physical regularizers, densification and complete training. A 601-step native dry_ice run completed with finite saved artifacts.
+
+  [Code & project README ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) · [Full run-history explanation ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/docs/pidg-run-history.md) · [Original summary & checks ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/results/pidg/summary.json) · [Five-scene ablations ↗](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost/blob/89241769ce2dccf2b80323e9a7e4f57ee09e006b/results/pidg/measurements.csv)

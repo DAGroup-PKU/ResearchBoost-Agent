@@ -1,0 +1,32 @@
+# Copy this file to cases/<project-slug>.yaml (the ONLY file your PR needs to add!).
+# Do NOT edit README.md, README.zh-CN.md, docs/results/*, or SVGs/PNGs by hand —
+# CI automatically renders all tables, domain reports, SVG charts, PNG cards, and cases.json on merge.
+
+project: Faster-YourProject
+# short_name: YourProject            # Optional; defaults to `project` with leading "Faster-" stripped
+domain: cv                           # llm | mllm | img | vid | emb | sci | 3d | cv | omni (or full domain name)
+speedup: 2.10                        # Number (e.g. 2.10) or [low, high] range (e.g. [2.2, 3.0])
+tier: N1                             # N0 | N1 | N2 | task | explore | manual
+chip: NVIDIA                         # NVIDIA | MUSA | Ascend
+repo_url: https://github.com/you/Faster-YourProject
+contributor: you                     # Your GitHub handle (without @)
+upstream_pr: null                    # URL if merged into the upstream repo (auto-highlights in Featured chart)
+trace_url: https://github.com/you/Faster-YourProject/blob/main/WORK_LOG.md
+agent_trace_url: https://github.com/you/Faster-YourProject/blob/main/rba-trace/TRACE.md  # Recommended (exported via goal/export_case_trace.sh)
+issue: 123                           # Accepted RBA case-submission issue number
+
+hardware: "1 × NVIDIA H200 141GB"
+workload_en: "One-line description of the training workload"
+workload_zh: ""                      # Optional; falls back to workload_en if omitted
+
+# Structured summary used to auto-render your section in docs/results/<domain>.md:
+measurement_scope: "Steady-state iteration time (A-B-A ref -> cand -> ref, cold cache)"
+validation_summary: "Frozen judge PASS (Tier N1, statistical equivalence within 3σ)"
+summary: |
+  One short paragraph describing the key bottlenecks eliminated, the optimization levers kept,
+  any rejected/reverted rounds worth noting, and end-to-end validation results.
+
+# Optional extra links shown at the bottom of your docs/results/<domain>.md section:
+# extra_links:
+#   - ["Final check JSON", "https://github.com/you/Faster-YourProject/blob/main/rba-trace/final_check.json"]
+#   - ["Supervisor log", "https://github.com/you/Faster-YourProject/blob/main/rba-trace/SUPERVISOR.md"]

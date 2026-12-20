@@ -1,0 +1,38 @@
+slug: openwam
+project: OpenWAM
+short_name: OpenWAM
+domain: emb
+speedup:
+- 2.54
+- 2.77
+speedup_label: 2.54–2.77×
+tier: task
+validation: task
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/OpenWAM-Official/OpenWAM#training-acceleration
+contributor: GONGSHUKAI
+upstream_pr: https://github.com/OpenWAM-Official/OpenWAM/pull/58
+bench_run_url: null
+featured: true
+order: 40
+hardware: 4 × H200
+workload_en: OpenWAM-α fine-tuning · seven SFT benchmarks · merged upstream
+workload_zh: OpenWAM-α 微调 · 7 个 SFT 基准 · 已合入上游
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: true
+report_markdown: |
+  **OpenWAM-α fine-tuning · seven SFT benchmarks** · by [@GONGSHUKAI](https://github.com/GONGSHUKAI), merged upstream in [OpenWAM#58](https://github.com/OpenWAM-Official/OpenWAM/pull/58)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **2.54–2.77×** |
+  | Hardware | 4 × H200 |
+  | Measurement scope | Warmed-up training throughput on seven SFT benchmarks, against the original `main` |
+  | Validation | LIBERO evaluation reproduced |
+
+  The original `main` recomputed every layer (all-layer gradient checkpointing); the measured configuration used no checkpointing and no 80 GiB memory cap, so the speedups include the recomputation it avoids. Each change was kept only if training stayed bitwise identical to `main` or within its seed-to-seed variation. LIBERO success after a full Sim-LIBERO fine-tuning run with the speed preset: 99.05%, against 99.2% for the released OpenWAM-Alpha-Sim-LIBERO checkpoint under the same evaluation. OpenWAM now loads the speed preset by default and keeps all-layer checkpointing on by default.
+
+  [Code & project README ↗](https://github.com/OpenWAM-Official/OpenWAM#training-acceleration) · [Pull request & review ↗](https://github.com/OpenWAM-Official/OpenWAM/pull/58)

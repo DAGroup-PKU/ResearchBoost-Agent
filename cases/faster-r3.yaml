@@ -1,0 +1,46 @@
+slug: faster-r3
+project: Faster-R3
+short_name: R3
+domain: mllm
+speedup: 2.41
+speedup_label: 2.41×
+tier: N0
+validation: bitwise
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-R3
+contributor: null
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html
+featured: true
+order: 30
+hardware: 4 × H200 (bench) · 8 × H100 80GB (released code)
+workload_en: BAGEL 7B-MoT Tree-RL
+workload_zh: BAGEL-7B-MoT Tree-RL
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html
+issue: null
+speedup_cell_en: '**2.41×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html))
+  · 2.08× released code'
+speedup_cell_zh: '**2.41×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html))
+  · 公开代码 2.08×'
+index_linked: false
+report_markdown: |
+  **BAGEL 7B-MoT Tree-RL**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **2.41×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html) · **2.08×** released code |
+  | Hardware | 4 × H200 (bench) · 8 × H100 80GB (released code) |
+  | Measurement scope | One RL step: rollout, GenEval reward service and optimizer · Released code: 24.72 → 11.87 s/RL step |
+  | Validation | Bitwise identical · Released code: 14 deterministic steps on 8 ranks |
+
+  The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Claude Opus 5.5 in ten hours (tier N0).
+
+  The released code was measured over 16 steps, with 10 warmup steps and three paired timing windows. Recorded training items match bitwise over 14 deterministic steps on all eight ranks.
+
+  ### Further results
+
+  The **2.08×** result includes GenEval reward-service improvements. With the optimized reward service on both sides, the training code alone achieves **1.88×**.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-R3) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-R3/blob/main/docs/judge.md)
