@@ -79,7 +79,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mapfile -t added_cases < <(git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA" -- 'cases/*.yaml' | grep -v '^cases/_' || true)
+          if git cat-file -e "$BASE_SHA:cases/_domains.yaml" 2>/dev/null; then
+            mapfile -t added_cases < <(git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA" -- 'cases/*.yaml' | grep -v '^cases/_' || true)
+          else
+            # Initial migration PR bootstrapping cases/ from existing historical results
+            added_cases=()
+          fi
           mapfile -t touched_gen < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- \
             README.md README.zh-CN.md docs/results/ docs/figures/results-*.svg \
             docs/assets/readme/card-results-*.png docs/assets/readme/contribute-*.png || true)
