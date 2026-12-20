@@ -106,6 +106,7 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 Browse all **32 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
 
+<!-- BEGIN:RESULTS_TABLES -->
 <details>
 <summary><strong>LLM</strong> · 3 projects — NanoChat, YOCO, LLM2Vec</summary>
 
@@ -191,7 +192,6 @@ Browse all **32 projects** with interactive filtering by **domain, track, chip e
 
 </details>
 
-
 <details>
 <summary><strong>3D Reconstruction</strong> · 4 projects — 3DGS, Original 3DGS, PIDG, VGGT</summary>
 
@@ -218,6 +218,7 @@ Browse all **32 projects** with interactive filtering by **domain, track, chip e
 [Measurement scope and validation →](docs/results/computer-vision.md)
 
 </details>
+<!-- END:RESULTS_TABLES -->
 
 [Full results index →](docs/results/README.md) · [Interactive results ↗](https://ai4ai-for-anything.github.io/#research) · [Add your case →](#contribute-a-case)
 
@@ -266,7 +267,7 @@ Got a result with ResearchBoost-Agent? Add it to [Results](#results).
 
 1. Run the [Quick start](#quick-start) on your own training code.
 2. If you get a solid speedup or a non-trivial optimization trajectory, open a [case submission](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/new?template=case-submission.yml).
-3. We review it. Once it is accepted, open a pull request that adds your result to Results, linking to your repository.
+3. We review it. Once it is accepted, open a pull request adding one file `cases/<your-project>.yaml`; CI automatically updates the README tables, domain reports, SVGs, and cards on merge.
 4. When the pull request is merged, you appear among this repository's contributors.
 
 Review criteria and the pull request format: [CONTRIBUTING.md](CONTRIBUTING.md). To have us accelerate a project instead, use the [Wishlist](https://ai4ai-for-anything.github.io/#wishing-list).
@@ -279,6 +280,7 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
+| [`cases/`](cases) | Single source of truth for all 32 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
 | [`docs/results/`](docs/results) | Results from 32 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |

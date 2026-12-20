@@ -1,0 +1,40 @@
+slug: faster-dmd
+project: Faster-DMD
+short_name: DMD2
+domain: img
+speedup: 1.6734
+speedup_label: 1.67×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-DMD
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 30
+hardware: 8 × H20
+workload_en: DMD2 one-step SD1.5 distillation + GAN
+workload_zh: SD1.5 一步蒸馏 + GAN
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **DMD2 one-step SD1.5 distillation + GAN**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **1.67×** |
+  | Hardware | 8 × H20 |
+  | Measurement scope | 29.497 → 17.627 s per iteration, averaged over a 2,000-iteration continuation from the official 39k checkpoint · global batch 2,048 · 16.39 → 9.79 h in total, excluding checkpoint writes |
+  | Validation | Statistical equivalence (frozen judge, 4 × H20) · FID-30k **8.7030** vs **8.6536** for the baseline (one run each, seed 10) |
+
+
+
+  ### Further results
+
+  The frozen judge’s final check on **4 × H20**, global batch 128, measured **1.72×** (3.7368 → 2.1704 s per iteration).
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-DMD) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-DMD/blob/main/docs/h20-results.md)

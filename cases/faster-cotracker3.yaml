@@ -1,0 +1,38 @@
+slug: faster-cotracker3
+project: Faster-CoTracker3
+short_name: CoTracker3
+domain: cv
+speedup: 3.0742
+speedup_label: 3.07×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/moonight3547/Faster-CoTracker3-RBA
+contributor: moonight3547
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 20
+hardware: 1 × NVIDIA A100-SXM4-80GB
+workload_en: CoTracker3 Offline point-tracking training on Kubric
+workload_zh: CoTracker3 Offline 在 Kubric 上的点跟踪训练
+trace_url: null
+agent_trace_url: null
+issue: 28
+index_linked: true
+report_markdown: |
+  **CoTracker3 Offline point-tracking training on Kubric** · by [@moonight3547](https://github.com/moonight3547)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.07×** (885.7 → 288.1 ms/step) |
+  | Hardware | 1 × NVIDIA A100-SXM4-80GB |
+  | Measurement scope | One CPU-preloaded sequence per step, 60 frames at 384×512, 512 points and four refinement iterations. BF16 model, FP32 objectives, AdamW and scheduler. In the frozen judge each A-B-A arm used a fresh process, ten warmup steps and two 15-step timing windows. |
+  | Validation | N1 (statistical). A 24-step candidate trajectory at one paired seed against six calibrated reference seeds. Strict upstream checkpoint reload after 16 updates, followed by evaluation on four held-out Kubric sequences. |
+
+  The timing evidence covers training steps on the specified input bank. A later configuration produced a larger raw ratio and failed the independent 2% LR-control qualification. [Excluded R47 control](https://github.com/moonight3547/Faster-CoTracker3-RBA/blob/main/results/phase2/r47-split-tail/lr-control.json). Short held-out validation and its per-run variability are reported separately.
+
+  [Code and reproduction](https://github.com/moonight3547/Faster-CoTracker3-RBA) · [External judge record](https://github.com/moonight3547/Faster-CoTracker3-RBA/blob/main/results/phase2/followup-dbb9ddb/aba/check.json) · [Independent review](https://github.com/moonight3547/Faster-CoTracker3-RBA/blob/main/results/review/REPORT.md)
+
+  An anonymous checkout repeated the complete external judge at 3.0782×. [Public-clone result](https://github.com/moonight3547/Faster-CoTracker3-RBA/blob/main/results/review/public-replay-summary.json). [RBA case #28](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/28).

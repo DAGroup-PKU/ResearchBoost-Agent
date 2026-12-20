@@ -106,6 +106,7 @@
 
 在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **32 个项目**，或展开下方各领域表格。
 
+<!-- BEGIN:RESULTS_TABLES -->
 <details>
 <summary><strong>语言模型</strong> · 3 个项目 — NanoChat, YOCO, LLM2Vec</summary>
 
@@ -191,7 +192,6 @@
 
 </details>
 
-
 <details>
 <summary><strong>三维重建</strong> · 4 个项目 — 3DGS, Original 3DGS, PIDG, VGGT</summary>
 
@@ -218,6 +218,7 @@
 [实验设置与验证记录（英文） →](docs/results/computer-vision.md)
 
 </details>
+<!-- END:RESULTS_TABLES -->
 
 [完整结果索引（英文） →](docs/results/README.md) · [交互式官网 ↗](https://ai4ai-for-anything.github.io/#research) · [贡献你的结果 →](#贡献案例)
 
@@ -266,7 +267,7 @@
 
 1. 在你自己的训练代码上跑一遍[快速开始](#快速开始)。
 2. 如果加速比不错，或者优化过程有值得分享的轨迹，按 [case 提交模板](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/new?template=case-submission.yml)开一个 issue（表单为英文）。
-3. 审核通过后，提一个 pull request，把结果加进已有结果，链接到你自己的仓库。
+3. 审核通过后，提一个只新增单个文件 `cases/<your-project>.yaml` 的 pull request；合入后 CI 会自动更新中英文 README 表格、领域报告、SVG 与卡片。
 4. PR 合并后，你会出现在本仓库的 contributors 中。
 
 审核标准和 PR 格式见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。如果是希望我们帮你加速某个项目，请提交到 [Wishlist](https://ai4ai-for-anything.github.io/#wishing-list)。
@@ -279,6 +280,7 @@
 
 | 路径 | 内容 |
 |---|---|
+| [`cases/`](cases) | 全部 32 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
 | [`docs/results/`](docs/results) | 32 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |

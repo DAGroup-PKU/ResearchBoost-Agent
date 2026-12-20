@@ -1,11 +1,14 @@
-# Keeps the results listings and the figures drawn from them in step.
+# Data-driven results pipeline backed by cases/*.yaml.
 #
-# Pull requests: check that every listing agrees with PROJECTS, regenerate the SVG figures and, when their text
-# changed, the PNG results cards; fail if the committed ones differ, and upload the regenerated files.
-# Needs only read access, so it runs the same for pull requests from forks.
+# Pull requests (recommended contributor path: add ONLY cases/<slug>.yaml):
+#   1. Validate all cases/*.yaml (and require trace_url on newly added community cases).
+#   2. Dry-run scripts/build_results.py + card rendering on the runner and upload previews.
+#   3. Pass without requiring contributors to edit READMEs, docs/results/*, SVGs, or PNGs -> zero merge conflicts!
+#   4. If a PR also edits generated files directly, verify they stay in sync with cases/*.yaml.
 #
-# Pushes to main: regenerate the figures and, if anything changed, propose them in a pull request from the
-# bot/results-figures branch; main itself is never pushed to.
+# Pushes to main:
+#   Regenerate README.md, README.zh-CN.md, docs/results/*, docs/results/cases.json, SVGs, and stale PNG cards.
+#   If anything changed, open/update the bot/results-sync pull request automatically.
 
 name: Results
 
@@ -13,22 +16,30 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - cases/**
+      - scripts/cases_lib.py
+      - scripts/build_results.py
       - README.md
       - README.zh-CN.md
       - docs/results/**
       - docs/figures/**
       - docs/assets/readme/render.py
       - docs/assets/readme/card-results-*.png
+      - docs/assets/readme/contribute-*.png
       - .github/workflows/results.yml
   push:
     branches: [main]
     paths:
+      - cases/**
+      - scripts/cases_lib.py
+      - scripts/build_results.py
       - README.md
       - README.zh-CN.md
       - docs/results/**
       - docs/figures/**
       - docs/assets/readme/render.py
       - docs/assets/readme/card-results-*.png
+      - docs/assets/readme/contribute-*.png
       - .github/workflows/results.yml
   workflow_dispatch:
 
@@ -45,7 +56,7 @@ env:
 
 jobs:
   check:
-    name: Check the results
+    name: Validate cases & preview results
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -55,99 +66,91 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # the pull request's own commit, so regenerated files drop straight into its branch
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Check that the listings agree
-        id: listings
-        continue-on-error: true
+      - name: Ensure PyYAML is available
+        run: python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+
+      - name: Inspect PR changed files
+        id: files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if python3 docs/figures/check_results.py > "$RUNNER_TEMP/check.txt"; then
-            cat "$RUNNER_TEMP/check.txt"
-            exit 0
+          if git cat-file -e "$BASE_SHA:cases/_domains.yaml" 2>/dev/null; then
+            mapfile -t added_cases < <(git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA" -- 'cases/*.yaml' | grep -v '^cases/_' || true)
+          else
+            # Initial migration PR bootstrapping cases/ from existing historical results
+            added_cases=()
           fi
-          cat "$RUNNER_TEMP/check.txt"
-          {
-            echo "### The result listings disagree"
-            echo
-            echo '```'
-            grep -v '^::' "$RUNNER_TEMP/check.txt"
-            echo '```'
-            echo
-            cat <<'EOF'
-          Run `python3 docs/figures/check_results.py` to get the same list locally.
-          EOF
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+          mapfile -t touched_gen < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- \
+            README.md README.zh-CN.md docs/results/ docs/figures/results-*.svg \
+            docs/assets/readme/card-results-*.png docs/assets/readme/contribute-*.png || true)
+          printf '%s\n' "${added_cases[@]}" > "$RUNNER_TEMP/added_cases.txt"
+          if [ "${#touched_gen[@]}" -gt 0 ]; then
+            echo "touched_generated=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "${touched_gen[@]}" > "$RUNNER_TEMP/touched_gen.txt"
+          else
+            echo "touched_generated=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Regenerate the figures
-        id: figures
-        continue-on-error: true
+      - name: Validate cases/*.yaml schema & trace requirement
+        id: validate
         run: |
-          python3 docs/figures/make_results_overview.py
-          if ! python3 docs/assets/readme/render.py --check card-results; then
-            "$CHROME" --version
-            python3 docs/assets/readme/render.py --stale card-results
+          mapfile -t added < <(grep -v '^$' "$RUNNER_TEMP/added_cases.txt" || true)
+          if [ "${#added[@]}" -gt 0 ]; then
+            python3 scripts/build_results.py --validate-only --require-trace "${added[@]}"
+          else
+            python3 scripts/build_results.py --validate-only
           fi
-          changed=$(git diff --name-only -- docs/figures docs/assets/readme)
-          if [ -z "$changed" ]; then
-            echo "The committed figures match the regenerated ones."
-            exit 0
+
+      - name: Verify generated files (when edited in PR) or dry-run build (YAML-only PR)
+        id: build
+        env:
+          TOUCHED_GEN: ${{ steps.files.outputs.touched_generated }}
+        run: |
+          if [ "$TOUCHED_GEN" = "true" ]; then
+            echo "PR modifies generated files; checking strict sync with cases/*.yaml."
+            python3 scripts/build_results.py --check
+            python3 docs/assets/readme/render.py --check card-results contribute
+          else
+            echo "YAML-only PR: dry-running generator to verify clean build (CI auto-syncs on merge)."
+            python3 scripts/build_results.py
+            mkdir -p "$RUNNER_TEMP/results-preview"
+            cp docs/figures/results-overview*.svg docs/results/cases.json "$RUNNER_TEMP/results-preview/"
+            git diff --stat -- README.md README.zh-CN.md docs/results docs/figures > "$RUNNER_TEMP/results-preview/diff-stat.txt"
+            {
+              echo "### Data-driven case PR verified"
+              echo
+              echo "Your PR only touches \`cases/*.yaml\` (zero merge-conflict path). Dry-run generation succeeded:"
+              echo
+              echo '```'
+              cat "$RUNNER_TEMP/results-preview/diff-stat.txt"
+              echo '```'
+              echo
+              echo "Once merged to \`main\`, the Results workflow will automatically update READMEs, \`docs/results/*\`, SVGs, and PNG cards."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
-          while read -r f; do
-            mkdir -p "$RUNNER_TEMP/results-figures/$(dirname "$f")"
-            cp "$f" "$RUNNER_TEMP/results-figures/$f"
-          done <<< "$changed"
-          git diff --stat
-          {
-            echo "### The result figures are out of date"
-            echo
-            echo "Regenerated from this pull request:"
-            echo
-            while read -r f; do echo "- \`$f\`"; done <<< "$changed"
-            cat <<'EOF'
 
-          Download the `results-figures` artifact from this run (Summary, Artifacts), copy its files into your branch at the same paths, commit and push.
-          Or regenerate them yourself: `python3 docs/figures/make_results_overview.py` for the SVG figures and, with Google Chrome installed, `python3 docs/assets/readme/render.py card-results` for the PNG cards.
-          EOF
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::The result figures are out of date (regenerated copies are in this run's results-figures artifact): $(tr '\n' ' ' <<< "$changed")"
-          exit 1
-
-      - name: Render the result cards on this runner, for review
+      - name: Render card previews for review
         id: preview
         continue-on-error: true
         run: |
-          # Drawn whether or not they are stale, so a reviewer can see what the runner's Chrome and fonts make of
-          # them (the Chinese card loads its font over the network); the check above decides the result.
-          python3 docs/assets/readme/render.py card-results --out "$RUNNER_TEMP/results-cards"
+          python3 docs/assets/readme/render.py card-results --out "$RUNNER_TEMP/results-preview/cards"
 
-      - name: Upload the rendered cards
-        if: steps.preview.outcome == 'success'
+      - name: Upload rendered preview artifacts
+        if: always() && steps.validate.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: results-cards-preview
-          path: ${{ runner.temp }}/results-cards
+          name: results-preview
+          path: ${{ runner.temp }}/results-preview
+          if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload the regenerated figures
-        if: steps.figures.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: results-figures
-          path: ${{ runner.temp }}/results-figures
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Fail if anything disagrees or is out of date
-        if: steps.listings.outcome == 'failure' || steps.figures.outcome == 'failure'
-        run: |
-          echo "::error::See the job summary: listings ${{ steps.listings.outcome }}, figures ${{ steps.figures.outcome }}."
-          exit 1
-
-  propose:
-    name: Propose regenerated figures
+  sync:
+    name: Sync generated results from cases/*.yaml
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -158,70 +161,67 @@ jobs:
       group: results-main
       cancel-in-progress: true
     env:
-      BRANCH: bot/results-figures
+      BRANCH: bot/results-sync
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Regenerate the figures
-        id: figures
+      - name: Ensure PyYAML is available
+        run: python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+
+      - name: Regenerate READMEs, reports, cases.json, SVGs, and stale PNG cards
+        id: build
         run: |
-          python3 docs/figures/make_results_overview.py
-          if ! python3 docs/assets/readme/render.py --check card-results; then
+          python3 scripts/build_results.py
+          if ! python3 docs/assets/readme/render.py --check card-results contribute; then
             "$CHROME" --version
-            python3 docs/assets/readme/render.py --stale card-results
+            python3 docs/assets/readme/render.py --stale card-results contribute
           fi
-          changed=$(git diff --name-only -- docs/figures docs/assets/readme)
+          changed=$(git status --porcelain -- README.md README.zh-CN.md docs/results docs/figures docs/assets/readme)
           if [ -n "$changed" ]; then
-            while read -r f; do
-              mkdir -p "$RUNNER_TEMP/results-figures/$(dirname "$f")"
-              cp "$f" "$RUNNER_TEMP/results-figures/$f"
-            done <<< "$changed"
-            git diff --stat
+            git status --short
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "The figures on main are up to date."
+            echo "All generated results on main are up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload the regenerated figures
-        if: steps.figures.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: results-figures
-          path: ${{ runner.temp }}/results-figures
-          retention-days: 30
+      - name: Verify consistency
+        run: python3 scripts/build_results.py --check
 
-      - name: Propose them in a pull request
+      - name: Open or update sync pull request
         env:
-          CHANGED: ${{ steps.figures.outputs.changed }}
+          CHANGED: ${{ steps.build.outputs.changed }}
         run: |
           open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ "$CHANGED" != true ]; then
+          if [ "$CHANGED" != "true" ]; then
             if [ -n "$open" ]; then
-              gh pr close "$open" --delete-branch --comment "The figures on main are up to date as of $GITHUB_SHA."
+              gh pr close "$open" --delete-branch --comment "Generated results on main are up to date as of $GITHUB_SHA."
             fi
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -a -m "docs: regenerate the result figures" -m "Regenerated from $GITHUB_SHA by the Results workflow."
+          git add README.md README.zh-CN.md docs/results docs/figures docs/assets/readme
+          git commit -m "docs: sync results tables, reports, and figures from cases/*.yaml" \
+                     -m "Generated automatically from $GITHUB_SHA by the Results workflow."
           git push --force origin "$BRANCH"
           if [ -n "$open" ]; then
             echo "Updated #$open."
             exit 0
           fi
           cat > "$RUNNER_TEMP/body.md" <<EOF
-          The figures drawn from the results data no longer match it on main as of $GITHUB_SHA. This pull request regenerates them: \`docs/figures/make_results_overview.py\` for the SVG figures, and \`docs/assets/readme/render.py card-results\` for the PNG results cards whose text changed since they were rendered.
+          Generated results on \`main\` were updated from \`cases/*.yaml\` as of \`$GITHUB_SHA\`:
 
-          The Results workflow rewrites this branch on every push to main that touches the results. Checks do not start on pull requests opened by GitHub Actions; close and reopen this one to run them.
+          - \`README.md\` & \`README.zh-CN.md\` (counts + domain tables)
+          - \`docs/results/*.md\` & \`docs/results/cases.json\`
+          - \`docs/figures/results-overview{,.zh-CN}.svg\` & \`results-time{,.zh-CN}.svg\`
+          - Stale PNG cards in \`docs/assets/readme/\`
           EOF
-          if ! gh pr create --base main --head "$BRANCH" --title "docs: regenerate the result figures" --body-file "$RUNNER_TEMP/body.md"; then
+          if ! gh pr create --base main --head "$BRANCH" \
+               --title "docs: sync results from cases/*.yaml" \
+               --body-file "$RUNNER_TEMP/body.md"; then
             url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
-            echo "::warning::Could not open the pull request; GitHub Actions may not be allowed to create pull requests in this repository (Settings, Actions, General). Open it from $url"
-            echo "The regenerated figures are on \`$BRANCH\`: [open a pull request]($url)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Could not open sync PR automatically. Open it from $url"
           fi
-
-      - name: Check that the listings agree
-        if: ${{ !cancelled() }}
-        run: python3 docs/figures/check_results.py

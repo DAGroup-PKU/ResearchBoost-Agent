@@ -1,0 +1,42 @@
+slug: faster-yoco
+project: Faster-YOCO
+short_name: YOCO
+domain: llm
+speedup: 2.68
+speedup_label: 2.68×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-YOCO
+contributor: null
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html
+featured: true
+order: 20
+hardware: 2 × H200 (bench) · 8 × H100 80GB (released code)
+workload_en: YOCO-3B pretraining · BF16, no FP8
+workload_zh: YOCO-3B 预训练
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html
+issue: null
+speedup_cell_en: '**2.68×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html))
+  · 2.12× released code'
+speedup_cell_zh: '**2.68×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html))
+  · 公开代码 2.12×'
+index_linked: false
+report_markdown: |
+  **YOCO-3B pretraining · BF16, no FP8**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **2.68×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-yoco-opus.html) · **2.12×** released code |
+  | Hardware | 2 × H200 (bench) · 8 × H100 80GB (released code) |
+  | Measurement scope | Training update speedup |
+  | Validation | Statistical equivalence |
+
+  The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Claude Opus 5.5 in ten hours (tier N1).
+
+  A 20,000-update run of the released code achieved 1.91× end-to-end speedup (5,345 → 2,799 s), including startup and saves.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-YOCO) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-YOCO/blob/main/docs/judge.md)

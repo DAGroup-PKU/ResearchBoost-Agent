@@ -1,0 +1,42 @@
+slug: faster-bagel
+project: Faster-BAGEL
+short_name: BAGEL
+domain: mllm
+speedup: 2.5
+speedup_label: 2.50×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-BAGEL
+contributor: null
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html
+featured: true
+order: 20
+hardware: 4 × H200 (bench) · 8 × Hopper 80GB (released code)
+workload_en: 7B-MoT SFT · BF16 compute, no FP8
+workload_zh: BAGEL-7B-MoT 监督微调
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html
+issue: null
+speedup_cell_en: '**2.50×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html))
+  · 1.82× released code'
+speedup_cell_zh: '**2.50×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html))
+  · 公开代码 1.82×'
+index_linked: false
+report_markdown: |
+  **7B-MoT SFT · BF16 compute, no FP8**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **2.50×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html) · **1.82×** released code |
+  | Hardware | 4 × H200 (bench) · 8 × Hopper 80GB (released code) |
+  | Measurement scope | Bench: 10,240 packed tokens per GPU · Released code: about 4,096 packed tokens per GPU, 1.4367 → 0.7873 s/step |
+  | Validation | Statistical equivalence |
+
+  The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Gemini 4 Neon in ten hours (tier N1).
+
+  The released code was validated over 2,000 steps × 4 seeds, with 2σ trajectory checks and held-out VLM cross-entropy evaluation.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-BAGEL) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-BAGEL/blob/main/docs/judge.md)

@@ -1,0 +1,36 @@
+slug: faster-wan22-vsa-musa
+project: Faster-Wan22-VSA-MUSA
+short_name: Wan2.2-VSA
+domain: vid
+speedup: 5.2816
+speedup_label: 5.28×
+tier: N1
+validation: stat
+estimate: false
+chip: MUSA
+repo_url: https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA
+contributor: JoeyXuquant11
+upstream_pr: null
+bench_run_url: null
+featured: true
+order: 10
+hardware: 8 × Moore Threads MTT S5000 (80 GiB HBM/GPU, MUSA 5.2.0)
+workload_en: Wan2.2-TI2V-5B + VSA full fine-tuning · 8× MTT S5000
+workload_zh: Wan2.2-TI2V-5B + VSA 全量微调 · 8× MTT S5000
+trace_url: https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA/blob/main/WORK_LOG.md
+agent_trace_url: https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA/blob/main/TRACE.md
+issue: null
+index_linked: true
+report_markdown: |
+  **Wan2.2-TI2V-5B + Video Sparse Attention (VSA) full-parameter fine-tuning** · contributed by [@JoeyXuquant11](https://github.com/JoeyXuquant11)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **5.28×** (`25.266 → 4.784 s/iter`, exact `5.2816×`, `ref_a 25.264 s`, `ref_b 25.268 s`, spread `0.02%`) |
+  | Hardware | 8 × Moore Threads MTT S5000 (80 GiB HBM/GPU, MUSA 5.2.0) |
+  | Measurement scope | Official `Wan2.2-TI2V-5B` (30 layers, 5.28B trainable params) + 80% VSA (`topk=96/480`), `704×1280×121f` (`S=27,280`), `batch=1`/GPU (`global_batch=8`), FSDP2 BF16 + FP32 master/AdamW; paired A-B-A `check --final` (2 warmup + 2×4 timed steps) |
+  | Validation | **PASS (Tier N1, statistical equivalence)** — Gate 2: `71,008` tensors checked (`0` exact failures, `0` dtype changes); Gate 3 (6-step paired deterministic trajectory, `±3σ` vs 6-seed frozen ref): `loss_tail = -0.034σ`, `gate_top10_step1 = -0.350σ`. Extended **24-step (6-epoch)** paired training validation (`global_batch=8` on 4× MTT S5000 × `grad_accum=2`): loss curve `Pearson r = 0.999995`, `mean \|Δloss\| = 6.36e-5`, held-out step-24 eval MSE `0.014753` vs `0.014785` (`sp=0.80`, `0.22%` rel diff) and `0.015232` vs `0.015236` (`sp=0.00`, `0.027%` rel diff) |
+
+  All custom TileLang-MUSA block-sparse VSA kernels and pure-scalar MUSA C++ fused norms, RoPE, GELU+bias, VSA pre/post, and 1-pass FP32 AdamW kernels were written from scratch in a strict read-only 10-hour sandbox (Antigravity + Gemini 4 Neon (XHigh)), lifting effective MFU (`@500T` BF16) from `7.65%` to `40.39%` and cutting kernel launches per step from `34,054` to `4,470` (`-86.9%`). Gate 3 also caught a real `lse < -127` `NaN` in an unmasked `R12a` `dQ` candidate that had passed Gate 2 bitwise, leading to the bitwise-exact clamp-safe `R12` kernel (`3258fd7`).
+
+  [Code & reproduction README ↗](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) · [Optimization trace ↗](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA/blob/main/TRACE.md) · [24-step E2E validation ↗](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA/blob/main/docs/e2e_validation.md) · [Final check JSON ↗](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA/blob/main/task/final_check.json)

@@ -1,0 +1,36 @@
+slug: faster-motus
+project: Faster-Motus
+short_name: Motus
+domain: emb
+speedup: 9.59
+speedup_label: 9.59×
+tier: N0
+validation: bitwise
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-Motus
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: true
+order: 20
+hardware: 8 × B200
+workload_en: RoboTwin 2.0 fine-tuning · 27,244 episodes
+workload_zh: RoboTwin 2.0 微调
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **RoboTwin 2.0 fine-tuning · 27,244 episodes**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **9.59×** |
+  | Hardware | 8 × B200 |
+  | Measurement scope | 7.468 → 0.779 s/iteration |
+  | Validation | Bitwise identical · 1,100 iterations |
+
+  Validation covers all eight ranks across two epoch boundaries, including losses, batches, validation metrics, final parameters and optimizer state.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-Motus) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-Motus/blob/main/docs/full-data-results.md)

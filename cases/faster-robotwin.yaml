@@ -1,0 +1,36 @@
+slug: faster-robotwin
+project: Faster-RoboTwin
+short_name: RoboTwin
+domain: emb
+speedup: 4.38
+speedup_label: 4.38×
+tier: N0
+validation: bitwise
+estimate: true
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-RoboTwin
+contributor: null
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 10
+hardware: 8 × H20
+workload_en: π0.5 policy evaluation · RoboTwin 2.0
+workload_zh: RoboTwin 2.0 π0.5 策略评测
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: false
+report_markdown: |
+  **π0.5 policy evaluation · RoboTwin 2.0**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **4.38×** (est.) |
+  | Hardware | 8 × H20 |
+  | Measurement scope | Estimated 73.5 → 16.8 h benchmark wall-clock |
+  | Validation | Compared episodes match bitwise |
+
+  Full-benchmark time is extrapolated from sampled jobs. Compared episodes match bitwise.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-RoboTwin) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-RoboTwin/blob/main/docs/measurement.md)

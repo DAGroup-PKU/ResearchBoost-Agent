@@ -1,0 +1,36 @@
+slug: faster-sana-wm-musa
+project: Faster-SANA-WM-MUSA
+short_name: SANA-WM
+domain: vid
+speedup: 4.8543
+speedup_label: 4.85×
+tier: N1
+validation: stat
+estimate: false
+chip: MUSA
+repo_url: https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA
+contributor: JoeyXuquant11
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 20
+hardware: 4 × Moore Threads MTT S5000 (80 GiB HBM/GPU, MUSA 5.2.0)
+workload_en: SANA-WM Stage-1 bidirectional 720p FSDP2 · 4× MTT S5000
+workload_zh: SANA-WM Stage-1 双向 720p FSDP2 · 4× MTT S5000
+trace_url: https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/WORK_LOG.md
+agent_trace_url: https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/TRACE.md
+issue: null
+index_linked: true
+report_markdown: |
+  **SANA-WM Stage-1 bidirectional 720p FSDP2 training** · contributed by [@JoeyXuquant11](https://github.com/JoeyXuquant11)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **4.85×** (`11.502 → 2.370 s/iter`, exact `4.8543×`, `ref_a 11.462 s`, `ref_b 11.542 s`, spread `0.69%`) |
+  | Hardware | 4 × Moore Threads MTT S5000 (80 GiB HBM/GPU, MUSA 5.2.0) |
+  | Measurement scope | Upstream `NVlabs/Sana @ 27303b8` (`SanaMSVideoCamCtrl_1600M_P1_D20`, 2.66B params: 15 bidirectional GDN+UCPE + 5 Softmax+UCPE blocks, `GLUMBConvTemp` FFN, real published Stage-1 DiT weights + frozen online `gemma-2-2b-it`), 193 frames (`704×1280`, `N=22,000`), `batch=1`/GPU (`DP=4` FSDP2), BF16 + `fp32_attention` + FP32 master/AdamW; paired A-B-A `check --final` (3 warmup + 2×5 timed steps) |
+  | Validation | **PASS (Tier N1, statistical equivalence)** — Gate 2: `33,176` tensors checked (`0` exact failures, `0` dtype changes); Gate 3 (6-step paired deterministic trajectory, `±3σ` vs 6-seed frozen ref): `train_loss = -0.018σ`, `param_disp_l2 = +0.413σ`, `step_disp_top1pct = -0.445σ`. Extended **48-step (3-epoch)** paired training validation on native 4× MTT S5000: loss curve `Pearson r = 0.999800`, `mean \|Δloss\| = 1.36e-3` (`0.5377 → 0.4357` vs `0.5376 → 0.4338`), full 2.66B parameter checkpoint parity across all 850 tensors (`rel L2 = 2.48e-4` / `0.025%`, global update cosine similarity `0.9130`) |
+
+  All ~12,500 lines of custom MUSA C++ kernels (`Sana/diffusion/model/musa_ops/`: fused bidirectional GDN+UCPE, `GLUMBConvTemp` with backward `y_recomp`, block fusions, fast `Gemma-2-2B-IT`, and 1-pass `float4` FP32 AdamW+clip) plus a 16-byte-aligned FSDP2 collective fix (eliminating a `10.7×` unaligned MCCL `AllGather` slowdown) were written from scratch in a strict read-only 10-hour sandbox (Antigravity + Gemini 4 Neon (XHigh)), lifting effective MFU (`@500T` BF16) from `7.79%` to `37.82%` and cutting kernel launches per step from `74,279` to `6,195` (`-91.7%`).
+
+  [Code & reproduction README ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) · [Optimization trace ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/TRACE.md) · [48-step E2E validation ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/docs/e2e_validation.md) · [Final check JSON ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/task/final_check.json)

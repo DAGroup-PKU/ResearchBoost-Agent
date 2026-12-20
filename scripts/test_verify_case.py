@@ -3,6 +3,7 @@
   python3 -m unittest discover -s scripts -p 'test_*.py'
 """
 import ast
+import gzip
 import hashlib
 import json
 import os
@@ -102,7 +103,7 @@ Claude Code
 class Case:
     """A case repository: commit 1 is the candidate tree, commit 2 adds the judge and its records under rba/."""
 
-    def __init__(self, tmp, *, manifest=True, check=True, trajectories=True):
+    def __init__(self, tmp, *, manifest=True, check=True, trajectories=True, trace=True):
         self.repo = Path(tmp, 'case')
         self.repo.mkdir()
         git(self.repo, 'init', '-q', '-b', 'main')
@@ -142,6 +143,12 @@ class Case:
                                           **({'trajectory': self.report} if trajectories else {})},
                           'source_digest': self.source_digest, 'evaluator_sha256': self.evaluator}
             write(ws / 'final-check' / 'check.json', self.check)
+        if trace:
+            write(self.repo / 'rba-trace' / 'WORK_LOG.md', '# WORK_LOG\n## Round 1\nPASS 2.50x\n')
+            sess = self.repo / 'rba-trace' / 'sessions' / '01-claude.sanitized.jsonl.gz'
+            sess.parent.mkdir(parents=True, exist_ok=True)
+            with gzip.open(sess, 'wt', encoding='utf-8') as fh:
+                fh.write(json.dumps({'type': 'assistant', 'sessionId': 's1', 'message': {'role': 'assistant', 'content': []}}) + '\n')
         self.commit()
 
     def commit(self, message='records'):
@@ -182,7 +189,8 @@ class VerifyCase(unittest.TestCase):
             rows = self.run_verifier(case, issue_body())
         self.assertEqual(self.status(rows), {
             'judge manifest': 'PASS', 'evaluator_sha256': 'PASS', 'source_digest': 'PASS', 'final check': 'PASS',
-            'speedup': 'PASS', 'gate 3': 'PASS', 'trajectory sigma': 'PASS', 'calibration': 'NOT AVAILABLE'})
+            'speedup': 'PASS', 'gate 3': 'PASS', 'trajectory sigma': 'PASS', 'calibration': 'NOT AVAILABLE',
+            'agent trace': 'PASS'})
         self.assertIn('identical to tasks/dmd2', rows['evaluator_sha256']['summary'])
         self.assertEqual(rows['source_digest']['details']['found'][0]['commit'], case.judged)
         self.assertIn('| **PASS** |', self.md)
@@ -238,12 +246,12 @@ class VerifyCase(unittest.TestCase):
         self.assertIn('disagree', rows['evaluator_sha256']['summary'])
 
     def test_not_found(self):
-        case = Case(self.tmp.name, manifest=False, check=False, trajectories=False)
+        case = Case(self.tmp.name, manifest=False, check=False, trajectories=False, trace=False)
         rows = self.run_verifier(case)
         self.assertEqual(self.status(rows), {
             'judge manifest': 'NOT FOUND', 'evaluator_sha256': 'PASS', 'source_digest': 'NOT FOUND',
             'final check': 'NOT FOUND', 'speedup': 'NOT FOUND', 'gate 3': 'NOT FOUND', 'trajectory sigma': 'NOT FOUND',
-            'calibration': 'NOT FOUND'})
+            'calibration': 'NOT FOUND', 'agent trace': 'NOT FOUND'})
 
     def test_not_found_without_any_records(self):
         case = Case(self.tmp.name, manifest=False, check=False, trajectories=False)
@@ -363,6 +371,38 @@ class VerifyCase(unittest.TestCase):
     def test_markdown_escapes_cells(self):
         self.assertEqual(verify_case.cell('a|b <x> @user frozen@2'), 'a\\|b &lt;x&gt; @&#8203;user frozen@2')
         self.assertEqual(verify_case.cell('`x` | y'), '\\`x\\` \\| y')
+
+    def test_agent_trace_summary_only_is_mismatch(self):
+        case = Case(self.tmp.name, trace=False)
+        write(case.repo / 'WORK_LOG.md', '# WORK_LOG\n## Round 1\nDone\n')
+        write(case.repo / 'TRACE.md', '# Summary only\n')
+        write(case.repo / 'trace.json', {'schema': 'rba-trace@1', 'task': 'demo'})
+        case.commit()
+        rows = self.run_verifier(case)
+        self.assertEqual(rows['agent trace']['status'], 'MISMATCH')
+        self.assertIn('no raw agent session trace', rows['agent trace']['summary'])
+
+    def test_agent_trace_ignores_non_session_jsonl(self):
+        case = Case(self.tmp.name, trace=False)
+        write(case.repo / 'WORK_LOG.md', '# WORK_LOG\n## Round 1\nDone\n')
+        write(case.repo / 'out' / 'training-events.jsonl', '{"step": 1, "loss": 0.42}\n{"step": 2, "loss": 0.39}\n')
+        case.commit()
+        rows = self.run_verifier(case)
+        self.assertEqual(rows['agent trace']['status'], 'MISMATCH')
+        self.assertIn('out/training-events.jsonl', rows['agent trace']['details']['ignored_non_session_jsonl'])
+
+    def test_agent_trace_accepts_codex_and_agy_sessions(self):
+        case = Case(self.tmp.name, trace=False)
+        write(case.repo / 'rba-trace' / 'WORK_LOG.md', '# WORK_LOG\n## Round 0\nBaseline\n')
+        write(case.repo / 'rba-trace' / 'SUPERVISOR.md', '# Supervisor\nOK\n')
+        write(case.repo / 'rba-trace' / 'sessions' / '01-codex.sanitized.jsonl',
+              json.dumps({'type': 'session_meta', 'payload': {'model': 'gpt-6.3-astra'}}) + '\n'
+              + json.dumps({'type': 'response_item', 'payload': {'type': 'function_call', 'name': 'shell'}}) + '\n')
+        case.commit()
+        rows = self.run_verifier(case)
+        self.assertEqual(rows['agent trace']['status'], 'PASS')
+        self.assertIn('codex', rows['agent trace']['summary'])
+        self.assertIn('SUPERVISOR.md', rows['agent trace']['summary'])
 
 
 class _absent:

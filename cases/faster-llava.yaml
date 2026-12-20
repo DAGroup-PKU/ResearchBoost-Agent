@@ -1,0 +1,46 @@
+slug: faster-llava
+project: Faster-LLaVA
+short_name: LLaVA
+domain: mllm
+speedup: 3.12
+speedup_label: 3.12×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-LLaVA
+contributor: null
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html
+featured: true
+order: 10
+hardware: 2 × H200 (bench) · 4 × H20 (released code)
+workload_en: LLaVA-1.5-7B stage-2 fine-tuning
+workload_zh: LLaVA-1.5-7B 第二阶段微调
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html
+issue: null
+speedup_cell_en: '**3.12×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html))
+  · 2.39× released code'
+speedup_cell_zh: '**3.12×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html))
+  · 公开代码 2.39×'
+index_linked: false
+report_markdown: |
+  **LLaVA-1.5-7B stage-2 fine-tuning**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.12×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-llava-gneon.html) · **2.39×** released code |
+  | Hardware | 2 × H200 (bench) · 4 × H20 (released code) |
+  | Measurement scope | Stage-2 fine-tuning |
+  | Validation | Statistical equivalence |
+
+  The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Gemini 4 Neon in ten hours (tier N1).
+
+
+
+  ### Further results
+
+  After one epoch of fine-tuning, scores on four benchmarks differ from the released official weights by **−0.50 to +0.44 points**.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-LLaVA) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-LLaVA/blob/main/docs/h20-results.md)

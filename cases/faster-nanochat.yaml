@@ -1,0 +1,44 @@
+slug: faster-nanochat
+project: Faster-NanoChat
+short_name: NanoChat
+domain: llm
+speedup: 1.26
+speedup_label: 1.26×
+tier: N1
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/AI4AI-for-Anything/Faster-NanoChat
+contributor: Bool1020
+upstream_pr: null
+bench_run_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html
+featured: true
+order: 10
+hardware: 2 × H200 (bench) · 8 × H20 (project-owner report)
+workload_en: D24 (~1.384B) · Tensorwise FP8 training
+workload_zh: D24 预训练（Tensorwise FP8）
+trace_url: null
+agent_trace_url: https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html
+issue: null
+speedup_cell_en: '**1.26×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html))
+  · 1.20× owner-reported'
+speedup_cell_zh: '**1.26×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html))
+  · 作者报告 1.20×'
+index_linked: true
+report_markdown: |
+  Contributed by [@Bool1020](https://github.com/Bool1020).
+
+  **D24 (~1.384B) · Tensorwise FP8 training**
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **1.26×** [bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-nanochat-gneon.html) · **1.20×** project-owner report |
+  | Hardware | 2 × H200 (bench) · 8 × H20 (project-owner report) |
+  | Measurement scope | Training-update speedup; no timing pair was supplied for 1.20× |
+  | Validation | N1 statistical equivalence |
+
+  The bench run is the best judged result on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) so far, by Gemini 4 Neon in ten hours (tier N1).
+
+  Historical evidence: the earlier **1.0744×** result measured 3,358.4 → 3,126.0 ms/update after compilation and warmup, with a six-seed short-trajectory N1 check. Those timings and checks describe the earlier result, not a newly measured 1.20× pair. The 1.20× figure is the project owner’s supplied result; no new millisecond timings are inferred.
+
+  [Code & project README ↗](https://github.com/AI4AI-for-Anything/Faster-NanoChat) · [Detailed evidence ↗](https://github.com/AI4AI-for-Anything/Faster-NanoChat/blob/main/docs/training.md)
