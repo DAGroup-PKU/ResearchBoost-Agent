@@ -1,0 +1,42 @@
+slug: faster-transmorph
+project: Faster-TransMorph
+short_name: TransMorph
+domain: cv
+speedup: 7.2772
+speedup_label: 7.28×
+speedup_cell_en: "**7.28×** (4.39× vs FP32-NCC; 5.87× E2E)"
+speedup_cell_zh: "**7.28×**（相对正常 FP32-NCC 基线 4.39×；完整 E2E 5.87×）"
+tier: N2
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/cai114514/Faster-TransMorph
+contributor: cai114514
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 1
+hardware: 1 × NVIDIA A800-SXM4-80GB, CUDA 12.8, PyTorch 2.8.0+cu128, cuDNN 9.10, Triton 3.4.0
+workload_en: TransMorph 3D brain MRI deformable registration training on IXI (Tier N2)
+workload_zh: TransMorph 在 IXI 上的 3D 脑部 MRI 形变配准训练（N2）
+trace_url: https://github.com/cai114514/Faster-TransMorph/blob/main/rba-trace/WORK_LOG.md
+agent_trace_url: https://github.com/cai114514/Faster-TransMorph/tree/main/rba-trace
+issue: 45
+index_linked: true
+report_markdown: |
+  **TransMorph 3D brain MRI deformable registration training on IXI** · by [@cai114514](https://github.com/cai114514)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **7.28×** (631.04 → 86.72 ms/iteration) vs default upstream on A800; **4.39×** (380.58 → 86.72 ms/iteration) fair speedup vs working FP32-NCC upstream; **5.87×** whole 10-epoch E2E wall speedup (2591.4 → 441.3 s, incl. compilation). Final check `ref_a → cand → ref_b`: 631.09 / 86.72 / 630.99 ms, reference spread 0.01%. Peak memory: 12.09 → 5.59 GiB allocated (−53.7%), 15.73 → 6.74 GiB reserved (−57.2%). |
+  | Hardware | 1 × NVIDIA A800-SXM4-80GB, CUDA 12.8, PyTorch 2.8.0+cu128, cuDNN 9.10, Triton 3.4.0 |
+  | Measurement scope | Unsupervised 3D deformable registration (`TransMorph`, 46.8M params) on IXI (`160 × 192 × 224`, batch 1, `NCC_vxm` 9×9×9 + `Grad3d` L2 loss, `Adam(lr=1e-4, amsgrad=True)`). Each sandwich arm ran in a fresh process with cold caches, 10 warmup steps and two 20-step timing windows. |
+  | Validation | **N2** (statistical; judge records measured tier N1, classified N2 due to `TM_BF16=1` BF16 encoder/decoder/flow autocast and `extra_cuda_cflags=["-O3", "--use_fast_math"]` in `fast_cuda_ext.py`, while master weights, Adam state, `SpatialTransformer`, `NCC_vxm`, and `Grad3d` stay in FP32/FP64). Equivalence and convergence parity are against **working (TF32-off / FP32-NCC) upstream** rather than the broken Ampere TF32 default. Gate 2: 0 violations / 1,884 tensors. Gate 3 (20-step deterministic trajectory at seed 101 vs 6-seed frozen σ, frozen `sigma_k = 4.0`): all 5 endpoints within 3σ, max \|z\| = 2.43σ. Independent reviewer verification on L20X confirmed step-0 gradient alignment vs FP64-NCC (`cos 0.99998`) and 3-epoch multi-seed Dice parity (`0.552–0.588` vs `0.569–0.593`), measuring 17.14× vs default and ~6.2–6.4× vs FP32-NCC upstream. |
+
+  Nine optimization rounds (all gated behind off-by-default `TM_*` flags) replaced upstream's 9×9×9 `F.conv3d` `NCC_vxm` (40.6% of baseline time) with a 3-pass separable FP32/FP64 Triton box-sum (`144×` kernel speedup), added multi-block fused `InstanceNorm3d + LeakyReLU`, selective BF16 autocast with `channels_last_3d` and fused `NDHWC` trilinear upsample + skip concatenation, fused `SpatialTransformer` grid-norm/flip and 7-point Laplacian `Grad3d`, custom Triton Tensor Core / CUDA 3D convolutions for small-channel layers, and a unified lazy-compiled CUDA extension (`fast_cuda_ext.py`, `-O3 --use_fast_math`) for Swin V2 and vectorized `uint4` decoder ops.
+
+  On Ampere (A800), PyTorch's default `cudnn.allow_tf32=True` causes catastrophic cancellation in upstream `NCC_vxm` (`cos = 0.0951` vs FP64), stalling default upstream near affine raw Dice (`0.279–0.301`). In a 5-arm 10-epoch E2E run (4,030 steps, all checkpoints evaluated with `TM_*` flags OFF in unmodified upstream FP32 inference across 58 IXI Val subjects), `opt` matched/slightly edged working strict-FP32 (`allow_tf32=False`) upstream (`Dice46 0.4945` vs `0.4860`, `VOI30 0.6594` vs `0.6505`, folding `1.52%` vs `1.81%`) at 19.68× steady / 15.83× whole-wall speedup, while BF16 autocast alone gave only 1.17× steady (custom kernels delivered 6.22× on top of BF16).
+
+  [Code and reproduction](https://github.com/cai114514/Faster-TransMorph) · [External judge record](https://github.com/cai114514/Faster-TransMorph/blob/main/results/final_check.json) · [Optimization log](https://github.com/cai114514/Faster-TransMorph/blob/main/rba-trace/WORK_LOG.md) · [Agent trace](https://github.com/cai114514/Faster-TransMorph/tree/main/rba-trace) · [End-to-end summary](https://github.com/cai114514/Faster-TransMorph/blob/main/results/e2e_summary.json)
+
+  Judged commit `dc02661` (`rba-final-verified`); `judge.sha256` 39/39, `evaluator_sha256`, `source_digest`, and lossless `agy` trace (`rba-trace/`, 495 records) verified by `scripts/verify_case.py` (`calibration` `sigma_k = 4.0` warning waived after manual audit and independent L20X verification). [RBA case #45](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/45).

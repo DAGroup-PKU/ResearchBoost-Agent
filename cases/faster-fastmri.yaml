@@ -1,0 +1,40 @@
+slug: faster-fastmri
+project: Faster-fastMRI
+short_name: fastMRI
+domain: cv
+speedup: 3.6287
+speedup_label: 3.63×
+tier: N2
+validation: stat
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/cai114514/Faster-fastMRI
+contributor: cai114514
+upstream_pr: null
+bench_run_url: null
+featured: false
+order: 3
+hardware: 1 × NVIDIA A800-SXM4-80GB, CUDA 12.8, PyTorch 2.8.0+cu128, cuDNN 9.10, Triton 3.4.0
+workload_en: E2E-VarNet multi-coil knee MRI reconstruction training on Stanford-Knee-3D-FSE
+workload_zh: E2E-VarNet 在 Stanford-Knee-3D-FSE 上的多线圈膝关节 MRI 重建训练
+trace_url: https://github.com/cai114514/Faster-fastMRI/blob/main/rba-trace/WORK_LOG.md
+agent_trace_url: https://github.com/cai114514/Faster-fastMRI/tree/main/rba-trace
+issue: 49
+index_linked: true
+report_markdown: |
+  **E2E-VarNet multi-coil knee MRI reconstruction training on MRIData-Stanford-Knee-3D-FSE** · by [@cai114514](https://github.com/cai114514)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.63×** (446.98 → 123.18 ms/iteration). Final check `ref_a → cand → ref_b`: 446.32 / 123.18 / 447.64 ms, reference spread 0.30%. Peak reserved GPU memory: 19.13 → 7.95 GiB (−58.4%). |
+  | Hardware | 1 × NVIDIA A800-SXM4-80GB, CUDA 12.8, PyTorch 2.8.0+cu128, cuDNN 9.10, Triton 3.4.0 |
+  | Measurement scope | Complete official MRIData-Stanford-Knee-3D-FSE benchmark (14 train / 2 val / 3 test 3D FSE volumes, 8-coil `320 × 256` slices, 4× equispaced undersampling, `VarNet` 12 cascades / 29.94M params, `SSIMLoss(win_size=7)`, `Adam(lr=3e-4)` + `StepLR`, `batch_size = 8`). Each sandwich arm ran in a fresh process with cold caches, 10 warmup steps and two 20-step timing windows. |
+  | Validation | N1 measured / **N2** logical (statistical; FP16 U-Net forward/backward with exact power-of-two `2^13` backward gradient scaling across the U-Net boundary, while master weights, Adam state, k-space/FFT, `NormUnet` stats, and `SSIMLoss` remain FP32). Gate 2: 0 exact failures and 0 loss violations / 3,242 tensors (59 diagnostic-only entries vs N0 zero-noise thresholds). Gate 3 (25-step deterministic trajectory at seed 101 vs 6-seed frozen σ, `sigma_k = 3.0`): all 5 endpoints within 3σ, max \|z\| = 0.129σ. Leave-one-out calibration (`k = 3.0`): 0/42 variants rejected, 0/42 controls passed. All switches off (`config: null`): 3,242/3,242 bitwise N0. |
+
+  Six optimization rounds (all behind off-by-default `FASTMRI_OPT_*` flags) combined a unitary T-space involution (eliminating 48+ `fftshift`/`ifftshift` copies and 28 CUDA syncs/iter, 1.20× pure FP32), selective low-precision U-Net compute (1.54× with BF16 autocast alone), 8-channel-aligned `NHWC` vectorized CUDA U-Net ops + CUDA Graph capture (`make_graphed_callables`, 2.89×), fused k-space / sensitivity / DC / unnormalized cuFFT / direct `Ci=2` 3×3 conv / separable 7×7 CUDA `SSIMLoss` + FP16 `2^13`-scaled U-Net (3.54×), and linear `d_sens` chaining + fused weight cast/pad (3.63×; custom kernels and graph capture deliver 2.35× on top of mixed precision).
+
+  In a 5-epoch sandwich run over all 14 official training volumes (2,800 steps, evaluated on all 640 official validation slices in unmodified upstream FP32 `VarNet` with all flags OFF), `opt` achieved 3.6727× steady-state epoch speedup (`254.24 → 69.22 s/epoch`, spread 0.086%), 3.4457× whole 5-epoch wall speedup including 22 s compilation (`1267.8 → 367.9 s`), −59.4% peak reserved VRAM (`19.60 → 7.95 GiB`), and matching/slightly higher reconstruction quality (`Val SSIM 0.9754` vs `0.9745 / 0.9749`, `PSNR 44.70 dB` vs `44.60 / 44.62 dB`, `NMSE 0.01064` vs `0.01087 / 0.01083`).
+
+  [Code and reproduction](https://github.com/cai114514/Faster-fastMRI) · [External judge record](https://github.com/cai114514/Faster-fastMRI/blob/main/results/final_check.json) · [Optimization log](https://github.com/cai114514/Faster-fastMRI/blob/main/rba-trace/WORK_LOG.md) · [Agent trace](https://github.com/cai114514/Faster-fastMRI/tree/main/rba-trace) · [End-to-end summary](https://github.com/cai114514/Faster-fastMRI/blob/main/results/e2e_summary.json)
+
+  Judged commit `1bf42b9` (`rba-final-verified`); `scripts/verify_case.py` 9/9 PASS (`judge.sha256` 40/40, `evaluator_sha256`, `source_digest`, `gate 3`, `calibration`, and lossless `agy` trace `rba-trace/`, 477 records). [RBA case #49](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/49).

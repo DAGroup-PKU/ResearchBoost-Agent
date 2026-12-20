@@ -90,7 +90,7 @@
 
 ## 亮点
 
-<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：32 个项目，每个都与自身的基线对比。" width="100%"></a>
+<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：35 个项目，每个都与自身的基线对比。" width="100%"></a>
 
 <a href="#快速开始"><img src="docs/assets/readme/card-prompt-zh.png" alt="在 Codex 或 Claude Code 里粘贴一段话；agent 自己找到代码，只问需要你决定的事，其余全部自己完成。" width="100%"></a>
 
@@ -100,11 +100,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 14 / 32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 14 / 35 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **32 个项目**，或展开下方各领域表格。
+在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **35 个项目**，或展开下方各领域表格。
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -207,10 +207,13 @@
 </details>
 
 <details>
-<summary><strong>计算机视觉</strong> · 3 个项目 — RF-DETR-Seg, CoTracker3, nnU-Net</summary>
+<summary><strong>计算机视觉</strong> · 6 个项目 — TransMorph, M3D-CLIP, fastMRI, RF-DETR-Seg, CoTracker3, nnU-Net</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
+| [Faster-TransMorph](https://github.com/cai114514/Faster-TransMorph)（[@cai114514](https://github.com/cai114514) 贡献） | TransMorph 在 IXI 上的 3D 脑部 MRI 形变配准训练（N2） | **7.28×**（相对正常 FP32-NCC 基线 4.39×；完整 E2E 5.87×） |
+| [Faster-M3D-CLIP](https://github.com/cai114514/Faster-M3D-CLIP)（[@cai114514](https://github.com/cai114514) 贡献） | M3D-CLIP 在 M3D-Cap 上的 3D CT-报告对比预训练（BF16，bs=8） | **4.26×** |
+| [Faster-fastMRI](https://github.com/cai114514/Faster-fastMRI)（[@cai114514](https://github.com/cai114514) 贡献） | E2E-VarNet 在 Stanford-Knee-3D-FSE 上的多线圈膝关节 MRI 重建训练 | **3.63×** |
 | [Faster-RF-DETR-Seg](https://github.com/moonight3547/Faster-RF-DETR-Seg-RBA)（[@moonight3547](https://github.com/moonight3547) 贡献） | RFDETRSegLarge 在 COCO 2017 上的检测与实例分割训练 | **3.16×** |
 | [Faster-CoTracker3](https://github.com/moonight3547/Faster-CoTracker3-RBA)（[@moonight3547](https://github.com/moonight3547) 贡献） | CoTracker3 Offline 在 Kubric 上的点跟踪训练 | **3.07×** |
 | [Faster-nnUNet](https://github.com/cai114514/Faster-nnUNet)（[@cai114514](https://github.com/cai114514) 贡献） | nnU-Net v2 3d_fullres 在 MSD Spleen 上的医学图像分割训练 | **1.42×** |
@@ -280,8 +283,8 @@
 
 | 路径 | 内容 |
 |---|---|
-| [`cases/`](cases) | 全部 32 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
-| [`docs/results/`](docs/results) | 32 个项目的分类报告、测量范围与验证记录（英文） |
+| [`cases/`](cases) | 全部 35 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
+| [`docs/results/`](docs/results) | 35 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |
