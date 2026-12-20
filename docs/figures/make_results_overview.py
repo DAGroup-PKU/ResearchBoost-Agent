@@ -68,15 +68,15 @@ UPSTREAM_MERGED = {"G-STAR", "LLaVA-OneVision-2", "OpenWAM"}
 BENCH_RUN = {"3DGS", "LLaVA", "YOCO", "BAGEL", "R3", "NanoChat"}
 MUSA_CHIP = {"Wan2.2-VSA", "SANA-WM"}
 
-# Curated 15 flagship projects shown in README's results-overview.svg (prioritizing Upstream Merged,
-# RSI-Infra Bench, cross-chip MUSA, and top validated representatives across all 8 domains).
+# Curated 14 flagship projects shown in README's results-overview.svg:
+# Tier 1: all Upstream Merged & RSI-Infra Bench runs (9);
+# Tier 2: strictly verified (N0 Bitwise / N1 Statistical) domain & cross-chip flagships (5).
 FEATURED = (
     "Motus",
     "G-STAR",
     "3DGS",
     "RAE",
     "Wan2.2-VSA",
-    "FastWAM",
     "RF-DETR-Seg",
     "LLaVA",
     "LLaVA-OneVision-2",
@@ -117,6 +117,8 @@ TEXT = {
         "cols": ("#", "Project", "Speedup", "Validation", "Highlight"),
         "valid": {"bitwise": "Bitwise", "stat": "Statistical", "task": "Task metric", "explore": "Exploratory", "manual": "Manual review"},
         "prov": {"upstream": "Upstream", "bench": "Bench", "musa": "MUSA"},
+        "sec1": "UPSTREAM MERGED &amp; RSI-INFRA BENCH · {k} FLAGSHIPS",
+        "sec2": "VERIFIED DOMAIN &amp; CROSS-CHIP FLAGSHIPS · {k} CASES (N0 BITWISE / N1 STATISTICAL)",
         "est": "est.",
         "baseline": "1× baseline",
         "community": "Community case",
@@ -134,6 +136,8 @@ TEXT = {
         "cols": ("#", "项目", "加速比", "验证方式", "亮点"),
         "valid": {"bitwise": "逐位一致", "stat": "统计等价", "task": "任务指标", "explore": "探索性", "manual": "人工复核"},
         "prov": {"upstream": "合入上游", "bench": "Bench", "musa": "MUSA"},
+        "sec1": "合入上游主干 &amp; RSI-Infra Bench 代表作 · {k} 项",
+        "sec2": "严格验证领域与跨芯片标杆 · {k} 项（N0 逐位一致 / N1 统计等价）",
         "est": "估计",
         "baseline": "1× 基线",
         "community": "社区案例",
@@ -155,11 +159,16 @@ FONT = ('-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,
 W = 1000
 
 
-def bar_path(x0, y, x1, h, r=4):
-    # square at the baseline, rounded at the data end
-    r = min(r, (x1 - x0) / 2)
-    return (f"M{x0:.1f} {y:.1f}H{x1 - r:.1f}Q{x1:.1f} {y:.1f} {x1:.1f} {y + r:.1f}"
-            f"V{y + h - r:.1f}Q{x1:.1f} {y + h:.1f} {x1 - r:.1f} {y + h:.1f}H{x0:.1f}Z")
+def bar_path(x0, y, x1, h, rl=5, rr=5):
+    # smooth rounded capsule/bar; flush inner join (rr=0) only when composing a split range bar
+    w = max(0.0, x1 - x0)
+    m = min(w / 2, h / 2)
+    rl, rr = min(rl, m), min(rr, m)
+    return (f"M{x0 + rl:.1f} {y:.1f}H{x1 - rr:.1f}"
+            + (f"Q{x1:.1f} {y:.1f} {x1:.1f} {y + rr:.1f}V{y + h - rr:.1f}Q{x1:.1f} {y + h:.1f} {x1 - rr:.1f} {y + h:.1f}" if rr > 0 else f"V{y + h:.1f}")
+            + f"H{x0 + rl:.1f}"
+            + (f"Q{x0:.1f} {y + h:.1f} {x0:.1f} {y + h - rl:.1f}V{y + rl:.1f}Q{x0:.1f} {y:.1f} {x0 + rl:.1f} {y:.1f}" if rl > 0 else f"V{y:.1f}")
+            + "Z")
 
 
 def head(H, title, desc, extra_defs=""):
@@ -177,6 +186,7 @@ def head(H, title, desc, extra_defs=""):
         f'.val{{font-size:15.5px;font-weight:700;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.chip{{font-size:12.5px;font-weight:600}}.leg{{font-size:13px;fill:{INK2}}}'
         f'.tick{{font-size:12px;fill:{MUTED};font-variant-numeric:tabular-nums}}.foot{{font-size:12.5px;fill:{MUTED}}}'
+        f'.sec{{font-size:11.5px;font-weight:700;fill:{ACCENT};letter-spacing:.06em}}'
         f'.big{{font-size:26px;font-weight:800;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.tl{{font-size:13px;fill:{INK2};font-variant-numeric:tabular-nums}}.tlb{{font-size:13px;font-weight:700;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.q{{font-size:13px;fill:{INK2}}}</style></defs>',
@@ -203,11 +213,14 @@ def leaderboard(lang):
     t = TEXT[lang]
     li = 1 if lang == "en" else 2
     featured_set = set(FEATURED)
-    rows = [p for p in PROJECTS if p[0] in featured_set]
+    selected = [p for p in PROJECTS if p[0] in featured_set]
+    tier1 = [p for p in selected if p[0] in UPSTREAM_MERGED or p[0] in BENCH_RUN]
+    tier2 = [p for p in selected if p[0] not in UPSTREAM_MERGED and p[0] not in BENCH_RUN]
+    rows = tier1 + tier2
     total_n = len(PROJECTS)
     total_d = len({p[1] for p in PROJECTS})
     n = len(rows)
-    PAD, TOP, ROW_H, BAR_H = 36, 172, 34, 14
+    PAD, TOP, ROW_H, SEC_H, SEC_GAP, BAR_H = 36, 174, 34, 28, 12, 14
     X_RANK, X_NAME, X0, PLOT_W, X_VAL, X_CHIP, X_PROV = PAD + 12, PAD + 42, 286, 344, 734, 754, 862
     sx = lambda v: X0 + v / 10.0 * PLOT_W
     # Include community provenance in the same wrapping legend as the domains.
@@ -224,7 +237,11 @@ def leaderboard(lang):
         x, legend_y = PAD, legend_y + 24
     community_x, community_y = x, legend_y
     TOP += legend_y - 106
-    bottom = TOP + n * ROW_H
+    y_sec1 = TOP
+    y_t1 = y_sec1 + SEC_H
+    y_sec2 = y_t1 + len(tier1) * ROW_H + SEC_GAP
+    y_t2 = y_sec2 + SEC_H
+    bottom = y_t2 + len(tier2) * ROW_H
     H = bottom + 92
     defs = "".join(hatch(f"h-{k}", c) for k, (c, *_rest) in DOMAINS.items())
     desc = "; ".join(f"{p[0]} ({DOMAINS[p[1]][li]}) {p[3]}{' ' + t['est'] if p[4] else ''}, {t['valid'][p[5]]}"
@@ -249,13 +266,25 @@ def leaderboard(lang):
     a(f'<text x="{X_VAL}" y="{TOP - 14}" class="col" text-anchor="end">{cols[2]}</text>')
     a(f'<text x="{X_CHIP}" y="{TOP - 14}" class="col">{cols[3]}</text>')
     a(f'<text x="{X_PROV}" y="{TOP - 14}" class="col">{cols[4]}</text>')
+
+    def row_y(idx):
+        return (y_t1 + idx * ROW_H) if idx < len(tier1) else (y_t2 + (idx - len(tier1)) * ROW_H)
+
+    # section banners
+    for sy, stext in ((y_sec1, t["sec1"].format(k=len(tier1))), (y_sec2, t["sec2"].format(k=len(tier2)))):
+        a(f'<rect x="{PAD - 8}" y="{sy + 2}" width="{W - 2 * PAD + 16}" height="{SEC_H - 6}" rx="6" fill="#F8F1F1"/>')
+        a(f'<text x="{PAD + 4}" y="{sy + 18}" class="sec">{stext}</text>')
+
     for i in range(n):
-        if i % 2 == 0:
-            a(f'<rect x="{PAD - 8}" y="{TOP + i * ROW_H}" width="{W - 2 * PAD + 16}" height="{ROW_H}" rx="6" fill="{STRIPE}"/>')
+        local_i = i if i < len(tier1) else i - len(tier1)
+        if local_i % 2 == 0:
+            a(f'<rect x="{PAD - 8}" y="{row_y(i)}" width="{W - 2 * PAD + 16}" height="{ROW_H}" rx="6" fill="{STRIPE}"/>')
     for v in (0, 2, 4, 6, 8, 10):
-        a(f'<line x1="{sx(v):.1f}" y1="{TOP}" x2="{sx(v):.1f}" y2="{bottom}" stroke="{GRID}" stroke-width="1"/>')
+        a(f'<line x1="{sx(v):.1f}" y1="{y_t1}" x2="{sx(v):.1f}" y2="{y_t1 + len(tier1) * ROW_H}" stroke="{GRID}" stroke-width="1"/>')
+        a(f'<line x1="{sx(v):.1f}" y1="{y_t2}" x2="{sx(v):.1f}" y2="{bottom}" stroke="{GRID}" stroke-width="1"/>')
         a(f'<text x="{sx(v):.1f}" y="{bottom + 18}" class="tick" text-anchor="middle">{v}×</text>')
-    a(f'<line x1="{sx(1):.1f}" y1="{TOP - 6}" x2="{sx(1):.1f}" y2="{bottom}" stroke="{ACCENT}" stroke-width="1" stroke-dasharray="3 3"/>')
+    a(f'<line x1="{sx(1):.1f}" y1="{y_t1 - 2}" x2="{sx(1):.1f}" y2="{y_t1 + len(tier1) * ROW_H}" stroke="{ACCENT}" stroke-width="1" stroke-dasharray="3 3"/>')
+    a(f'<line x1="{sx(1):.1f}" y1="{y_t2 - 2}" x2="{sx(1):.1f}" y2="{bottom}" stroke="{ACCENT}" stroke-width="1" stroke-dasharray="3 3"/>')
     a(f'<text x="{sx(1) + 5:.1f}" y="{TOP - 14}" class="tick" fill="{ACCENT}" style="fill:{ACCENT}">{t["baseline"]}</text>')
     chip_style = {"bitwise": ("#FBEAEA", "#E7C2C2", ACCENT), "stat": ("#F3F0F0", "#E4DCDC", INK2),
                   "task": ("#EEF4FA", "#D3E2F0", "#2F5F8A"), "explore": ("#FFFFFF", "#D9CFCF", MUTED),
@@ -264,7 +293,7 @@ def leaderboard(lang):
                   "bench": ("#FDF0ED", "#F0C5BC", ACCENT),
                   "musa": ("#FFF7E6", "#F0D59B", "#9A6200")}
     for i, (name, d, v, label, est, val) in enumerate(rows):
-        cy = TOP + i * ROW_H + ROW_H / 2
+        cy = row_y(i) + ROW_H / 2
         color = DOMAINS[d][0]
         a(f'<text x="{X_RANK}" y="{cy + 4.5:.1f}" class="rank" text-anchor="middle">{i + 1}</text>')
         a(f'<circle cx="{X_NAME + 5}" cy="{cy:.1f}" r="5" fill="{color}"/>')
@@ -274,8 +303,10 @@ def leaderboard(lang):
         lo, hi = v if isinstance(v, tuple) else (v, v)
         if hi > lo:
             # a range: the solid bar ends at the low end, a lighter segment runs to the high end
-            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(hi), BAR_H)}" fill="{color}" fill-opacity=".35"/>')
-        a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 0 if hi > lo else 4)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(hi), BAR_H, 5, 5)}" fill="{color}" fill-opacity=".35"/>')
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 5, 0)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
+        else:
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 5, 5)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
         a(f'<text x="{X_VAL}" y="{cy + 5:.1f}" class="val" text-anchor="end">{label}{"*" if est else ""}</text>')
         fill, stroke, ink = chip_style[val]
         chip = t["valid"][val]

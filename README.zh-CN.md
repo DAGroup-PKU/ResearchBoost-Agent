@@ -100,11 +100,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 15 / 32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 14 / 32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-上图固定展示 **15 个精选标杆项目**（优先收录**合入上游主干**与 **RSI-Infra Bench** 代表作，覆盖全部 8 个领域）。全部 **32 个项目**支持按**领域、芯片阵营与验证等级（N0 / N1 / N2）**交互筛选，请见 **[官网全量交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)**，或展开下方各领域表格。“bench 成绩”是 [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) 上目前通过评测的最好结果，链接指向该次运行的 trace；“公开代码”是所链接仓库的加速比。
+上图固定展示 **14 个精选标杆项目**——上方优先呈现**合入上游主干**与 **RSI-Infra Bench** 代表作，下方收录经严格验证（N0 逐位一致 / N1 统计等价）的各领域与跨芯片标杆，覆盖全部 8 个领域。全部 **32 个项目**支持按**领域、类别、芯片阵营与验证等级（N0 / N1 / N2）**交互筛选，请见 **[官网全量交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)**，或展开下方各领域表格。“bench 成绩”是 [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) 上目前通过评测的最好结果，链接指向该次运行的 trace；“公开代码”是所链接仓库的加速比。
 
 <details>
 <summary><strong>语言模型</strong> · 3 个项目 — NanoChat, YOCO, LLM2Vec</summary>

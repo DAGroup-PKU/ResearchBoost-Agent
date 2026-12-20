@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="798" viewBox="0 0 1000 798" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="834" viewBox="0 0 1000 834" role="img" aria-labelledby="t d">
 <title id="t">Featured speedups over each project's own baseline</title>
-<desc id="d">Motus (Embodied AI) 9.59×, Bitwise; G-STAR (Image generation) 2.72–6.18×, Statistical; 3DGS (3D reconstruction) 5.82×, Statistical; RAE (Image generation) 5.41×, Statistical; Wan2.2-VSA (Video generation) 5.28×, Statistical, Community case; FastWAM (Embodied AI) 3.46×, Task metric; RF-DETR-Seg (Computer vision) 3.16×, Bitwise, Community case; LLaVA (MLLM) 3.12×, Statistical; LLaVA-OneVision-2 (MLLM) 2.2–3.0×, Statistical, Community case; OpenWAM (Embodied AI) 2.54–2.77×, Task metric, Community case; YOCO (LLM) 2.68×, Statistical; BAGEL (MLLM) 2.50×, Statistical; R3 (MLLM) 2.41×, Bitwise; State (AI for Science) 1.68×, Statistical, Community case; NanoChat (LLM) 1.26×, Statistical, Community case</desc>
-<defs><pattern id="h-llm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2a78d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#2a78d6"/></pattern><pattern id="h-mllm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1baf7a" fill-opacity=".28"/><rect width="2.6" height="6" fill="#1baf7a"/></pattern><pattern id="h-img" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eb6834" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eb6834"/></pattern><pattern id="h-vid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eda100" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eda100"/></pattern><pattern id="h-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#6250d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#6250d6"/></pattern><pattern id="h-sci" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e87ba4" fill-opacity=".28"/><rect width="2.6" height="6" fill="#e87ba4"/></pattern><pattern id="h-cv" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#087f86" fill-opacity=".28"/><rect width="2.6" height="6" fill="#087f86"/></pattern><pattern id="h-3d" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#333333" fill-opacity=".28"/><rect width="2.6" height="6" fill="#333333"/></pattern><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.title{font-size:26px;font-weight:700;fill:#241B1C}.sub{font-size:15px;fill:#867678}.col{font-size:12.5px;font-weight:600;fill:#867678;letter-spacing:.04em}.rank{font-size:13px;fill:#867678;font-variant-numeric:tabular-nums}.name{font-size:15.5px;font-weight:600;fill:#241B1C}.dom{font-size:13px;fill:#867678}.val{font-size:15.5px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.chip{font-size:12.5px;font-weight:600}.leg{font-size:13px;fill:#4E4244}.tick{font-size:12px;fill:#867678;font-variant-numeric:tabular-nums}.foot{font-size:12.5px;fill:#867678}.big{font-size:26px;font-weight:800;fill:#241B1C;font-variant-numeric:tabular-nums}.tl{font-size:13px;fill:#4E4244;font-variant-numeric:tabular-nums}.tlb{font-size:13px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.q{font-size:13px;fill:#4E4244}</style></defs>
-<rect x="0.5" y="0.5" width="999" height="797" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
+<desc id="d">G-STAR (Image generation) 2.72–6.18×, Statistical; 3DGS (3D reconstruction) 5.82×, Statistical; LLaVA (MLLM) 3.12×, Statistical; LLaVA-OneVision-2 (MLLM) 2.2–3.0×, Statistical, Community case; OpenWAM (Embodied AI) 2.54–2.77×, Task metric, Community case; YOCO (LLM) 2.68×, Statistical; BAGEL (MLLM) 2.50×, Statistical; R3 (MLLM) 2.41×, Bitwise; NanoChat (LLM) 1.26×, Statistical, Community case; Motus (Embodied AI) 9.59×, Bitwise; RAE (Image generation) 5.41×, Statistical; Wan2.2-VSA (Video generation) 5.28×, Statistical, Community case; RF-DETR-Seg (Computer vision) 3.16×, Bitwise, Community case; State (AI for Science) 1.68×, Statistical, Community case</desc>
+<defs><pattern id="h-llm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2a78d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#2a78d6"/></pattern><pattern id="h-mllm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1baf7a" fill-opacity=".28"/><rect width="2.6" height="6" fill="#1baf7a"/></pattern><pattern id="h-img" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eb6834" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eb6834"/></pattern><pattern id="h-vid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eda100" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eda100"/></pattern><pattern id="h-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#6250d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#6250d6"/></pattern><pattern id="h-sci" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e87ba4" fill-opacity=".28"/><rect width="2.6" height="6" fill="#e87ba4"/></pattern><pattern id="h-cv" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#087f86" fill-opacity=".28"/><rect width="2.6" height="6" fill="#087f86"/></pattern><pattern id="h-3d" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#333333" fill-opacity=".28"/><rect width="2.6" height="6" fill="#333333"/></pattern><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.title{font-size:26px;font-weight:700;fill:#241B1C}.sub{font-size:15px;fill:#867678}.col{font-size:12.5px;font-weight:600;fill:#867678;letter-spacing:.04em}.rank{font-size:13px;fill:#867678;font-variant-numeric:tabular-nums}.name{font-size:15.5px;font-weight:600;fill:#241B1C}.dom{font-size:13px;fill:#867678}.val{font-size:15.5px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.chip{font-size:12.5px;font-weight:600}.leg{font-size:13px;fill:#4E4244}.tick{font-size:12px;fill:#867678;font-variant-numeric:tabular-nums}.foot{font-size:12.5px;fill:#867678}.sec{font-size:11.5px;font-weight:700;fill:#8C0000;letter-spacing:.06em}.big{font-size:26px;font-weight:800;fill:#241B1C;font-variant-numeric:tabular-nums}.tl{font-size:13px;fill:#4E4244;font-variant-numeric:tabular-nums}.tlb{font-size:13px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.q{font-size:13px;fill:#4E4244}</style></defs>
+<rect x="0.5" y="0.5" width="999" height="833" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
 <text x="36" y="56" class="title">Featured speedups over each project's own baseline</text>
-<text x="36" y="84" class="sub">Featured 15 of 32 projects · 8 research domains · full interactive leaderboard on ai4ai-for-anything.github.io</text>
+<text x="36" y="84" class="sub">Featured 14 of 32 projects · 8 research domains · full interactive leaderboard on ai4ai-for-anything.github.io</text>
 <rect x="36.0" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
 <text x="54.0" y="117" class="leg">LLM</text>
 <rect x="99.3" y="106" width="12" height="12" rx="3" fill="#1baf7a"/>
@@ -25,167 +25,171 @@
 <line x1="192.7" y1="128" x2="192.7" y2="144" stroke="#D9CFCF" stroke-width="1"/>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="218.3" cy="133.2" r="2.1"/><path d="M215.1 141.5Q215.5 136.6 218.3 136.6Q221.3 136.6 221.9 141.5Z"/></g><circle cx="213.7" cy="133.9" r="2.5"/><path d="M209.3 142.0Q209.7 137.4 213.7 137.4Q217.7 137.4 218.1 142.0Z"/></g>
 <text x="228.7" y="141" class="leg">Community case</text>
-<text x="48" y="182" class="col" text-anchor="middle">#</text>
-<text x="78" y="182" class="col">Project</text>
-<text x="734" y="182" class="col" text-anchor="end">Speedup</text>
-<text x="754" y="182" class="col">Validation</text>
-<text x="862" y="182" class="col">Highlight</text>
-<rect x="28" y="196" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="264" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="332" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="400" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="468" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="536" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="604" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<rect x="28" y="672" width="944" height="34" rx="6" fill="#FAF6F6"/>
-<line x1="286.0" y1="196" x2="286.0" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="286.0" y="724" class="tick" text-anchor="middle">0×</text>
-<line x1="354.8" y1="196" x2="354.8" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="354.8" y="724" class="tick" text-anchor="middle">2×</text>
-<line x1="423.6" y1="196" x2="423.6" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="423.6" y="724" class="tick" text-anchor="middle">4×</text>
-<line x1="492.4" y1="196" x2="492.4" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="492.4" y="724" class="tick" text-anchor="middle">6×</text>
-<line x1="561.2" y1="196" x2="561.2" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="561.2" y="724" class="tick" text-anchor="middle">8×</text>
-<line x1="630.0" y1="196" x2="630.0" y2="706" stroke="#F1EAEA" stroke-width="1"/>
-<text x="630.0" y="724" class="tick" text-anchor="middle">10×</text>
-<line x1="320.4" y1="190" x2="320.4" y2="706" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="325.4" y="182" class="tick" fill="#8C0000" style="fill:#8C0000">1× baseline</text>
-<text x="48" y="217.5" class="rank" text-anchor="middle">1</text>
-<circle cx="83" cy="213.0" r="5" fill="#6250d6"/>
-<text x="96" y="218.0" class="name">Motus</text>
-<path d="M286.0 206.0H611.9Q615.9 206.0 615.9 210.0V216.0Q615.9 220.0 611.9 220.0H286.0Z" fill="#6250d6"/>
-<text x="734" y="218.0" class="val" text-anchor="end">9.59×</text>
-<rect x="754" y="202.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.2" y="217.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
-<text x="48" y="251.5" class="rank" text-anchor="middle">2</text>
-<circle cx="83" cy="247.0" r="5" fill="#eb6834"/>
-<text x="96" y="252.0" class="name">G-STAR</text>
-<path d="M286.0 240.0H494.6Q498.6 240.0 498.6 244.0V250.0Q498.6 254.0 494.6 254.0H286.0Z" fill="#eb6834" fill-opacity=".35"/>
-<path d="M286.0 240.0H379.6Q379.6 240.0 379.6 240.0V254.0Q379.6 254.0 379.6 254.0H286.0Z" fill="#eb6834"/>
-<text x="734" y="252.0" class="val" text-anchor="end">2.72–6.18×</text>
-<rect x="754" y="236.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="251.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="236.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="899.8" y="251.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
-<text x="48" y="285.5" class="rank" text-anchor="middle">3</text>
-<circle cx="83" cy="281.0" r="5" fill="#333333"/>
-<text x="96" y="286.0" class="name">3DGS</text>
-<path d="M286.0 274.0H482.2Q486.2 274.0 486.2 278.0V284.0Q486.2 288.0 482.2 288.0H286.0Z" fill="#333333"/>
-<text x="734" y="286.0" class="val" text-anchor="end">5.82×</text>
-<rect x="754" y="270.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="285.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="270.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="285.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="48" y="319.5" class="rank" text-anchor="middle">4</text>
-<circle cx="83" cy="315.0" r="5" fill="#eb6834"/>
-<text x="96" y="320.0" class="name">RAE</text>
-<path d="M286.0 308.0H468.3Q472.3 308.0 472.3 312.0V318.0Q472.3 322.0 468.3 322.0H286.0Z" fill="#eb6834"/>
-<text x="734" y="320.0" class="val" text-anchor="end">5.41×</text>
-<rect x="754" y="304.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="319.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<text x="48" y="353.5" class="rank" text-anchor="middle">5</text>
-<circle cx="83" cy="349.0" r="5" fill="#eda100"/>
-<text x="96" y="354.0" class="name">Wan2.2-VSA</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="346.2" r="2.1"/><path d="M266.4 354.5Q266.8 349.6 269.6 349.6Q272.6 349.6 273.2 354.5Z"/></g><circle cx="265.0" cy="346.9" r="2.5"/><path d="M260.6 355.0Q261.0 350.4 265.0 350.4Q269.0 350.4 269.4 355.0Z"/></g>
-<path d="M286.0 342.0H463.7Q467.7 342.0 467.7 346.0V352.0Q467.7 356.0 463.7 356.0H286.0Z" fill="#eda100"/>
-<text x="734" y="354.0" class="val" text-anchor="end">5.28×</text>
-<rect x="754" y="338.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="353.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="338.0" width="47" height="22" rx="11" fill="#FFF7E6" stroke="#F0D59B"/>
-<text x="885.4" y="353.5" class="chip" text-anchor="middle" style="fill:#9A6200">MUSA</text>
-<text x="48" y="387.5" class="rank" text-anchor="middle">6</text>
-<circle cx="83" cy="383.0" r="5" fill="#6250d6"/>
-<text x="96" y="388.0" class="name">FastWAM</text>
-<path d="M286.0 376.0H401.0Q405.0 376.0 405.0 380.0V386.0Q405.0 390.0 401.0 390.0H286.0Z" fill="#6250d6"/>
-<text x="734" y="388.0" class="val" text-anchor="end">3.46×</text>
-<rect x="754" y="372.0" width="97" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
-<text x="802.6" y="387.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">Task metric</text>
-<text x="48" y="421.5" class="rank" text-anchor="middle">7</text>
-<circle cx="83" cy="417.0" r="5" fill="#087f86"/>
-<text x="96" y="422.0" class="name">RF-DETR-Seg</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="414.2" r="2.1"/><path d="M266.4 422.5Q266.8 417.6 269.6 417.6Q272.6 417.6 273.2 422.5Z"/></g><circle cx="265.0" cy="414.9" r="2.5"/><path d="M260.6 423.0Q261.0 418.4 265.0 418.4Q269.0 418.4 269.4 423.0Z"/></g>
-<path d="M286.0 410.0H390.8Q394.8 410.0 394.8 414.0V420.0Q394.8 424.0 390.8 424.0H286.0Z" fill="#087f86"/>
-<text x="734" y="422.0" class="val" text-anchor="end">3.16×</text>
-<rect x="754" y="406.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.2" y="421.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
-<text x="48" y="455.5" class="rank" text-anchor="middle">8</text>
-<circle cx="83" cy="451.0" r="5" fill="#1baf7a"/>
-<text x="96" y="456.0" class="name">LLaVA</text>
-<path d="M286.0 444.0H389.3Q393.3 444.0 393.3 448.0V454.0Q393.3 458.0 389.3 458.0H286.0Z" fill="#1baf7a"/>
-<text x="734" y="456.0" class="val" text-anchor="end">3.12×</text>
-<rect x="754" y="440.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="455.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="440.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="455.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="48" y="489.5" class="rank" text-anchor="middle">9</text>
-<circle cx="83" cy="485.0" r="5" fill="#1baf7a"/>
-<text x="96" y="490.0" class="name">LLaVA-OneVision-2</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="482.2" r="2.1"/><path d="M266.4 490.5Q266.8 485.6 269.6 485.6Q272.6 485.6 273.2 490.5Z"/></g><circle cx="265.0" cy="482.9" r="2.5"/><path d="M260.6 491.0Q261.0 486.4 265.0 486.4Q269.0 486.4 269.4 491.0Z"/></g>
-<path d="M286.0 478.0H385.2Q389.2 478.0 389.2 482.0V488.0Q389.2 492.0 385.2 492.0H286.0Z" fill="#1baf7a" fill-opacity=".35"/>
-<path d="M286.0 478.0H361.7Q361.7 478.0 361.7 478.0V492.0Q361.7 492.0 361.7 492.0H286.0Z" fill="#1baf7a"/>
-<text x="734" y="490.0" class="val" text-anchor="end">2.2–3.0×</text>
-<rect x="754" y="474.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="489.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="474.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="899.8" y="489.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
-<text x="48" y="523.5" class="rank" text-anchor="middle">10</text>
-<circle cx="83" cy="519.0" r="5" fill="#6250d6"/>
-<text x="96" y="524.0" class="name">OpenWAM</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="516.2" r="2.1"/><path d="M266.4 524.5Q266.8 519.6 269.6 519.6Q272.6 519.6 273.2 524.5Z"/></g><circle cx="265.0" cy="516.9" r="2.5"/><path d="M260.6 525.0Q261.0 520.4 265.0 520.4Q269.0 520.4 269.4 525.0Z"/></g>
-<path d="M286.0 512.0H377.3Q381.3 512.0 381.3 516.0V522.0Q381.3 526.0 377.3 526.0H286.0Z" fill="#6250d6" fill-opacity=".35"/>
-<path d="M286.0 512.0H373.4Q373.4 512.0 373.4 512.0V526.0Q373.4 526.0 373.4 526.0H286.0Z" fill="#6250d6"/>
-<text x="734" y="524.0" class="val" text-anchor="end">2.54–2.77×</text>
-<rect x="754" y="508.0" width="97" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
-<text x="802.6" y="523.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">Task metric</text>
-<rect x="862" y="508.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="899.8" y="523.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
-<text x="48" y="557.5" class="rank" text-anchor="middle">11</text>
-<circle cx="83" cy="553.0" r="5" fill="#2a78d6"/>
-<text x="96" y="558.0" class="name">YOCO</text>
-<path d="M286.0 546.0H374.2Q378.2 546.0 378.2 550.0V556.0Q378.2 560.0 374.2 560.0H286.0Z" fill="#2a78d6"/>
-<text x="734" y="558.0" class="val" text-anchor="end">2.68×</text>
-<rect x="754" y="542.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="557.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="542.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="557.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="48" y="591.5" class="rank" text-anchor="middle">12</text>
-<circle cx="83" cy="587.0" r="5" fill="#1baf7a"/>
-<text x="96" y="592.0" class="name">BAGEL</text>
-<path d="M286.0 580.0H368.0Q372.0 580.0 372.0 584.0V590.0Q372.0 594.0 368.0 594.0H286.0Z" fill="#1baf7a"/>
-<text x="734" y="592.0" class="val" text-anchor="end">2.50×</text>
-<rect x="754" y="576.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="591.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="576.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="591.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="48" y="625.5" class="rank" text-anchor="middle">13</text>
-<circle cx="83" cy="621.0" r="5" fill="#1baf7a"/>
-<text x="96" y="626.0" class="name">R3</text>
-<path d="M286.0 614.0H364.9Q368.9 614.0 368.9 618.0V624.0Q368.9 628.0 364.9 628.0H286.0Z" fill="#1baf7a"/>
-<text x="734" y="626.0" class="val" text-anchor="end">2.41×</text>
-<rect x="754" y="610.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.2" y="625.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
-<rect x="862" y="610.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="625.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="48" y="659.5" class="rank" text-anchor="middle">14</text>
-<circle cx="83" cy="655.0" r="5" fill="#e87ba4"/>
-<text x="96" y="660.0" class="name">State</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="652.2" r="2.1"/><path d="M266.4 660.5Q266.8 655.6 269.6 655.6Q272.6 655.6 273.2 660.5Z"/></g><circle cx="265.0" cy="652.9" r="2.5"/><path d="M260.6 661.0Q261.0 656.4 265.0 656.4Q269.0 656.4 269.4 661.0Z"/></g>
-<path d="M286.0 648.0H339.6Q343.6 648.0 343.6 652.0V658.0Q343.6 662.0 339.6 662.0H286.0Z" fill="#e87ba4"/>
-<text x="734" y="660.0" class="val" text-anchor="end">1.68×</text>
-<rect x="754" y="644.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="659.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<text x="48" y="693.5" class="rank" text-anchor="middle">15</text>
-<circle cx="83" cy="689.0" r="5" fill="#2a78d6"/>
-<text x="96" y="694.0" class="name">NanoChat</text>
-<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="686.2" r="2.1"/><path d="M266.4 694.5Q266.8 689.6 269.6 689.6Q272.6 689.6 273.2 694.5Z"/></g><circle cx="265.0" cy="686.9" r="2.5"/><path d="M260.6 695.0Q261.0 690.4 265.0 690.4Q269.0 690.4 269.4 695.0Z"/></g>
-<path d="M286.0 682.0H325.3Q329.3 682.0 329.3 686.0V692.0Q329.3 696.0 325.3 696.0H286.0Z" fill="#2a78d6"/>
-<text x="734" y="694.0" class="val" text-anchor="end">1.26×</text>
-<rect x="754" y="678.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="802.6" y="693.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
-<rect x="862" y="678.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="693.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
-<text x="36" y="756" class="foot">Prioritizes Upstream Merged &amp; RSI-Infra Bench flagship cases across all 8 domains · full 32-project catalog on the project page &amp; docs/results</text>
-<text x="36" y="776" class="foot">3DGS, LLaVA, YOCO, BAGEL, R3, NanoChat: best RSI-Infra Bench run · G-STAR, LLaVA-OneVision-2, OpenWAM: merged upstream.</text>
+<text x="48" y="184" class="col" text-anchor="middle">#</text>
+<text x="78" y="184" class="col">Project</text>
+<text x="734" y="184" class="col" text-anchor="end">Speedup</text>
+<text x="754" y="184" class="col">Validation</text>
+<text x="862" y="184" class="col">Highlight</text>
+<rect x="28" y="200" width="944" height="22" rx="6" fill="#F8F1F1"/>
+<text x="40" y="216" class="sec">UPSTREAM MERGED &amp; RSI-INFRA BENCH · 9 FLAGSHIPS</text>
+<rect x="28" y="546" width="944" height="22" rx="6" fill="#F8F1F1"/>
+<text x="40" y="562" class="sec">VERIFIED DOMAIN &amp; CROSS-CHIP FLAGSHIPS · 5 CASES (N0 BITWISE / N1 STATISTICAL)</text>
+<rect x="28" y="226" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="294" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="362" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="430" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="498" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="572" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="640" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<rect x="28" y="708" width="944" height="34" rx="6" fill="#FAF6F6"/>
+<line x1="286.0" y1="226" x2="286.0" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="286.0" y1="572" x2="286.0" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="286.0" y="760" class="tick" text-anchor="middle">0×</text>
+<line x1="354.8" y1="226" x2="354.8" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="354.8" y1="572" x2="354.8" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="354.8" y="760" class="tick" text-anchor="middle">2×</text>
+<line x1="423.6" y1="226" x2="423.6" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="423.6" y1="572" x2="423.6" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="423.6" y="760" class="tick" text-anchor="middle">4×</text>
+<line x1="492.4" y1="226" x2="492.4" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="492.4" y1="572" x2="492.4" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="492.4" y="760" class="tick" text-anchor="middle">6×</text>
+<line x1="561.2" y1="226" x2="561.2" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="561.2" y1="572" x2="561.2" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="561.2" y="760" class="tick" text-anchor="middle">8×</text>
+<line x1="630.0" y1="226" x2="630.0" y2="532" stroke="#F1EAEA" stroke-width="1"/>
+<line x1="630.0" y1="572" x2="630.0" y2="742" stroke="#F1EAEA" stroke-width="1"/>
+<text x="630.0" y="760" class="tick" text-anchor="middle">10×</text>
+<line x1="320.4" y1="224" x2="320.4" y2="532" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="320.4" y1="570" x2="320.4" y2="742" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="325.4" y="184" class="tick" fill="#8C0000" style="fill:#8C0000">1× baseline</text>
+<text x="48" y="247.5" class="rank" text-anchor="middle">1</text>
+<circle cx="83" cy="243.0" r="5" fill="#eb6834"/>
+<text x="96" y="248.0" class="name">G-STAR</text>
+<path d="M291.0 236.0H493.6Q498.6 236.0 498.6 241.0V245.0Q498.6 250.0 493.6 250.0H291.0Q286.0 250.0 286.0 245.0V241.0Q286.0 236.0 291.0 236.0Z" fill="#eb6834" fill-opacity=".35"/>
+<path d="M291.0 236.0H379.6V250.0H291.0Q286.0 250.0 286.0 245.0V241.0Q286.0 236.0 291.0 236.0Z" fill="#eb6834"/>
+<text x="734" y="248.0" class="val" text-anchor="end">2.72–6.18×</text>
+<rect x="754" y="232.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="247.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="232.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="899.8" y="247.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
+<text x="48" y="281.5" class="rank" text-anchor="middle">2</text>
+<circle cx="83" cy="277.0" r="5" fill="#333333"/>
+<text x="96" y="282.0" class="name">3DGS</text>
+<path d="M291.0 270.0H481.2Q486.2 270.0 486.2 275.0V279.0Q486.2 284.0 481.2 284.0H291.0Q286.0 284.0 286.0 279.0V275.0Q286.0 270.0 291.0 270.0Z" fill="#333333"/>
+<text x="734" y="282.0" class="val" text-anchor="end">5.82×</text>
+<rect x="754" y="266.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="281.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="266.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="281.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="315.5" class="rank" text-anchor="middle">3</text>
+<circle cx="83" cy="311.0" r="5" fill="#1baf7a"/>
+<text x="96" y="316.0" class="name">LLaVA</text>
+<path d="M291.0 304.0H388.3Q393.3 304.0 393.3 309.0V313.0Q393.3 318.0 388.3 318.0H291.0Q286.0 318.0 286.0 313.0V309.0Q286.0 304.0 291.0 304.0Z" fill="#1baf7a"/>
+<text x="734" y="316.0" class="val" text-anchor="end">3.12×</text>
+<rect x="754" y="300.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="315.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="300.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="315.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="349.5" class="rank" text-anchor="middle">4</text>
+<circle cx="83" cy="345.0" r="5" fill="#1baf7a"/>
+<text x="96" y="350.0" class="name">LLaVA-OneVision-2</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="342.2" r="2.1"/><path d="M266.4 350.5Q266.8 345.6 269.6 345.6Q272.6 345.6 273.2 350.5Z"/></g><circle cx="265.0" cy="342.9" r="2.5"/><path d="M260.6 351.0Q261.0 346.4 265.0 346.4Q269.0 346.4 269.4 351.0Z"/></g>
+<path d="M291.0 338.0H384.2Q389.2 338.0 389.2 343.0V347.0Q389.2 352.0 384.2 352.0H291.0Q286.0 352.0 286.0 347.0V343.0Q286.0 338.0 291.0 338.0Z" fill="#1baf7a" fill-opacity=".35"/>
+<path d="M291.0 338.0H361.7V352.0H291.0Q286.0 352.0 286.0 347.0V343.0Q286.0 338.0 291.0 338.0Z" fill="#1baf7a"/>
+<text x="734" y="350.0" class="val" text-anchor="end">2.2–3.0×</text>
+<rect x="754" y="334.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="349.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="334.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="899.8" y="349.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
+<text x="48" y="383.5" class="rank" text-anchor="middle">5</text>
+<circle cx="83" cy="379.0" r="5" fill="#6250d6"/>
+<text x="96" y="384.0" class="name">OpenWAM</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="376.2" r="2.1"/><path d="M266.4 384.5Q266.8 379.6 269.6 379.6Q272.6 379.6 273.2 384.5Z"/></g><circle cx="265.0" cy="376.9" r="2.5"/><path d="M260.6 385.0Q261.0 380.4 265.0 380.4Q269.0 380.4 269.4 385.0Z"/></g>
+<path d="M291.0 372.0H376.3Q381.3 372.0 381.3 377.0V381.0Q381.3 386.0 376.3 386.0H291.0Q286.0 386.0 286.0 381.0V377.0Q286.0 372.0 291.0 372.0Z" fill="#6250d6" fill-opacity=".35"/>
+<path d="M291.0 372.0H373.4V386.0H291.0Q286.0 386.0 286.0 381.0V377.0Q286.0 372.0 291.0 372.0Z" fill="#6250d6"/>
+<text x="734" y="384.0" class="val" text-anchor="end">2.54–2.77×</text>
+<rect x="754" y="368.0" width="97" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
+<text x="802.6" y="383.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">Task metric</text>
+<rect x="862" y="368.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="899.8" y="383.5" class="chip" text-anchor="middle" style="fill:#0E7A53">Upstream</text>
+<text x="48" y="417.5" class="rank" text-anchor="middle">6</text>
+<circle cx="83" cy="413.0" r="5" fill="#2a78d6"/>
+<text x="96" y="418.0" class="name">YOCO</text>
+<path d="M291.0 406.0H373.2Q378.2 406.0 378.2 411.0V415.0Q378.2 420.0 373.2 420.0H291.0Q286.0 420.0 286.0 415.0V411.0Q286.0 406.0 291.0 406.0Z" fill="#2a78d6"/>
+<text x="734" y="418.0" class="val" text-anchor="end">2.68×</text>
+<rect x="754" y="402.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="417.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="402.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="417.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="451.5" class="rank" text-anchor="middle">7</text>
+<circle cx="83" cy="447.0" r="5" fill="#1baf7a"/>
+<text x="96" y="452.0" class="name">BAGEL</text>
+<path d="M291.0 440.0H367.0Q372.0 440.0 372.0 445.0V449.0Q372.0 454.0 367.0 454.0H291.0Q286.0 454.0 286.0 449.0V445.0Q286.0 440.0 291.0 440.0Z" fill="#1baf7a"/>
+<text x="734" y="452.0" class="val" text-anchor="end">2.50×</text>
+<rect x="754" y="436.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="451.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="436.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="451.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="485.5" class="rank" text-anchor="middle">8</text>
+<circle cx="83" cy="481.0" r="5" fill="#1baf7a"/>
+<text x="96" y="486.0" class="name">R3</text>
+<path d="M291.0 474.0H363.9Q368.9 474.0 368.9 479.0V483.0Q368.9 488.0 363.9 488.0H291.0Q286.0 488.0 286.0 483.0V479.0Q286.0 474.0 291.0 474.0Z" fill="#1baf7a"/>
+<text x="734" y="486.0" class="val" text-anchor="end">2.41×</text>
+<rect x="754" y="470.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="788.2" y="485.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
+<rect x="862" y="470.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="485.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="519.5" class="rank" text-anchor="middle">9</text>
+<circle cx="83" cy="515.0" r="5" fill="#2a78d6"/>
+<text x="96" y="520.0" class="name">NanoChat</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="512.2" r="2.1"/><path d="M266.4 520.5Q266.8 515.6 269.6 515.6Q272.6 515.6 273.2 520.5Z"/></g><circle cx="265.0" cy="512.9" r="2.5"/><path d="M260.6 521.0Q261.0 516.4 265.0 516.4Q269.0 516.4 269.4 521.0Z"/></g>
+<path d="M291.0 508.0H324.3Q329.3 508.0 329.3 513.0V517.0Q329.3 522.0 324.3 522.0H291.0Q286.0 522.0 286.0 517.0V513.0Q286.0 508.0 291.0 508.0Z" fill="#2a78d6"/>
+<text x="734" y="520.0" class="val" text-anchor="end">1.26×</text>
+<rect x="754" y="504.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="519.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="504.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="889.0" y="519.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<text x="48" y="593.5" class="rank" text-anchor="middle">10</text>
+<circle cx="83" cy="589.0" r="5" fill="#6250d6"/>
+<text x="96" y="594.0" class="name">Motus</text>
+<path d="M291.0 582.0H610.9Q615.9 582.0 615.9 587.0V591.0Q615.9 596.0 610.9 596.0H291.0Q286.0 596.0 286.0 591.0V587.0Q286.0 582.0 291.0 582.0Z" fill="#6250d6"/>
+<text x="734" y="594.0" class="val" text-anchor="end">9.59×</text>
+<rect x="754" y="578.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="788.2" y="593.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
+<text x="48" y="627.5" class="rank" text-anchor="middle">11</text>
+<circle cx="83" cy="623.0" r="5" fill="#eb6834"/>
+<text x="96" y="628.0" class="name">RAE</text>
+<path d="M291.0 616.0H467.3Q472.3 616.0 472.3 621.0V625.0Q472.3 630.0 467.3 630.0H291.0Q286.0 630.0 286.0 625.0V621.0Q286.0 616.0 291.0 616.0Z" fill="#eb6834"/>
+<text x="734" y="628.0" class="val" text-anchor="end">5.41×</text>
+<rect x="754" y="612.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="627.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<text x="48" y="661.5" class="rank" text-anchor="middle">12</text>
+<circle cx="83" cy="657.0" r="5" fill="#eda100"/>
+<text x="96" y="662.0" class="name">Wan2.2-VSA</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="654.2" r="2.1"/><path d="M266.4 662.5Q266.8 657.6 269.6 657.6Q272.6 657.6 273.2 662.5Z"/></g><circle cx="265.0" cy="654.9" r="2.5"/><path d="M260.6 663.0Q261.0 658.4 265.0 658.4Q269.0 658.4 269.4 663.0Z"/></g>
+<path d="M291.0 650.0H462.7Q467.7 650.0 467.7 655.0V659.0Q467.7 664.0 462.7 664.0H291.0Q286.0 664.0 286.0 659.0V655.0Q286.0 650.0 291.0 650.0Z" fill="#eda100"/>
+<text x="734" y="662.0" class="val" text-anchor="end">5.28×</text>
+<rect x="754" y="646.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="661.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<rect x="862" y="646.0" width="47" height="22" rx="11" fill="#FFF7E6" stroke="#F0D59B"/>
+<text x="885.4" y="661.5" class="chip" text-anchor="middle" style="fill:#9A6200">MUSA</text>
+<text x="48" y="695.5" class="rank" text-anchor="middle">13</text>
+<circle cx="83" cy="691.0" r="5" fill="#087f86"/>
+<text x="96" y="696.0" class="name">RF-DETR-Seg</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="688.2" r="2.1"/><path d="M266.4 696.5Q266.8 691.6 269.6 691.6Q272.6 691.6 273.2 696.5Z"/></g><circle cx="265.0" cy="688.9" r="2.5"/><path d="M260.6 697.0Q261.0 692.4 265.0 692.4Q269.0 692.4 269.4 697.0Z"/></g>
+<path d="M291.0 684.0H389.8Q394.8 684.0 394.8 689.0V693.0Q394.8 698.0 389.8 698.0H291.0Q286.0 698.0 286.0 693.0V689.0Q286.0 684.0 291.0 684.0Z" fill="#087f86"/>
+<text x="734" y="696.0" class="val" text-anchor="end">3.16×</text>
+<rect x="754" y="680.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="788.2" y="695.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bitwise</text>
+<text x="48" y="729.5" class="rank" text-anchor="middle">14</text>
+<circle cx="83" cy="725.0" r="5" fill="#e87ba4"/>
+<text x="96" y="730.0" class="name">State</text>
+<g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="722.2" r="2.1"/><path d="M266.4 730.5Q266.8 725.6 269.6 725.6Q272.6 725.6 273.2 730.5Z"/></g><circle cx="265.0" cy="722.9" r="2.5"/><path d="M260.6 731.0Q261.0 726.4 265.0 726.4Q269.0 726.4 269.4 731.0Z"/></g>
+<path d="M291.0 718.0H338.6Q343.6 718.0 343.6 723.0V727.0Q343.6 732.0 338.6 732.0H291.0Q286.0 732.0 286.0 727.0V723.0Q286.0 718.0 291.0 718.0Z" fill="#e87ba4"/>
+<text x="734" y="730.0" class="val" text-anchor="end">1.68×</text>
+<rect x="754" y="714.0" width="97" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="802.6" y="729.5" class="chip" text-anchor="middle" style="fill:#4E4244">Statistical</text>
+<text x="36" y="792" class="foot">Prioritizes Upstream Merged &amp; RSI-Infra Bench flagship cases across all 8 domains · full 32-project catalog on the project page &amp; docs/results</text>
+<text x="36" y="812" class="foot">3DGS, LLaVA, YOCO, BAGEL, R3, NanoChat: best RSI-Infra Bench run · G-STAR, LLaVA-OneVision-2, OpenWAM: merged upstream.</text>
 </svg>
