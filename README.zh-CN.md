@@ -1,21 +1,22 @@
 <div align="center">
 
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img src="docs/assets/readme/banner-zh.jpg" alt="ResearchBoost-Agent: 用 AI 加速 AI 研究" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img src="docs/assets/readme/banner-zh.jpg" alt="ResearchBoost-Agent: 用 AI 加速 AI 研究" width="100%"></a>
 
 <h3>开源的 AI 训练加速 agent：自主分析、优化，<br>只保留通过固定评测验证的加速</h3>
 
 <p>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img src="docs/assets/readme/button-blog-zh.png" alt="阅读项目 Blog" height="56"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img src="docs/assets/readme/button-blog-zh.png" alt="阅读项目 Blog" height="56"></a>
 <a href="#已有结果"><img src="docs/assets/readme/button-results-zh.png" alt="查看全部结果" height="56"></a>
 <a href="#快速开始"><img src="docs/assets/readme/button-quickstart-zh.png" alt="快速开始" height="56"></a>
 </p>
 
 <p>
 <a href="https://ai4ai-for-anything.github.io/#research"><img alt="Project page" src="https://img.shields.io/badge/project-page-8C0000?style=flat-square"></a>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
+<a href="https://ai4ai-for-anything.github.io/#wishing-list"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/bench-RSI--Infra-D9480F?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend"><img alt="Ascend 910C" src="https://img.shields.io/badge/Ascend-910C-C8361F?style=flat-square"></a>
+<a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2A78D6?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
 <a href="https://discord.gg/qE7u3j9xzg"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 <a href="#交流社区"><img alt="WeChat group" src="https://img.shields.io/badge/WeChat-group-07C160?style=flat-square&logo=wechat&logoColor=white"></a>
@@ -27,7 +28,7 @@
 
 <br>
 
-**同样的 GPU、同样的训练语义，研究迭代还能快多少？** ResearchBoost-Agent 从研究者日常使用的训练代码入手，用 AI 加快实验迭代。它自主分析性能瓶颈、实现优化，并按照预先固定的评测规则验证加速效果，让研究者在相同算力预算下开展更多实验。有希望加速的项目？[提交到 Wishlist](https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist)。
+**同样的 GPU、同样的训练语义，研究迭代还能快多少？** ResearchBoost-Agent 从研究者日常使用的训练代码入手，用 AI 加快实验迭代。它自主分析性能瓶颈、实现优化，并按照预先固定的评测规则验证加速效果，让研究者在相同算力预算下开展更多实验。有希望加速的项目？[提交到 Wishlist](https://ai4ai-for-anything.github.io/#wishing-list)。
 
 ## 动态
 
@@ -62,6 +63,31 @@
 
 </details>
 
+## 快速开始
+
+在 Linux GPU 主机上打开 **Claude Code**、**Codex** 或 **Antigravity（`agy`）**（在你的训练仓库里或空文件夹里均可），粘贴：
+
+```text
+用 ResearchBoost-Agent（https://github.com/DAGroup-PKU/ResearchBoost-Agent）加速我的训练。
+把它克隆到我的仓库之外，从 goal/templates/FORMULATOR_BRIEF.md 第 0.5 节开始执行。
+```
+
+不需要填写任何内容。agent 会先查看环境（当前仓库、GPU、磁盘空间），只询问需要你决定的事项（训练命令、GPU、精度与目标加速比），其余由它自动完成：安装并启动 [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator)，搭建并验证冻结评测，在沙箱内执行优化循环，最后报告经验证的加速比。
+
+<details>
+<summary>Codex 提问表单与复现内置任务</summary>
+
+- Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提问表单；不加该参数时，agent 会在一条消息里问同样的问题。
+- 主机装有 [bubblewrap](https://github.com/containers/bubblewrap) 时用它隔离负责优化的 agent；没有时也能运行，评测程序由哈希校验保护。
+- 复现本仓库中的任务（例如 `tasks/dmd2`）：
+
+```text
+用 ResearchBoost-Agent（https://github.com/DAGroup-PKU/ResearchBoost-Agent）复现它的任务 tasks/dmd2。
+克隆它，按 docs/run-a-task.md 执行；用哪些 GPU、在哪个工作目录，先查看主机情况再列出选项问我。
+```
+
+</details>
+
 ## 亮点
 
 <a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：32 个项目，每个都与自身的基线对比。" width="100%"></a>
@@ -74,11 +100,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.13×（Original 3DGS），附验证方式" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 15 / 32 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-展开各领域可查看任务负载，实验设置与验证结果见分类报告。“bench 成绩”是 [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) 上目前通过评测的最好结果，链接指向该次运行的 trace；“公开代码”是所链接仓库的加速比。
+上图固定展示 **15 个精选标杆项目**（优先收录**合入上游主干**与 **RSI-Infra Bench** 代表作，覆盖全部 8 个领域）。全部 **32 个项目**支持按**领域、芯片阵营与验证等级（N0 / N1 / N2）**交互筛选，请见 **[官网全量交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)**，或展开下方各领域表格。“bench 成绩”是 [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) 上目前通过评测的最好结果，链接指向该次运行的 trace；“公开代码”是所链接仓库的加速比。
 
 <details>
 <summary><strong>语言模型</strong> · 3 个项目 — NanoChat, YOCO, LLM2Vec</summary>
@@ -211,29 +237,6 @@
 <a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/"><img src="docs/assets/readme/button-bench-blog-zh.png" alt="博客" height="56"></a>
 </p>
 
-## 快速开始
-
-在 Linux GPU 主机上打开 Codex 或 Claude Code（在你的训练仓库里，或者一个空文件夹里都行），粘贴：
-
-```text
-用 ResearchBoost-Agent（https://github.com/DAGroup-PKU/ResearchBoost-Agent）加速我的训练。
-把它克隆到我的仓库之外，从 goal/templates/FORMULATOR_BRIEF.md 第 0.5 节开始执行。
-```
-
-不需要填写任何内容。agent 会先查看环境（当前打开的仓库、GPU、磁盘剩余空间），再用它的提问工具逐项询问，每个问题都把查到的情况列成选项：用哪份代码和哪条训练命令、用哪些 GPU、在哪里工作；读完代码后，再询问训练负载、数值精度和目标加速比，这些由你决定。其余工作 agent 自己完成：安装并启动 [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator)，沿用主机上已有的模型访问方式（Codex 或 Claude Code 的登录，或环境变量里的 `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`），搭建并验证固定的评测程序，用同一个引擎启动优化，监督到结束，最后报告经过验证的加速比。主机装有 [bubblewrap](https://github.com/containers/bubblewrap) 时用它隔离负责优化的 agent；没有时也能运行，评测程序由哈希校验保护。
-
-Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提问表单；不加这个参数时，agent 会在一条消息里问同样的问题。
-
-<details>
-<summary>复现本仓库中的任务</summary>
-
-```text
-用 ResearchBoost-Agent（https://github.com/DAGroup-PKU/ResearchBoost-Agent）复现它的任务 tasks/dmd2。
-克隆它，按 docs/run-a-task.md 执行；用哪些 GPU、在哪个工作目录，先查看主机情况再列出选项问我。
-```
-
-</details>
-
 ## 工作原理
 
 ### 运行流程
@@ -266,7 +269,7 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
 3. 审核通过后，提一个 pull request，把结果加进已有结果，链接到你自己的仓库。
 4. PR 合并后，你会出现在本仓库的 contributors 中。
 
-审核标准和 PR 格式见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。如果是希望我们帮你加速某个项目，请提交到 [Wishlist](https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist)。
+审核标准和 PR 格式见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。如果是希望我们帮你加速某个项目，请提交到 [Wishlist](https://ai4ai-for-anything.github.io/#wishing-list)。
 
 ## 创建新任务
 
@@ -309,9 +312,13 @@ Codex 用 `codex --enable default_mode_request_user_input` 启动时会弹出提
   author = {{ResearchBoost Team}},
   title = {{ResearchBoost}: {RSI} starts with Infra},
   year = {2026},
-  url = {https://ydove0324.github.io/hx_resume/blog/researchboost/}
+  url = {https://ai4ai-for-anything.github.io/blog/}
 }
 ```
+
+## 许可证
+
+本仓库基于 [Apache-2.0 License](LICENSE) 开源。
 
 ## 🌟 Star History
 

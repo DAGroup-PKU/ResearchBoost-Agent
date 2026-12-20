@@ -50,6 +50,9 @@ def icon(name, size=24, stroke=2.2):
 
 
 # Domain colors match docs/figures/make_results_overview.py.
+# The card renders at most MAX_RESULT_TILES featured domains in a 2×3 grid and summarizes any
+# additional domains with a "+N more domains" pill so adding new domains never breaks the card height.
+MAX_RESULT_TILES = 6
 DOMAINS = [
     ("emb", "#6250d6", "Embodied AI", "具身智能", "Motus", "9.59×"),
     ("3d", "#333333", "3D recon", "三维重建", "3DGS", "5.82×"),
@@ -86,7 +89,8 @@ T = {
              "One /goal session in a sandbox attacks one hotspot per round, guided by nine skill cards and supervised from outside.",
              "How a run works"),
         ],
-        "domain_top": "featured speedup",
+        "domain_top": "top 6 featured domains",
+        "more_domains": "+{n} more domains",
         "prompt_lines": ["Use ResearchBoost-Agent to speed up my training.",
                          "Clone it outside my repository and follow",
                          "goal/templates/FORMULATOR_BRIEF.md from section 0.5."],
@@ -162,7 +166,8 @@ T = {
              "一个 /goal 会话在沙箱里每轮攻克一个瓶颈，参考 9 份技能文档，由外部监督。",
              "运行流程"),
         ],
-        "domain_top": "代表性加速比",
+        "domain_top": "Top 6 代表领域",
+        "more_domains": "+{n} 个更多领域",
         "prompt_lines": ["用 ResearchBoost-Agent 加速我的训练。",
                          "把它克隆到我的仓库之外，从",
                          "goal/templates/FORMULATOR_BRIEF.md 第 0.5 节开始执行。"],
@@ -262,11 +267,14 @@ body {{ width:380px; height:96px; display:flex; align-items:center; justify-cont
 
 def card_right(kind, t):
     if kind == "results":
+        shown = DOMAINS[:MAX_RESULT_TILES]
+        extra = len(DOMAINS) - len(shown)
         tiles = "".join(
             f'<div class="tile"><div class="th"><span class="sw" style="background:{c}"></span>{en if t is T["en"] else zh}</div>'
             f'<div class="big">{x}</div><div class="pj{" long" if len(pj) > 14 else ""}">{pj}</div></div>'
-            for _, c, en, zh, pj, x in DOMAINS)
-        return f'<div class="grid">{tiles}</div><div class="note">{t["domain_top"]}</div>'
+            for _, c, en, zh, pj, x in shown)
+        badge = f'<span class="more-badge">{t["more_domains"].format(n=extra)}</span>' if extra > 0 else ""
+        return f'<div class="grid">{tiles}</div><div class="rfoot">{badge}<span class="note-inline">{t["domain_top"]}</span></div>'
     if kind == "prompt":
         lines = "".join(f'<div class="ln">{"<span class=p>›</span> " if i == 0 else "<span class=p>&nbsp;</span> "}{l}</div>'
                         for i, l in enumerate(t["prompt_lines"]))
@@ -305,14 +313,16 @@ p {{ font-size:18px; line-height:1.55; color:var(--muted); }}
 .r {{ flex:1; height:318px; border-radius:20px; background:rgba(255,255,255,.75); border:1px solid var(--line);
       box-shadow:0 6px 18px -12px rgba(90,30,30,.3); padding:22px 24px; position:relative; min-width:0; }}
 /* results */
-.grid {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }}
-.tile {{ border-radius:14px; border:1px solid var(--line); background:#fff; padding:13px 10px 12px; }}
-.th {{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--muted); white-space:nowrap; }}
+.grid {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }}
+.tile {{ border-radius:14px; border:1px solid var(--line); background:#fff; padding:14px 14px 13px; }}
+.th {{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap; }}
 .sw {{ width:12px; height:12px; border-radius:4px; flex:none; }}
-.big {{ font-size:30px; font-weight:800; letter-spacing:-.02em; margin-top:6px; }}
-.pj {{ font-size:13.5px; color:var(--ink2); font-weight:600; white-space:nowrap; }}
-.pj.long {{ font-size:12px; letter-spacing:-.015em; }}
-.note {{ position:absolute; right:24px; bottom:12px; font-size:12px; color:var(--muted); letter-spacing:.06em; }}
+.big {{ font-size:32px; font-weight:800; letter-spacing:-.02em; margin-top:6px; }}
+.pj {{ font-size:14px; color:var(--ink2); font-weight:600; white-space:nowrap; margin-top:2px; }}
+.pj.long {{ font-size:12.5px; letter-spacing:-.015em; }}
+.rfoot {{ position:absolute; left:24px; right:24px; bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }}
+.more-badge {{ display:inline-flex; align-items:center; padding:4px 11px; border-radius:999px; background:#FBEAEA; border:1px solid #E7C2C2; color:var(--crimson); font-size:12px; font-weight:700; letter-spacing:.02em; }}
+.note-inline {{ margin-left:auto; font-size:12px; color:var(--muted); letter-spacing:.05em; }}
 /* prompt */
 .r:has(.term) {{ background:#221B1C; border-color:#221B1C; padding:0; overflow:hidden; }}
 .term {{ color:#EDE6E6; font-family:'SFMono-Regular',Menlo,Consolas,monospace; font-size:14px; }}

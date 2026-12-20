@@ -166,11 +166,11 @@ class Project:
 
 
 def load_projects():
-    data = literals(FIGURES, "DOMAINS", "PROJECTS", "COMMUNITY", "SHOWCASE", "TEXT")
-    if len(data) < 5:
+    data = literals(FIGURES, "DOMAINS", "PROJECTS", "COMMUNITY", "FEATURED", "SHOWCASE", "TEXT")
+    if len(data) < 6:
         return None
     domains, (rows, rows_node) = data["DOMAINS"][0], data["PROJECTS"]
-    community_names, showcase, text = data["COMMUNITY"][0], data["SHOWCASE"][0], data["TEXT"][0]
+    community_names, featured_names, showcase, text = data["COMMUNITY"][0], data["FEATURED"][0], data["SHOWCASE"][0], data["TEXT"][0]
     projects, seen = [], set()
     for row, node in zip(rows, rows_node.elts):
         if not (isinstance(row, tuple) and len(row) == 6):
@@ -216,7 +216,10 @@ def load_projects():
         if k not in used:
             error(FIGURES, line_of(FIGURES.read_text(encoding="utf-8").splitlines(), f'"{k}":'),
                   f"DOMAINS has {k!r} but no PROJECTS row uses it; the leaderboard legend would show an empty domain")
-    return domains, projects, len(showcase), {s[4][0] for s in showcase} | {s[4][1] for s in showcase}
+    for name in sorted(set(featured_names) - names):
+        error(FIGURES, data["FEATURED"][1].lineno, f"FEATURED names {name}, which has no PROJECTS row")
+    featured = [p for p in projects if p.name in set(featured_names)]
+    return domains, projects, featured, len(showcase), {s[4][0] for s in showcase} | {s[4][1] for s in showcase}
 
 
 # ---------------------------------------------------------------- comparing one listing with PROJECTS
@@ -296,11 +299,13 @@ def domain_key(name, domains, lang):
     return None
 
 
-def check_readme(lang, domains, projects, n_showcase, showcase_times, reports):
+def check_readme(lang, domains, projects, featured, n_showcase, showcase_times, reports):
     path = READMES[lang]
     lines = path.read_text(encoding="utf-8").splitlines()
     text = "\n".join(lines)
-    n, d, top, bottom = len(projects), len({p.domain for p in projects}), projects[0], projects[-1]
+    n, d = len(projects), len({p.domain for p in projects})
+    chart_rows = featured or projects
+    top, bottom = chart_rows[0], chart_rows[-1]
 
     # highlights card alt text
     m = re.search(r'card-results-(?:en|zh)\.png"\s+alt="([^"]*)"', text)
@@ -514,11 +519,11 @@ def check_card(domains, projects):
 def main():
     loaded, projects = load_projects(), []
     if loaded:
-        domains, projects, n_showcase, showcase_times = loaded
+        domains, projects, featured, n_showcase, showcase_times = loaded
         if projects:
             reports = {}
             for lang in READMES:
-                check_readme(lang, domains, projects, n_showcase, showcase_times, reports)
+                check_readme(lang, domains, projects, featured, n_showcase, showcase_times, reports)
             check_index(domains, projects, reports)
             for k, path in reports.items():
                 check_report(k, path, domains, projects)

@@ -30,6 +30,7 @@ body:
         - Embodied AI
         - AI for Science
         - 3D Reconstruction
+        - Computer Vision
         - Other (name it below)
     validations:
       required: true

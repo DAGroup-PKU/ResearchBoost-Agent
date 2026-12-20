@@ -63,6 +63,31 @@ PROJECTS = [
 # Projects contributed by the community; the leaderboard marks them with a people icon.
 COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS (Mip-NeRF360)", "SuperMimic", "VGGT", "nnU-Net"}
 
+# Provenance badges for the Featured overview chart (README stays compact at 15 flagship projects).
+UPSTREAM_MERGED = {"G-STAR", "LLaVA-OneVision-2", "OpenWAM"}
+BENCH_RUN = {"3DGS", "LLaVA", "YOCO", "BAGEL", "R3", "NanoChat"}
+MUSA_CHIP = {"Wan2.2-VSA", "SANA-WM"}
+
+# Curated 15 flagship projects shown in README's results-overview.svg (prioritizing Upstream Merged,
+# RSI-Infra Bench, cross-chip MUSA, and top validated representatives across all 8 domains).
+FEATURED = (
+    "Motus",
+    "G-STAR",
+    "3DGS",
+    "RAE",
+    "Wan2.2-VSA",
+    "FastWAM",
+    "RF-DETR-Seg",
+    "LLaVA",
+    "LLaVA-OneVision-2",
+    "OpenWAM",
+    "YOCO",
+    "BAGEL",
+    "R3",
+    "State",
+    "NanoChat",
+)
+
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [
     ("Motus", "emb", 7.468, 0.779, ("7.47 s", "0.78 s"), "9.59×", False,
@@ -87,15 +112,16 @@ SHOWCASE = [
 
 TEXT = {
     "en": {
-        "title": "Speedup over each project's own baseline",
-        "sub": "{n} projects · {d} research domains · higher is faster",
-        "cols": ("#", "Project", "Speedup", "Validation"),
+        "title": "Featured speedups over each project's own baseline",
+        "sub": "Featured {f} of {n} projects · {d} research domains · full interactive leaderboard on ai4ai-for-anything.github.io",
+        "cols": ("#", "Project", "Speedup", "Validation", "Highlight"),
         "valid": {"bitwise": "Bitwise", "stat": "Statistical", "task": "Task metric", "explore": "Exploratory", "manual": "Manual review"},
+        "prov": {"upstream": "Upstream", "bench": "Bench", "musa": "MUSA"},
         "est": "est.",
         "baseline": "1× baseline",
         "community": "Community case",
-        "foot": "Hatched: extrapolated estimate · LLM2Vec: SimCSE stage (MNTP 1.29×) · details in docs/results",
-        "scope_foot": "3DGS, LLaVA, YOCO, BAGEL, R3, NanoChat: best RSI-Infra Bench run · PIDG: module group including PNG output, not complete training.",
+        "foot": "Prioritizes Upstream Merged &amp; RSI-Infra Bench flagship cases across all {d} domains · full {n}-project catalog on the project page &amp; docs/results",
+        "scope_foot": "3DGS, LLaVA, YOCO, BAGEL, R3, NanoChat: best RSI-Infra Bench run · G-STAR, LLaVA-OneVision-2, OpenWAM: merged upstream.",
         "t_title": "Same work, a fraction of the time",
         "t_sub": "Baseline vs optimized, from the project reports",
         "t_base": "baseline",
@@ -103,15 +129,16 @@ TEXT = {
         "t_foot": "The R3 and YOCO rows are runs of the released code, so their speedups differ from the headline numbers.",
     },
     "zh": {
-        "title": "加速比（均相对各项目自身的基线）",
-        "sub": "{n} 个项目 · {d} 个研究领域 · 越长越快",
-        "cols": ("#", "项目", "加速比", "验证方式"),
+        "title": "精选标杆加速比（均相对各项目自身的基线）",
+        "sub": "精选 {f} / {n} 个项目 · {d} 个研究领域 · 全量交互式榜单见 ai4ai-for-anything.github.io",
+        "cols": ("#", "项目", "加速比", "验证方式", "亮点"),
         "valid": {"bitwise": "逐位一致", "stat": "统计等价", "task": "任务指标", "explore": "探索性", "manual": "人工复核"},
+        "prov": {"upstream": "合入上游", "bench": "Bench", "musa": "MUSA"},
         "est": "估计",
         "baseline": "1× 基线",
         "community": "社区案例",
-        "foot": "斜纹：外推估计值 · LLM2Vec：SimCSE 阶段（MNTP 为 1.29×） · 详见 docs/results",
-        "scope_foot": "3DGS、LLaVA、YOCO、BAGEL、R3、NanoChat：RSI-Infra Bench 最好成绩 · PIDG：包含 PNG 写出的模块组耗时，不是完整训练耗时。",
+        "foot": "优先展示合入上游主干与 RSI-Infra Bench 代表作（覆盖全部 {d} 个领域）· 全部 {n} 个项目见官网交互式榜单与 docs/results",
+        "scope_foot": "3DGS、LLaVA、YOCO、BAGEL、R3、NanoChat：RSI-Infra Bench 最好成绩 · G-STAR、LLaVA-OneVision-2、OpenWAM：已合入上游主干。",
         "t_title": "同样的工作，只用几分之一的时间",
         "t_sub": "基线与优化后的耗时，数据来自各项目报告",
         "t_base": "基线",
@@ -175,9 +202,13 @@ def people(x, cy, color):
 def leaderboard(lang):
     t = TEXT[lang]
     li = 1 if lang == "en" else 2
-    n = len(PROJECTS)
-    PAD, TOP, ROW_H, BAR_H = 36, 172, 32, 14
-    X_RANK, X_NAME, X0, PLOT_W, X_VAL, X_CHIP = PAD + 14, PAD + 46, 290, 390, 776, 808
+    featured_set = set(FEATURED)
+    rows = [p for p in PROJECTS if p[0] in featured_set]
+    total_n = len(PROJECTS)
+    total_d = len({p[1] for p in PROJECTS})
+    n = len(rows)
+    PAD, TOP, ROW_H, BAR_H = 36, 172, 34, 14
+    X_RANK, X_NAME, X0, PLOT_W, X_VAL, X_CHIP, X_PROV = PAD + 12, PAD + 42, 286, 344, 734, 754, 862
     sx = lambda v: X0 + v / 10.0 * PLOT_W
     # Include community provenance in the same wrapping legend as the domains.
     text_width = lambda label: sum(13.5 if ord(ch) > 0x2E80 else 7.1 for ch in label)
@@ -194,14 +225,14 @@ def leaderboard(lang):
     community_x, community_y = x, legend_y
     TOP += legend_y - 106
     bottom = TOP + n * ROW_H
-    H = bottom + 90
+    H = bottom + 92
     defs = "".join(hatch(f"h-{k}", c) for k, (c, *_rest) in DOMAINS.items())
     desc = "; ".join(f"{p[0]} ({DOMAINS[p[1]][li]}) {p[3]}{' ' + t['est'] if p[4] else ''}, {t['valid'][p[5]]}"
-                     f"{', ' + t['community'] if p[0] in COMMUNITY else ''}" for p in PROJECTS)
+                     f"{', ' + t['community'] if p[0] in COMMUNITY else ''}" for p in rows)
     o = head(H, t["title"], desc, defs)
     a = o.append
     a(f'<text x="{PAD}" y="56" class="title">{t["title"]}</text>')
-    a(f'<text x="{PAD}" y="84" class="sub">{t["sub"].format(n=n, d=len({p[1] for p in PROJECTS}))}</text>')
+    a(f'<text x="{PAD}" y="84" class="sub">{t["sub"].format(f=n, n=total_n, d=total_d)}</text>')
     # legend
     for x, y, color, label in legend:
         # fixed precision: float sums differ in the last digits across Python versions
@@ -217,6 +248,7 @@ def leaderboard(lang):
     a(f'<text x="{X_NAME}" y="{TOP - 14}" class="col">{cols[1]}</text>')
     a(f'<text x="{X_VAL}" y="{TOP - 14}" class="col" text-anchor="end">{cols[2]}</text>')
     a(f'<text x="{X_CHIP}" y="{TOP - 14}" class="col">{cols[3]}</text>')
+    a(f'<text x="{X_PROV}" y="{TOP - 14}" class="col">{cols[4]}</text>')
     for i in range(n):
         if i % 2 == 0:
             a(f'<rect x="{PAD - 8}" y="{TOP + i * ROW_H}" width="{W - 2 * PAD + 16}" height="{ROW_H}" rx="6" fill="{STRIPE}"/>')
@@ -228,7 +260,10 @@ def leaderboard(lang):
     chip_style = {"bitwise": ("#FBEAEA", "#E7C2C2", ACCENT), "stat": ("#F3F0F0", "#E4DCDC", INK2),
                   "task": ("#EEF4FA", "#D3E2F0", "#2F5F8A"), "explore": ("#FFFFFF", "#D9CFCF", MUTED),
                   "manual": ("#F8F1EA", "#E6D5C3", "#7A5634")}
-    for i, (name, d, v, label, est, val) in enumerate(PROJECTS):
+    prov_style = {"upstream": ("#E7F8F1", "#A7E3C9", "#0E7A53"),
+                  "bench": ("#FDF0ED", "#F0C5BC", ACCENT),
+                  "musa": ("#FFF7E6", "#F0D59B", "#9A6200")}
+    for i, (name, d, v, label, est, val) in enumerate(rows):
         cy = TOP + i * ROW_H + ROW_H / 2
         color = DOMAINS[d][0]
         a(f'<text x="{X_RANK}" y="{cy + 4.5:.1f}" class="rank" text-anchor="middle">{i + 1}</text>')
@@ -244,11 +279,18 @@ def leaderboard(lang):
         a(f'<text x="{X_VAL}" y="{cy + 5:.1f}" class="val" text-anchor="end">{label}{"*" if est else ""}</text>')
         fill, stroke, ink = chip_style[val]
         chip = t["valid"][val]
-        cw = len(chip) * (7.4 if lang == "en" else 13) + 20
+        cw = len(chip) * (7.2 if lang == "en" else 12.5) + 18
         dash = ' stroke-dasharray="3 2"' if val == "explore" else ""
         a(f'<rect x="{X_CHIP}" y="{cy - 11:.1f}" width="{cw:.0f}" height="22" rx="11" fill="{fill}" stroke="{stroke}"{dash}/>')
         a(f'<text x="{X_CHIP + cw / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{ink}">{chip}</text>')
-    a(f'<text x="{PAD}" y="{H - 42}" class="foot">* {t["foot"]}</text>')
+        pkey = "upstream" if name in UPSTREAM_MERGED else ("bench" if name in BENCH_RUN else ("musa" if name in MUSA_CHIP else None))
+        if pkey:
+            pf, ps, pi = prov_style[pkey]
+            plab = t["prov"][pkey]
+            pw = len(plab) * (7.2 if all(ord(c) < 128 for c in plab) else 12.5) + 18
+            a(f'<rect x="{X_PROV}" y="{cy - 11:.1f}" width="{pw:.0f}" height="22" rx="11" fill="{pf}" stroke="{ps}"/>')
+            a(f'<text x="{X_PROV + pw / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{pi}">{plab}</text>')
+    a(f'<text x="{PAD}" y="{H - 42}" class="foot">{t["foot"].format(n=total_n, d=total_d)}</text>')
     a(f'<text x="{PAD}" y="{H - 22}" class="foot">{t["scope_foot"]}</text>')
     a('</svg>')
     return "\n".join(o) + "\n"

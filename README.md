@@ -1,21 +1,22 @@
 <div align="center">
 
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img src="docs/assets/readme/banner-en.jpg" alt="ResearchBoost-Agent: AI that accelerates the research that advances AI" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img src="docs/assets/readme/banner-en.jpg" alt="ResearchBoost-Agent: AI that accelerates the research that advances AI" width="100%"></a>
 
 <h3>The open-source agent that makes AI training code faster,<br>and keeps only the speedups a frozen judge verifies</h3>
 
 <p>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img src="docs/assets/readme/button-blog-en.png" alt="Read the blog" height="56"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img src="docs/assets/readme/button-blog-en.png" alt="Read the blog" height="56"></a>
 <a href="#results"><img src="docs/assets/readme/button-results-en.png" alt="Explore results" height="56"></a>
 <a href="#quick-start"><img src="docs/assets/readme/button-quickstart-en.png" alt="Quick start" height="56"></a>
 </p>
 
 <p>
 <a href="https://ai4ai-for-anything.github.io/#research"><img alt="Project page" src="https://img.shields.io/badge/project-page-8C0000?style=flat-square"></a>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
-<a href="https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/"><img alt="Blog" src="https://img.shields.io/badge/blog-read-7C3AED?style=flat-square"></a>
+<a href="https://ai4ai-for-anything.github.io/#wishing-list"><img alt="Wishlist" src="https://img.shields.io/badge/wishlist-submit-0891B2?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img alt="RSI-Infra Bench" src="https://img.shields.io/badge/bench-RSI--Infra-D9480F?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend"><img alt="Ascend 910C" src="https://img.shields.io/badge/Ascend-910C-C8361F?style=flat-square"></a>
+<a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2A78D6?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
 <a href="https://discord.gg/qE7u3j9xzg"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 <a href="#community"><img alt="WeChat group" src="https://img.shields.io/badge/WeChat-group-07C160?style=flat-square&logo=wechat&logoColor=white"></a>
@@ -27,7 +28,7 @@
 
 <br>
 
-**Same GPUs, same training semantics: how much faster can the research loop run?** ResearchBoost-Agent turns AI capabilities into faster AI experimentation, starting with the training code researchers run every day. It autonomously profiles bottlenecks, implements optimizations, and validates speedups against a frozen evaluation protocol, turning the same compute budget into more room to explore. Have a project you want accelerated? [Submit it to the Wishlist](https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist).
+**Same GPUs, same training semantics: how much faster can the research loop run?** ResearchBoost-Agent turns AI capabilities into faster AI experimentation, starting with the training code researchers run every day. It autonomously profiles bottlenecks, implements optimizations, and validates speedups against a frozen evaluation protocol, turning the same compute budget into more room to explore. Have a project you want accelerated? [Submit it to the Wishlist](https://ai4ai-for-anything.github.io/#wishing-list).
 
 ## News
 
@@ -62,6 +63,31 @@
 
 </details>
 
+## Quick start
+
+Open **Claude Code**, **Codex**, or **Antigravity (`agy`)** on a Linux GPU host, in your training repository or an empty folder, and paste:
+
+```text
+Use ResearchBoost-Agent (https://github.com/DAGroup-PKU/ResearchBoost-Agent) to speed up my training.
+Clone it outside my repository and follow goal/templates/FORMULATOR_BRIEF.md from section 0.5.
+```
+
+There is nothing to fill in. The agent inspects your environment first (repository, GPUs, free disk), asks only what is yours to decide (training command, GPUs, precision, target speedup), then installs and starts [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator), builds and verifies the frozen judge, runs the sandboxed optimization loop, and reports the verified speedup.
+
+<details>
+<summary>Codex interactive form &amp; reproducing a built-in task</summary>
+
+- Codex shows its question form when started as `codex --enable default_mode_request_user_input`; without it, the agent asks the same questions in one message.
+- [bubblewrap](https://github.com/containers/bubblewrap) isolates the optimizer when available; without it, the run still works and is guarded by the judge's hashes.
+- Reproduce a built-in task (e.g. `tasks/dmd2`):
+
+```text
+Use ResearchBoost-Agent (https://github.com/DAGroup-PKU/ResearchBoost-Agent) to reproduce its task tasks/dmd2.
+Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to use, offering what you find.
+```
+
+</details>
+
 ## Highlights
 
 <a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 32 projects, each measured against its own baseline." width="100%"></a>
@@ -74,11 +100,11 @@
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 32 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (Original 3DGS), with how each was validated" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 15 of 32 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
-Open a domain for the workloads, or the reports for experiment settings and validation results. A *bench run* is the best judged result so far on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) and links to the run's trace; *released code* is the speedup of the linked repository.
+The chart above highlights **15 featured flagship projects** (prioritizing **Upstream Merged** and **RSI-Infra Bench** runs across all 8 domains). Browse all **32 projects** with interactive filtering by **domain, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below. A *bench run* is the best judged result so far on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) and links to the run's trace; *released code* is the speedup of the linked repository.
 
 <details>
 <summary><strong>LLM</strong> · 3 projects — NanoChat, YOCO, LLM2Vec</summary>
@@ -211,29 +237,6 @@ RBA's frozen judge, turned into a benchmark for the agents themselves. **[RSI-In
 <a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/"><img src="docs/assets/readme/button-bench-blog-en.png" alt="Blog post" height="56"></a>
 </p>
 
-## Quick start
-
-Open Codex or Claude Code on a Linux GPU host, in your training repository or in an empty folder, and paste:
-
-```text
-Use ResearchBoost-Agent (https://github.com/DAGroup-PKU/ResearchBoost-Agent) to speed up my training.
-Clone it outside my repository and follow goal/templates/FORMULATOR_BRIEF.md from section 0.5.
-```
-
-There is nothing to fill in. The agent looks around first (the repository you opened it in, the GPUs, the free disk), then asks with its question tool, each question offering what it found: which code and training command, which GPUs, where to work; then, once it has read the code, the workload, precision and target speedup, which are your decisions. Everything else it does itself: it installs and starts [claw-orchestrator](https://github.com/Enderfga/claw-orchestrator), reuses the model access the host already has (its Codex or Claude Code login, or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`), builds and verifies the frozen judge, launches the optimizer on the same engine, supervises it, and reports the verified speedup. [bubblewrap](https://github.com/containers/bubblewrap) isolates the optimizer when the host has it; without it the run still works, guarded by the judge's hashes.
-
-Codex shows its question form when started as `codex --enable default_mode_request_user_input`; without it the agent asks the same questions in one message.
-
-<details>
-<summary>Reproduce one of the tasks in this repository</summary>
-
-```text
-Use ResearchBoost-Agent (https://github.com/DAGroup-PKU/ResearchBoost-Agent) to reproduce its task tasks/dmd2.
-Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to use, offering what you find.
-```
-
-</details>
-
 ## How it works
 
 ### A run
@@ -266,7 +269,7 @@ Got a result with ResearchBoost-Agent? Add it to [Results](#results).
 3. We review it. Once it is accepted, open a pull request that adds your result to Results, linking to your repository.
 4. When the pull request is merged, you appear among this repository's contributors.
 
-Review criteria and the pull request format: [CONTRIBUTING.md](CONTRIBUTING.md). To have us accelerate a project instead, use the [Wishlist](https://ydove0324.github.io/hx_resume/blog/researchboost/#wishlist).
+Review criteria and the pull request format: [CONTRIBUTING.md](CONTRIBUTING.md). To have us accelerate a project instead, use the [Wishlist](https://ai4ai-for-anything.github.io/#wishing-list).
 
 ## Starting a new task
 
@@ -309,7 +312,7 @@ If you use ResearchBoost-Agent in your research or project, please cite:
   author = {{ResearchBoost Team}},
   title = {{ResearchBoost}: {RSI} starts with Infra},
   year = {2026},
-  url = {https://ydove0324.github.io/hx_resume/blog/researchboost/}
+  url = {https://ai4ai-for-anything.github.io/blog/}
 }
 ```
 
@@ -323,6 +326,10 @@ If you use RSI-Infra Bench, please cite:
   year = {2026}
 }
 ```
+
+## License
+
+Released under the [Apache-2.0 License](LICENSE).
 
 ## 🌟 Star History
 
