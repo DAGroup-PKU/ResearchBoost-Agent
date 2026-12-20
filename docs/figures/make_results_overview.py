@@ -113,12 +113,12 @@ SHOWCASE = [
 TEXT = {
     "en": {
         "title": "Featured speedups over each project's own baseline",
-        "sub": "Featured {f} of {n} projects · {d} research domains · full interactive leaderboard on ai4ai-for-anything.github.io",
+        "sub": "{f} of {n} projects · {d} domains",
         "cols": ("#", "Project", "Speedup", "Validation", "Highlight"),
         "valid": {"bitwise": "Bitwise", "stat": "Statistical", "task": "Task metric", "explore": "Exploratory", "manual": "Manual review"},
         "prov": {"upstream": "Upstream", "bench": "Bench", "musa": "MUSA"},
-        "sec1": "UPSTREAM MERGED &amp; RSI-INFRA BENCH · {k} FLAGSHIPS",
-        "sec2": "VERIFIED DOMAIN &amp; CROSS-CHIP FLAGSHIPS · {k} CASES (N0 BITWISE / N1 STATISTICAL)",
+        "sec1": "Upstream Merged &amp; RSI-Infra Bench",
+        "sec2": "More Featured Cases",
         "est": "est.",
         "baseline": "1× baseline",
         "community": "Community case",
@@ -132,12 +132,12 @@ TEXT = {
     },
     "zh": {
         "title": "精选标杆加速比（均相对各项目自身的基线）",
-        "sub": "精选 {f} / {n} 个项目 · {d} 个研究领域 · 全量交互式榜单见 ai4ai-for-anything.github.io",
+        "sub": "精选 {f} / {n} 个项目 · {d} 个领域",
         "cols": ("#", "项目", "加速比", "验证方式", "亮点"),
         "valid": {"bitwise": "逐位一致", "stat": "统计等价", "task": "任务指标", "explore": "探索性", "manual": "人工复核"},
         "prov": {"upstream": "合入上游", "bench": "Bench", "musa": "MUSA"},
-        "sec1": "合入上游主干 &amp; RSI-Infra Bench 代表作 · {k} 项",
-        "sec2": "严格验证领域与跨芯片标杆 · {k} 项（N0 逐位一致 / N1 统计等价）",
+        "sec1": "合入上游 &amp; RSI-Infra Bench",
+        "sec2": "更多精选案例",
         "est": "估计",
         "baseline": "1× 基线",
         "community": "社区案例",
@@ -159,8 +159,8 @@ FONT = ('-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,
 W = 1000
 
 
-def bar_path(x0, y, x1, h, rl=5, rr=5):
-    # smooth rounded capsule/bar; flush inner join (rr=0) only when composing a split range bar
+def bar_path(x0, y, x1, h, rl=2.5, rr=2.5):
+    # subtle rounded rectangle; flush inner join (rr=0) only when composing a split range bar
     w = max(0.0, x1 - x0)
     m = min(w / 2, h / 2)
     rl, rr = min(rl, m), min(rr, m)
@@ -186,7 +186,7 @@ def head(H, title, desc, extra_defs=""):
         f'.val{{font-size:15.5px;font-weight:700;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.chip{{font-size:12.5px;font-weight:600}}.leg{{font-size:13px;fill:{INK2}}}'
         f'.tick{{font-size:12px;fill:{MUTED};font-variant-numeric:tabular-nums}}.foot{{font-size:12.5px;fill:{MUTED}}}'
-        f'.sec{{font-size:11.5px;font-weight:700;fill:{ACCENT};letter-spacing:.06em}}'
+        f'.sec{{font-size:12px;font-weight:700;fill:{ACCENT};letter-spacing:.02em}}'
         f'.big{{font-size:26px;font-weight:800;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.tl{{font-size:13px;fill:{INK2};font-variant-numeric:tabular-nums}}.tlb{{font-size:13px;font-weight:700;fill:{INK};font-variant-numeric:tabular-nums}}'
         f'.q{{font-size:13px;fill:{INK2}}}</style></defs>',
@@ -221,7 +221,11 @@ def leaderboard(lang):
     total_d = len({p[1] for p in PROJECTS})
     n = len(rows)
     PAD, TOP, ROW_H, SEC_H, SEC_GAP, BAR_H = 36, 174, 34, 28, 12, 14
-    X_RANK, X_NAME, X0, PLOT_W, X_VAL, X_CHIP, X_PROV = PAD + 12, PAD + 42, 286, 344, 734, 754, 862
+    CHIP_W = 96 if lang == "en" else 80
+    PROV_W = 84 if lang == "en" else 76
+    X_RANK, X_NAME, X0, PLOT_W, X_VAL = PAD + 12, PAD + 42, 286, 344, 730
+    X_CHIP = 754
+    X_PROV = X_CHIP + CHIP_W + 14
     sx = lambda v: X0 + v / 10.0 * PLOT_W
     # Include community provenance in the same wrapping legend as the domains.
     text_width = lambda label: sum(13.5 if ord(ch) > 0x2E80 else 7.1 for ch in label)
@@ -242,7 +246,7 @@ def leaderboard(lang):
     y_sec2 = y_t1 + len(tier1) * ROW_H + SEC_GAP
     y_t2 = y_sec2 + SEC_H
     bottom = y_t2 + len(tier2) * ROW_H
-    H = bottom + 92
+    H = bottom + 40
     defs = "".join(hatch(f"h-{k}", c) for k, (c, *_rest) in DOMAINS.items())
     desc = "; ".join(f"{p[0]} ({DOMAINS[p[1]][li]}) {p[3]}{' ' + t['est'] if p[4] else ''}, {t['valid'][p[5]]}"
                      f"{', ' + t['community'] if p[0] in COMMUNITY else ''}" for p in rows)
@@ -264,14 +268,14 @@ def leaderboard(lang):
     a(f'<text x="{X_RANK}" y="{TOP - 14}" class="col" text-anchor="middle">{cols[0]}</text>')
     a(f'<text x="{X_NAME}" y="{TOP - 14}" class="col">{cols[1]}</text>')
     a(f'<text x="{X_VAL}" y="{TOP - 14}" class="col" text-anchor="end">{cols[2]}</text>')
-    a(f'<text x="{X_CHIP}" y="{TOP - 14}" class="col">{cols[3]}</text>')
-    a(f'<text x="{X_PROV}" y="{TOP - 14}" class="col">{cols[4]}</text>')
+    a(f'<text x="{X_CHIP + CHIP_W / 2:.1f}" y="{TOP - 14}" class="col" text-anchor="middle">{cols[3]}</text>')
+    a(f'<text x="{X_PROV + PROV_W / 2:.1f}" y="{TOP - 14}" class="col" text-anchor="middle">{cols[4]}</text>')
 
     def row_y(idx):
         return (y_t1 + idx * ROW_H) if idx < len(tier1) else (y_t2 + (idx - len(tier1)) * ROW_H)
 
     # section banners
-    for sy, stext in ((y_sec1, t["sec1"].format(k=len(tier1))), (y_sec2, t["sec2"].format(k=len(tier2)))):
+    for sy, stext in ((y_sec1, t["sec1"]), (y_sec2, t["sec2"])):
         a(f'<rect x="{PAD - 8}" y="{sy + 2}" width="{W - 2 * PAD + 16}" height="{SEC_H - 6}" rx="6" fill="#F8F1F1"/>')
         a(f'<text x="{PAD + 4}" y="{sy + 18}" class="sec">{stext}</text>')
 
@@ -282,7 +286,7 @@ def leaderboard(lang):
     for v in (0, 2, 4, 6, 8, 10):
         a(f'<line x1="{sx(v):.1f}" y1="{y_t1}" x2="{sx(v):.1f}" y2="{y_t1 + len(tier1) * ROW_H}" stroke="{GRID}" stroke-width="1"/>')
         a(f'<line x1="{sx(v):.1f}" y1="{y_t2}" x2="{sx(v):.1f}" y2="{bottom}" stroke="{GRID}" stroke-width="1"/>')
-        a(f'<text x="{sx(v):.1f}" y="{bottom + 18}" class="tick" text-anchor="middle">{v}×</text>')
+        a(f'<text x="{sx(v):.1f}" y="{bottom + 20}" class="tick" text-anchor="middle">{v}×</text>')
     a(f'<line x1="{sx(1):.1f}" y1="{y_t1 - 2}" x2="{sx(1):.1f}" y2="{y_t1 + len(tier1) * ROW_H}" stroke="{ACCENT}" stroke-width="1" stroke-dasharray="3 3"/>')
     a(f'<line x1="{sx(1):.1f}" y1="{y_t2 - 2}" x2="{sx(1):.1f}" y2="{bottom}" stroke="{ACCENT}" stroke-width="1" stroke-dasharray="3 3"/>')
     a(f'<text x="{sx(1) + 5:.1f}" y="{TOP - 14}" class="tick" fill="{ACCENT}" style="fill:{ACCENT}">{t["baseline"]}</text>')
@@ -303,26 +307,22 @@ def leaderboard(lang):
         lo, hi = v if isinstance(v, tuple) else (v, v)
         if hi > lo:
             # a range: the solid bar ends at the low end, a lighter segment runs to the high end
-            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(hi), BAR_H, 5, 5)}" fill="{color}" fill-opacity=".35"/>')
-            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 5, 0)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(hi), BAR_H, 2.5, 2.5)}" fill="{color}" fill-opacity=".35"/>')
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 2.5, 0)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
         else:
-            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 5, 5)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
+            a(f'<path d="{bar_path(X0, cy - BAR_H / 2, sx(lo), BAR_H, 2.5, 2.5)}" fill="{"url(#h-" + d + ")" if est else color}"/>')
         a(f'<text x="{X_VAL}" y="{cy + 5:.1f}" class="val" text-anchor="end">{label}{"*" if est else ""}</text>')
         fill, stroke, ink = chip_style[val]
         chip = t["valid"][val]
-        cw = len(chip) * (7.2 if lang == "en" else 12.5) + 18
         dash = ' stroke-dasharray="3 2"' if val == "explore" else ""
-        a(f'<rect x="{X_CHIP}" y="{cy - 11:.1f}" width="{cw:.0f}" height="22" rx="11" fill="{fill}" stroke="{stroke}"{dash}/>')
-        a(f'<text x="{X_CHIP + cw / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{ink}">{chip}</text>')
+        a(f'<rect x="{X_CHIP}" y="{cy - 11:.1f}" width="{CHIP_W}" height="22" rx="11" fill="{fill}" stroke="{stroke}"{dash}/>')
+        a(f'<text x="{X_CHIP + CHIP_W / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{ink}">{chip}</text>')
         pkey = "upstream" if name in UPSTREAM_MERGED else ("bench" if name in BENCH_RUN else ("musa" if name in MUSA_CHIP else None))
         if pkey:
             pf, ps, pi = prov_style[pkey]
             plab = t["prov"][pkey]
-            pw = len(plab) * (7.2 if all(ord(c) < 128 for c in plab) else 12.5) + 18
-            a(f'<rect x="{X_PROV}" y="{cy - 11:.1f}" width="{pw:.0f}" height="22" rx="11" fill="{pf}" stroke="{ps}"/>')
-            a(f'<text x="{X_PROV + pw / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{pi}">{plab}</text>')
-    a(f'<text x="{PAD}" y="{H - 42}" class="foot">{t["foot"].format(n=total_n, d=total_d)}</text>')
-    a(f'<text x="{PAD}" y="{H - 22}" class="foot">{t["scope_foot"]}</text>')
+            a(f'<rect x="{X_PROV}" y="{cy - 11:.1f}" width="{PROV_W}" height="22" rx="11" fill="{pf}" stroke="{ps}"/>')
+            a(f'<text x="{X_PROV + PROV_W / 2:.1f}" y="{cy + 4.5:.1f}" class="chip" text-anchor="middle" style="fill:{pi}">{plab}</text>')
     a('</svg>')
     return "\n".join(o) + "\n"
 

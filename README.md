@@ -104,7 +104,7 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
-The chart above highlights **14 featured flagship projects** — putting **Upstream Merged** and **RSI-Infra Bench** runs first, followed by strictly verified (N0 Bitwise / N1 Statistical) domain & cross-chip flagships across all 8 domains. Browse all **32 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below. A *bench run* is the best judged result so far on [RSI-Infra Bench](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) and links to the run's trace; *released code* is the speedup of the linked repository.
+Browse all **32 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
 
 <details>
 <summary><strong>LLM</strong> · 3 projects — NanoChat, YOCO, LLM2Vec</summary>

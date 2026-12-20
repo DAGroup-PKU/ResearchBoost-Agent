@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="810" viewBox="0 0 1000 810" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="758" viewBox="0 0 1000 758" role="img" aria-labelledby="t d">
 <title id="t">精选标杆加速比（均相对各项目自身的基线）</title>
 <desc id="d">G-STAR (图像生成) 2.72–6.18×, 统计等价; 3DGS (三维重建) 5.82×, 统计等价; LLaVA (多模态模型) 3.12×, 统计等价; LLaVA-OneVision-2 (多模态模型) 2.2–3.0×, 统计等价, 社区案例; OpenWAM (具身智能) 2.54–2.77×, 任务指标, 社区案例; YOCO (语言模型) 2.68×, 统计等价; BAGEL (多模态模型) 2.50×, 统计等价; R3 (多模态模型) 2.41×, 逐位一致; NanoChat (语言模型) 1.26×, 统计等价, 社区案例; Motus (具身智能) 9.59×, 逐位一致; RAE (图像生成) 5.41×, 统计等价; Wan2.2-VSA (视频生成) 5.28×, 统计等价, 社区案例; RF-DETR-Seg (计算机视觉) 3.16×, 逐位一致, 社区案例; State (AI for Science) 1.68×, 统计等价, 社区案例</desc>
-<defs><pattern id="h-llm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2a78d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#2a78d6"/></pattern><pattern id="h-mllm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1baf7a" fill-opacity=".28"/><rect width="2.6" height="6" fill="#1baf7a"/></pattern><pattern id="h-img" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eb6834" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eb6834"/></pattern><pattern id="h-vid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eda100" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eda100"/></pattern><pattern id="h-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#6250d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#6250d6"/></pattern><pattern id="h-sci" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e87ba4" fill-opacity=".28"/><rect width="2.6" height="6" fill="#e87ba4"/></pattern><pattern id="h-cv" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#087f86" fill-opacity=".28"/><rect width="2.6" height="6" fill="#087f86"/></pattern><pattern id="h-3d" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#333333" fill-opacity=".28"/><rect width="2.6" height="6" fill="#333333"/></pattern><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.title{font-size:26px;font-weight:700;fill:#241B1C}.sub{font-size:15px;fill:#867678}.col{font-size:12.5px;font-weight:600;fill:#867678;letter-spacing:.04em}.rank{font-size:13px;fill:#867678;font-variant-numeric:tabular-nums}.name{font-size:15.5px;font-weight:600;fill:#241B1C}.dom{font-size:13px;fill:#867678}.val{font-size:15.5px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.chip{font-size:12.5px;font-weight:600}.leg{font-size:13px;fill:#4E4244}.tick{font-size:12px;fill:#867678;font-variant-numeric:tabular-nums}.foot{font-size:12.5px;fill:#867678}.sec{font-size:11.5px;font-weight:700;fill:#8C0000;letter-spacing:.06em}.big{font-size:26px;font-weight:800;fill:#241B1C;font-variant-numeric:tabular-nums}.tl{font-size:13px;fill:#4E4244;font-variant-numeric:tabular-nums}.tlb{font-size:13px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.q{font-size:13px;fill:#4E4244}</style></defs>
-<rect x="0.5" y="0.5" width="999" height="809" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
+<defs><pattern id="h-llm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2a78d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#2a78d6"/></pattern><pattern id="h-mllm" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1baf7a" fill-opacity=".28"/><rect width="2.6" height="6" fill="#1baf7a"/></pattern><pattern id="h-img" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eb6834" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eb6834"/></pattern><pattern id="h-vid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eda100" fill-opacity=".28"/><rect width="2.6" height="6" fill="#eda100"/></pattern><pattern id="h-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#6250d6" fill-opacity=".28"/><rect width="2.6" height="6" fill="#6250d6"/></pattern><pattern id="h-sci" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e87ba4" fill-opacity=".28"/><rect width="2.6" height="6" fill="#e87ba4"/></pattern><pattern id="h-cv" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#087f86" fill-opacity=".28"/><rect width="2.6" height="6" fill="#087f86"/></pattern><pattern id="h-3d" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#333333" fill-opacity=".28"/><rect width="2.6" height="6" fill="#333333"/></pattern><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.title{font-size:26px;font-weight:700;fill:#241B1C}.sub{font-size:15px;fill:#867678}.col{font-size:12.5px;font-weight:600;fill:#867678;letter-spacing:.04em}.rank{font-size:13px;fill:#867678;font-variant-numeric:tabular-nums}.name{font-size:15.5px;font-weight:600;fill:#241B1C}.dom{font-size:13px;fill:#867678}.val{font-size:15.5px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.chip{font-size:12.5px;font-weight:600}.leg{font-size:13px;fill:#4E4244}.tick{font-size:12px;fill:#867678;font-variant-numeric:tabular-nums}.foot{font-size:12.5px;fill:#867678}.sec{font-size:12px;font-weight:700;fill:#8C0000;letter-spacing:.02em}.big{font-size:26px;font-weight:800;fill:#241B1C;font-variant-numeric:tabular-nums}.tl{font-size:13px;fill:#4E4244;font-variant-numeric:tabular-nums}.tlb{font-size:13px;font-weight:700;fill:#241B1C;font-variant-numeric:tabular-nums}.q{font-size:13px;fill:#4E4244}</style></defs>
+<rect x="0.5" y="0.5" width="999" height="757" rx="16" fill="#FFFFFF" stroke="#EEE4E4"/>
 <text x="36" y="56" class="title">精选标杆加速比（均相对各项目自身的基线）</text>
-<text x="36" y="84" class="sub">精选 14 / 32 个项目 · 8 个研究领域 · 全量交互式榜单见 ai4ai-for-anything.github.io</text>
+<text x="36" y="84" class="sub">精选 14 / 32 个项目 · 8 个领域</text>
 <rect x="36.0" y="106" width="12" height="12" rx="3" fill="#2a78d6"/>
 <text x="54.0" y="117" class="leg">语言模型</text>
 <rect x="132.0" y="106" width="12" height="12" rx="3" fill="#1baf7a"/>
@@ -27,13 +27,13 @@
 <text x="906.4" y="117" class="leg">社区案例</text>
 <text x="48" y="160" class="col" text-anchor="middle">#</text>
 <text x="78" y="160" class="col">项目</text>
-<text x="734" y="160" class="col" text-anchor="end">加速比</text>
-<text x="754" y="160" class="col">验证方式</text>
-<text x="862" y="160" class="col">亮点</text>
+<text x="730" y="160" class="col" text-anchor="end">加速比</text>
+<text x="794.0" y="160" class="col" text-anchor="middle">验证方式</text>
+<text x="886.0" y="160" class="col" text-anchor="middle">亮点</text>
 <rect x="28" y="176" width="944" height="22" rx="6" fill="#F8F1F1"/>
-<text x="40" y="192" class="sec">合入上游主干 &amp; RSI-Infra Bench 代表作 · 9 项</text>
+<text x="40" y="192" class="sec">合入上游 &amp; RSI-Infra Bench</text>
 <rect x="28" y="522" width="944" height="22" rx="6" fill="#F8F1F1"/>
-<text x="40" y="538" class="sec">严格验证领域与跨芯片标杆 · 5 项（N0 逐位一致 / N1 统计等价）</text>
+<text x="40" y="538" class="sec">更多精选案例</text>
 <rect x="28" y="202" width="944" height="34" rx="6" fill="#FAF6F6"/>
 <rect x="28" y="270" width="944" height="34" rx="6" fill="#FAF6F6"/>
 <rect x="28" y="338" width="944" height="34" rx="6" fill="#FAF6F6"/>
@@ -44,152 +44,150 @@
 <rect x="28" y="684" width="944" height="34" rx="6" fill="#FAF6F6"/>
 <line x1="286.0" y1="202" x2="286.0" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="286.0" y1="548" x2="286.0" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="286.0" y="736" class="tick" text-anchor="middle">0×</text>
+<text x="286.0" y="738" class="tick" text-anchor="middle">0×</text>
 <line x1="354.8" y1="202" x2="354.8" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="354.8" y1="548" x2="354.8" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="354.8" y="736" class="tick" text-anchor="middle">2×</text>
+<text x="354.8" y="738" class="tick" text-anchor="middle">2×</text>
 <line x1="423.6" y1="202" x2="423.6" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="423.6" y1="548" x2="423.6" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="423.6" y="736" class="tick" text-anchor="middle">4×</text>
+<text x="423.6" y="738" class="tick" text-anchor="middle">4×</text>
 <line x1="492.4" y1="202" x2="492.4" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="492.4" y1="548" x2="492.4" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="492.4" y="736" class="tick" text-anchor="middle">6×</text>
+<text x="492.4" y="738" class="tick" text-anchor="middle">6×</text>
 <line x1="561.2" y1="202" x2="561.2" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="561.2" y1="548" x2="561.2" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="561.2" y="736" class="tick" text-anchor="middle">8×</text>
+<text x="561.2" y="738" class="tick" text-anchor="middle">8×</text>
 <line x1="630.0" y1="202" x2="630.0" y2="508" stroke="#F1EAEA" stroke-width="1"/>
 <line x1="630.0" y1="548" x2="630.0" y2="718" stroke="#F1EAEA" stroke-width="1"/>
-<text x="630.0" y="736" class="tick" text-anchor="middle">10×</text>
+<text x="630.0" y="738" class="tick" text-anchor="middle">10×</text>
 <line x1="320.4" y1="200" x2="320.4" y2="508" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
 <line x1="320.4" y1="546" x2="320.4" y2="718" stroke="#8C0000" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="325.4" y="160" class="tick" fill="#8C0000" style="fill:#8C0000">1× 基线</text>
 <text x="48" y="223.5" class="rank" text-anchor="middle">1</text>
 <circle cx="83" cy="219.0" r="5" fill="#eb6834"/>
 <text x="96" y="224.0" class="name">G-STAR</text>
-<path d="M291.0 212.0H493.6Q498.6 212.0 498.6 217.0V221.0Q498.6 226.0 493.6 226.0H291.0Q286.0 226.0 286.0 221.0V217.0Q286.0 212.0 291.0 212.0Z" fill="#eb6834" fill-opacity=".35"/>
-<path d="M291.0 212.0H379.6V226.0H291.0Q286.0 226.0 286.0 221.0V217.0Q286.0 212.0 291.0 212.0Z" fill="#eb6834"/>
-<text x="734" y="224.0" class="val" text-anchor="end">2.72–6.18×</text>
-<rect x="754" y="208.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="223.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="208.0" width="68" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="896.0" y="223.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
+<path d="M288.5 212.0H496.1Q498.6 212.0 498.6 214.5V223.5Q498.6 226.0 496.1 226.0H288.5Q286.0 226.0 286.0 223.5V214.5Q286.0 212.0 288.5 212.0Z" fill="#eb6834" fill-opacity=".35"/>
+<path d="M288.5 212.0H379.6V226.0H288.5Q286.0 226.0 286.0 223.5V214.5Q286.0 212.0 288.5 212.0Z" fill="#eb6834"/>
+<text x="730" y="224.0" class="val" text-anchor="end">2.72–6.18×</text>
+<rect x="754" y="208.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="223.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="208.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="886.0" y="223.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
 <text x="48" y="257.5" class="rank" text-anchor="middle">2</text>
 <circle cx="83" cy="253.0" r="5" fill="#333333"/>
 <text x="96" y="258.0" class="name">3DGS</text>
-<path d="M291.0 246.0H481.2Q486.2 246.0 486.2 251.0V255.0Q486.2 260.0 481.2 260.0H291.0Q286.0 260.0 286.0 255.0V251.0Q286.0 246.0 291.0 246.0Z" fill="#333333"/>
-<text x="734" y="258.0" class="val" text-anchor="end">5.82×</text>
-<rect x="754" y="242.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="257.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="242.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="257.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 246.0H483.7Q486.2 246.0 486.2 248.5V257.5Q486.2 260.0 483.7 260.0H288.5Q286.0 260.0 286.0 257.5V248.5Q286.0 246.0 288.5 246.0Z" fill="#333333"/>
+<text x="730" y="258.0" class="val" text-anchor="end">5.82×</text>
+<rect x="754" y="242.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="257.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="242.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="257.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="291.5" class="rank" text-anchor="middle">3</text>
 <circle cx="83" cy="287.0" r="5" fill="#1baf7a"/>
 <text x="96" y="292.0" class="name">LLaVA</text>
-<path d="M291.0 280.0H388.3Q393.3 280.0 393.3 285.0V289.0Q393.3 294.0 388.3 294.0H291.0Q286.0 294.0 286.0 289.0V285.0Q286.0 280.0 291.0 280.0Z" fill="#1baf7a"/>
-<text x="734" y="292.0" class="val" text-anchor="end">3.12×</text>
-<rect x="754" y="276.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="291.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="276.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="291.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 280.0H390.8Q393.3 280.0 393.3 282.5V291.5Q393.3 294.0 390.8 294.0H288.5Q286.0 294.0 286.0 291.5V282.5Q286.0 280.0 288.5 280.0Z" fill="#1baf7a"/>
+<text x="730" y="292.0" class="val" text-anchor="end">3.12×</text>
+<rect x="754" y="276.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="291.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="276.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="291.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="325.5" class="rank" text-anchor="middle">4</text>
 <circle cx="83" cy="321.0" r="5" fill="#1baf7a"/>
 <text x="96" y="326.0" class="name">LLaVA-OneVision-2</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="318.2" r="2.1"/><path d="M266.4 326.5Q266.8 321.6 269.6 321.6Q272.6 321.6 273.2 326.5Z"/></g><circle cx="265.0" cy="318.9" r="2.5"/><path d="M260.6 327.0Q261.0 322.4 265.0 322.4Q269.0 322.4 269.4 327.0Z"/></g>
-<path d="M291.0 314.0H384.2Q389.2 314.0 389.2 319.0V323.0Q389.2 328.0 384.2 328.0H291.0Q286.0 328.0 286.0 323.0V319.0Q286.0 314.0 291.0 314.0Z" fill="#1baf7a" fill-opacity=".35"/>
-<path d="M291.0 314.0H361.7V328.0H291.0Q286.0 328.0 286.0 323.0V319.0Q286.0 314.0 291.0 314.0Z" fill="#1baf7a"/>
-<text x="734" y="326.0" class="val" text-anchor="end">2.2–3.0×</text>
-<rect x="754" y="310.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="325.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="310.0" width="68" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="896.0" y="325.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
+<path d="M288.5 314.0H386.7Q389.2 314.0 389.2 316.5V325.5Q389.2 328.0 386.7 328.0H288.5Q286.0 328.0 286.0 325.5V316.5Q286.0 314.0 288.5 314.0Z" fill="#1baf7a" fill-opacity=".35"/>
+<path d="M288.5 314.0H361.7V328.0H288.5Q286.0 328.0 286.0 325.5V316.5Q286.0 314.0 288.5 314.0Z" fill="#1baf7a"/>
+<text x="730" y="326.0" class="val" text-anchor="end">2.2–3.0×</text>
+<rect x="754" y="310.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="325.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="310.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="886.0" y="325.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
 <text x="48" y="359.5" class="rank" text-anchor="middle">5</text>
 <circle cx="83" cy="355.0" r="5" fill="#6250d6"/>
 <text x="96" y="360.0" class="name">OpenWAM</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="352.2" r="2.1"/><path d="M266.4 360.5Q266.8 355.6 269.6 355.6Q272.6 355.6 273.2 360.5Z"/></g><circle cx="265.0" cy="352.9" r="2.5"/><path d="M260.6 361.0Q261.0 356.4 265.0 356.4Q269.0 356.4 269.4 361.0Z"/></g>
-<path d="M291.0 348.0H376.3Q381.3 348.0 381.3 353.0V357.0Q381.3 362.0 376.3 362.0H291.0Q286.0 362.0 286.0 357.0V353.0Q286.0 348.0 291.0 348.0Z" fill="#6250d6" fill-opacity=".35"/>
-<path d="M291.0 348.0H373.4V362.0H291.0Q286.0 362.0 286.0 357.0V353.0Q286.0 348.0 291.0 348.0Z" fill="#6250d6"/>
-<text x="734" y="360.0" class="val" text-anchor="end">2.54–2.77×</text>
-<rect x="754" y="344.0" width="68" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
-<text x="788.0" y="359.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">任务指标</text>
-<rect x="862" y="344.0" width="68" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
-<text x="896.0" y="359.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
+<path d="M288.5 348.0H378.8Q381.3 348.0 381.3 350.5V359.5Q381.3 362.0 378.8 362.0H288.5Q286.0 362.0 286.0 359.5V350.5Q286.0 348.0 288.5 348.0Z" fill="#6250d6" fill-opacity=".35"/>
+<path d="M288.5 348.0H373.4V362.0H288.5Q286.0 362.0 286.0 359.5V350.5Q286.0 348.0 288.5 348.0Z" fill="#6250d6"/>
+<text x="730" y="360.0" class="val" text-anchor="end">2.54–2.77×</text>
+<rect x="754" y="344.0" width="80" height="22" rx="11" fill="#EEF4FA" stroke="#D3E2F0"/>
+<text x="794.0" y="359.5" class="chip" text-anchor="middle" style="fill:#2F5F8A">任务指标</text>
+<rect x="848" y="344.0" width="76" height="22" rx="11" fill="#E7F8F1" stroke="#A7E3C9"/>
+<text x="886.0" y="359.5" class="chip" text-anchor="middle" style="fill:#0E7A53">合入上游</text>
 <text x="48" y="393.5" class="rank" text-anchor="middle">6</text>
 <circle cx="83" cy="389.0" r="5" fill="#2a78d6"/>
 <text x="96" y="394.0" class="name">YOCO</text>
-<path d="M291.0 382.0H373.2Q378.2 382.0 378.2 387.0V391.0Q378.2 396.0 373.2 396.0H291.0Q286.0 396.0 286.0 391.0V387.0Q286.0 382.0 291.0 382.0Z" fill="#2a78d6"/>
-<text x="734" y="394.0" class="val" text-anchor="end">2.68×</text>
-<rect x="754" y="378.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="393.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="378.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="393.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 382.0H375.7Q378.2 382.0 378.2 384.5V393.5Q378.2 396.0 375.7 396.0H288.5Q286.0 396.0 286.0 393.5V384.5Q286.0 382.0 288.5 382.0Z" fill="#2a78d6"/>
+<text x="730" y="394.0" class="val" text-anchor="end">2.68×</text>
+<rect x="754" y="378.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="393.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="378.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="393.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="427.5" class="rank" text-anchor="middle">7</text>
 <circle cx="83" cy="423.0" r="5" fill="#1baf7a"/>
 <text x="96" y="428.0" class="name">BAGEL</text>
-<path d="M291.0 416.0H367.0Q372.0 416.0 372.0 421.0V425.0Q372.0 430.0 367.0 430.0H291.0Q286.0 430.0 286.0 425.0V421.0Q286.0 416.0 291.0 416.0Z" fill="#1baf7a"/>
-<text x="734" y="428.0" class="val" text-anchor="end">2.50×</text>
-<rect x="754" y="412.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="427.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="412.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="427.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 416.0H369.5Q372.0 416.0 372.0 418.5V427.5Q372.0 430.0 369.5 430.0H288.5Q286.0 430.0 286.0 427.5V418.5Q286.0 416.0 288.5 416.0Z" fill="#1baf7a"/>
+<text x="730" y="428.0" class="val" text-anchor="end">2.50×</text>
+<rect x="754" y="412.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="427.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="412.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="427.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="461.5" class="rank" text-anchor="middle">8</text>
 <circle cx="83" cy="457.0" r="5" fill="#1baf7a"/>
 <text x="96" y="462.0" class="name">R3</text>
-<path d="M291.0 450.0H363.9Q368.9 450.0 368.9 455.0V459.0Q368.9 464.0 363.9 464.0H291.0Q286.0 464.0 286.0 459.0V455.0Q286.0 450.0 291.0 450.0Z" fill="#1baf7a"/>
-<text x="734" y="462.0" class="val" text-anchor="end">2.41×</text>
-<rect x="754" y="446.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.0" y="461.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
-<rect x="862" y="446.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="461.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 450.0H366.4Q368.9 450.0 368.9 452.5V461.5Q368.9 464.0 366.4 464.0H288.5Q286.0 464.0 286.0 461.5V452.5Q286.0 450.0 288.5 450.0Z" fill="#1baf7a"/>
+<text x="730" y="462.0" class="val" text-anchor="end">2.41×</text>
+<rect x="754" y="446.0" width="80" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="794.0" y="461.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
+<rect x="848" y="446.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="461.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="495.5" class="rank" text-anchor="middle">9</text>
 <circle cx="83" cy="491.0" r="5" fill="#2a78d6"/>
 <text x="96" y="496.0" class="name">NanoChat</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="488.2" r="2.1"/><path d="M266.4 496.5Q266.8 491.6 269.6 491.6Q272.6 491.6 273.2 496.5Z"/></g><circle cx="265.0" cy="488.9" r="2.5"/><path d="M260.6 497.0Q261.0 492.4 265.0 492.4Q269.0 492.4 269.4 497.0Z"/></g>
-<path d="M291.0 484.0H324.3Q329.3 484.0 329.3 489.0V493.0Q329.3 498.0 324.3 498.0H291.0Q286.0 498.0 286.0 493.0V489.0Q286.0 484.0 291.0 484.0Z" fill="#2a78d6"/>
-<text x="734" y="496.0" class="val" text-anchor="end">1.26×</text>
-<rect x="754" y="480.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="495.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="480.0" width="54" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
-<text x="889.0" y="495.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
+<path d="M288.5 484.0H326.8Q329.3 484.0 329.3 486.5V495.5Q329.3 498.0 326.8 498.0H288.5Q286.0 498.0 286.0 495.5V486.5Q286.0 484.0 288.5 484.0Z" fill="#2a78d6"/>
+<text x="730" y="496.0" class="val" text-anchor="end">1.26×</text>
+<rect x="754" y="480.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="495.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="480.0" width="76" height="22" rx="11" fill="#FDF0ED" stroke="#F0C5BC"/>
+<text x="886.0" y="495.5" class="chip" text-anchor="middle" style="fill:#8C0000">Bench</text>
 <text x="48" y="569.5" class="rank" text-anchor="middle">10</text>
 <circle cx="83" cy="565.0" r="5" fill="#6250d6"/>
 <text x="96" y="570.0" class="name">Motus</text>
-<path d="M291.0 558.0H610.9Q615.9 558.0 615.9 563.0V567.0Q615.9 572.0 610.9 572.0H291.0Q286.0 572.0 286.0 567.0V563.0Q286.0 558.0 291.0 558.0Z" fill="#6250d6"/>
-<text x="734" y="570.0" class="val" text-anchor="end">9.59×</text>
-<rect x="754" y="554.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.0" y="569.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
+<path d="M288.5 558.0H613.4Q615.9 558.0 615.9 560.5V569.5Q615.9 572.0 613.4 572.0H288.5Q286.0 572.0 286.0 569.5V560.5Q286.0 558.0 288.5 558.0Z" fill="#6250d6"/>
+<text x="730" y="570.0" class="val" text-anchor="end">9.59×</text>
+<rect x="754" y="554.0" width="80" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="794.0" y="569.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
 <text x="48" y="603.5" class="rank" text-anchor="middle">11</text>
 <circle cx="83" cy="599.0" r="5" fill="#eb6834"/>
 <text x="96" y="604.0" class="name">RAE</text>
-<path d="M291.0 592.0H467.3Q472.3 592.0 472.3 597.0V601.0Q472.3 606.0 467.3 606.0H291.0Q286.0 606.0 286.0 601.0V597.0Q286.0 592.0 291.0 592.0Z" fill="#eb6834"/>
-<text x="734" y="604.0" class="val" text-anchor="end">5.41×</text>
-<rect x="754" y="588.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="603.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<path d="M288.5 592.0H469.8Q472.3 592.0 472.3 594.5V603.5Q472.3 606.0 469.8 606.0H288.5Q286.0 606.0 286.0 603.5V594.5Q286.0 592.0 288.5 592.0Z" fill="#eb6834"/>
+<text x="730" y="604.0" class="val" text-anchor="end">5.41×</text>
+<rect x="754" y="588.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="603.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
 <text x="48" y="637.5" class="rank" text-anchor="middle">12</text>
 <circle cx="83" cy="633.0" r="5" fill="#eda100"/>
 <text x="96" y="638.0" class="name">Wan2.2-VSA</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="630.2" r="2.1"/><path d="M266.4 638.5Q266.8 633.6 269.6 633.6Q272.6 633.6 273.2 638.5Z"/></g><circle cx="265.0" cy="630.9" r="2.5"/><path d="M260.6 639.0Q261.0 634.4 265.0 634.4Q269.0 634.4 269.4 639.0Z"/></g>
-<path d="M291.0 626.0H462.7Q467.7 626.0 467.7 631.0V635.0Q467.7 640.0 462.7 640.0H291.0Q286.0 640.0 286.0 635.0V631.0Q286.0 626.0 291.0 626.0Z" fill="#eda100"/>
-<text x="734" y="638.0" class="val" text-anchor="end">5.28×</text>
-<rect x="754" y="622.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="637.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<rect x="862" y="622.0" width="47" height="22" rx="11" fill="#FFF7E6" stroke="#F0D59B"/>
-<text x="885.4" y="637.5" class="chip" text-anchor="middle" style="fill:#9A6200">MUSA</text>
+<path d="M288.5 626.0H465.2Q467.7 626.0 467.7 628.5V637.5Q467.7 640.0 465.2 640.0H288.5Q286.0 640.0 286.0 637.5V628.5Q286.0 626.0 288.5 626.0Z" fill="#eda100"/>
+<text x="730" y="638.0" class="val" text-anchor="end">5.28×</text>
+<rect x="754" y="622.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="637.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
+<rect x="848" y="622.0" width="76" height="22" rx="11" fill="#FFF7E6" stroke="#F0D59B"/>
+<text x="886.0" y="637.5" class="chip" text-anchor="middle" style="fill:#9A6200">MUSA</text>
 <text x="48" y="671.5" class="rank" text-anchor="middle">13</text>
 <circle cx="83" cy="667.0" r="5" fill="#087f86"/>
 <text x="96" y="672.0" class="name">RF-DETR-Seg</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="664.2" r="2.1"/><path d="M266.4 672.5Q266.8 667.6 269.6 667.6Q272.6 667.6 273.2 672.5Z"/></g><circle cx="265.0" cy="664.9" r="2.5"/><path d="M260.6 673.0Q261.0 668.4 265.0 668.4Q269.0 668.4 269.4 673.0Z"/></g>
-<path d="M291.0 660.0H389.8Q394.8 660.0 394.8 665.0V669.0Q394.8 674.0 389.8 674.0H291.0Q286.0 674.0 286.0 669.0V665.0Q286.0 660.0 291.0 660.0Z" fill="#087f86"/>
-<text x="734" y="672.0" class="val" text-anchor="end">3.16×</text>
-<rect x="754" y="656.0" width="68" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
-<text x="788.0" y="671.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
+<path d="M288.5 660.0H392.3Q394.8 660.0 394.8 662.5V671.5Q394.8 674.0 392.3 674.0H288.5Q286.0 674.0 286.0 671.5V662.5Q286.0 660.0 288.5 660.0Z" fill="#087f86"/>
+<text x="730" y="672.0" class="val" text-anchor="end">3.16×</text>
+<rect x="754" y="656.0" width="80" height="22" rx="11" fill="#FBEAEA" stroke="#E7C2C2"/>
+<text x="794.0" y="671.5" class="chip" text-anchor="middle" style="fill:#8C0000">逐位一致</text>
 <text x="48" y="705.5" class="rank" text-anchor="middle">14</text>
 <circle cx="83" cy="701.0" r="5" fill="#e87ba4"/>
 <text x="96" y="706.0" class="name">State</text>
 <g fill="#867678"><g fill-opacity=".5"><circle cx="269.6" cy="698.2" r="2.1"/><path d="M266.4 706.5Q266.8 701.6 269.6 701.6Q272.6 701.6 273.2 706.5Z"/></g><circle cx="265.0" cy="698.9" r="2.5"/><path d="M260.6 707.0Q261.0 702.4 265.0 702.4Q269.0 702.4 269.4 707.0Z"/></g>
-<path d="M291.0 694.0H338.6Q343.6 694.0 343.6 699.0V703.0Q343.6 708.0 338.6 708.0H291.0Q286.0 708.0 286.0 703.0V699.0Q286.0 694.0 291.0 694.0Z" fill="#e87ba4"/>
-<text x="734" y="706.0" class="val" text-anchor="end">1.68×</text>
-<rect x="754" y="690.0" width="68" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
-<text x="788.0" y="705.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
-<text x="36" y="768" class="foot">优先展示合入上游主干与 RSI-Infra Bench 代表作（覆盖全部 8 个领域）· 全部 32 个项目见官网交互式榜单与 docs/results</text>
-<text x="36" y="788" class="foot">3DGS、LLaVA、YOCO、BAGEL、R3、NanoChat：RSI-Infra Bench 最好成绩 · G-STAR、LLaVA-OneVision-2、OpenWAM：已合入上游主干。</text>
+<path d="M288.5 694.0H341.1Q343.6 694.0 343.6 696.5V705.5Q343.6 708.0 341.1 708.0H288.5Q286.0 708.0 286.0 705.5V696.5Q286.0 694.0 288.5 694.0Z" fill="#e87ba4"/>
+<text x="730" y="706.0" class="val" text-anchor="end">1.68×</text>
+<rect x="754" y="690.0" width="80" height="22" rx="11" fill="#F3F0F0" stroke="#E4DCDC"/>
+<text x="794.0" y="705.5" class="chip" text-anchor="middle" style="fill:#4E4244">统计等价</text>
 </svg>
