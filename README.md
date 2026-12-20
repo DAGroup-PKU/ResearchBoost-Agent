@@ -26,6 +26,7 @@
 
 ## News
 
+- <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-20** · **Gemini 4 Helium** (#2) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 21 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-16** · **DeepSeek V4.1 Flash-1214** (#8) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 20 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-13** · **GPT-6.3 Astra** (#4) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 19 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-03** · **MiniMax M4** (#7) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 18 models. **RSI-Infra Bench** has also been officially adopted by MiniMax to evaluate **MiniMax M4**'s RSI-Infra capability.
@@ -44,7 +45,7 @@
 
 #### Score vs. API cost
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. DeepSeek V4.1 Flash-1214 is on the Pareto frontier at 25.94 ECI and $121." width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. Gemini 4 Helium sits on the Pareto frontier at 41.25 ECI and $532." width="100%"></a>
 
 #### Per-Task
 
