@@ -54,6 +54,49 @@ What `goal/export_case_trace.sh` packages into `rba-trace/`:
 | `TRACE.md` | Human-readable summary of the run, telemetry, tool breakdown, and round timeline |
 | `sessions/*.sanitized.jsonl.gz` | Sanitized, gzip-compressed session JSONL from `home/.codex`, `home/.claude`, or `home/.gemini` |
 
+Expected `rba-trace/` layout inside your repository:
+
+```text
+Faster-YourProject/
+└── rba-trace/
+    ├── WORK_LOG.md                         # REQUIRED: full round-by-round log (incl. failed/OOM/rejected rounds)
+    ├── SUPERVISOR.md                       # Recommended: judge freeze, heartbeat audits, diff review
+    ├── final_check.json                    # REQUIRED: authoritative check --final verdict
+    ├── judge.sha256                        # Frozen judge manifest recorded before round 1
+    ├── FINAL.json                          # Final candidate tree & switch pointer
+    ├── TRACE.md                            # Auto-generated run summary & round table
+    ├── trace.json                          # Auto-generated machine-readable summary (schema: rba-trace@1)
+    └── sessions/
+        └── 01-<engine>.sanitized.jsonl.gz  # REQUIRED: full sanitized raw session trace (codex / claude / agy)
+```
+
+<details>
+<summary>Example auto-generated <code>rba-trace/TRACE.md</code> preview</summary>
+
+```markdown
+# `my-task` — ResearchBoost-Agent Optimization Trace
+
+## Run Summary
+
+| Field | Value |
+|---|---|
+| **Task** | `my-task` |
+| **Agent engine(s)** | `claude` |
+| **Model(s)** | `claude-opus-5-5` |
+| **Final check verdict** | `PASS` (`final=True`, tier `N1`, speedup **4.7973×**) |
+| **Frozen `evaluator_sha256`** | `758e79b1...` |
+| **Candidate `source_digest`** | `0e639be4...` |
+| **Session files exported** | `1` (`2956.6 KiB` gzipped from `13444.5 KiB`) |
+| **LLM requests** | `717` |
+| **Tool calls** | `719` (`Bash: 635`, `Read: 42`, `Write: 19`, ...) |
+
+## Sanitization Audit
+- **Redactions applied**: `{"path:generic": 9884, "secret:private_ip": 141, "truncated_blobs": 86}`
+- **Residual secret self-check**: `0 hits` (`PASS`)
+```
+
+</details>
+
 **Automatic security & size hygiene:**
 
 - Credential files (`auth.json`, `.credentials.json`, `antigravity-oauth-token`, `*.env`, `*.pem`, `*.key`) are never copied.
