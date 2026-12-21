@@ -9,7 +9,7 @@ Collects from a task workspace ($WORK/<task>):
   - Agent session JSONL traces from:
       * home/.codex/sessions/**/*.jsonl (Codex)
       * home/.claude/projects/**/*.jsonl (Claude Code)
-      * home/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl (Antigravity)
+      * home/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript_full.jsonl (Antigravity; falls back to transcript.jsonl)
       * any extra JSONL paths passed via --extra-session
 
 Automatically strips API keys, OAuth/JWT tokens, private IPs, and host/user paths,
@@ -290,15 +290,15 @@ def _discover_sessions(task_dir: Path, extra_sessions: list[str]) -> list[tuple[
     if claude_proj.is_dir():
         for p in sorted(claude_proj.rglob("*.jsonl")):
             add("claude", p)
-    # 3. Antigravity (agy)
+    # 3. Antigravity (agy) — prefer lossless transcript_full.jsonl over compact transcript.jsonl
     agy_brain = home / ".gemini" / "antigravity-cli" / "brain"
     if agy_brain.is_dir():
         for conv in sorted(agy_brain.iterdir()):
             logs = conv / ".system_generated" / "logs"
-            if (logs / "transcript.jsonl").is_file():
-                add("agy", logs / "transcript.jsonl")
-            elif (logs / "transcript_full.jsonl").is_file():
+            if (logs / "transcript_full.jsonl").is_file():
                 add("agy", logs / "transcript_full.jsonl")
+            elif (logs / "transcript.jsonl").is_file():
+                add("agy", logs / "transcript.jsonl")
 
     # 4. Explicit --extra-session files or dirs
     for raw in extra_sessions:
@@ -307,6 +307,8 @@ def _discover_sessions(task_dir: Path, extra_sessions: list[str]) -> list[tuple[
             add(_detect_engine_from_jsonl(p), p)
         elif p.is_dir():
             for child in sorted(p.rglob("*.jsonl")):
+                if child.name == "transcript.jsonl" and (child.parent / "transcript_full.jsonl").is_file():
+                    continue
                 add(_detect_engine_from_jsonl(child), child)
 
     return found
@@ -330,7 +332,13 @@ def _detect_engine_from_jsonl(path: Path) -> str:
                     return "codex"
                 if "sessionId" in rec or (t in {"user", "assistant", "system", "progress"} and "message" in rec):
                     return "claude"
-                if "stepIndex" in rec or "tool_calls" in rec or rec.get("role") in {"model", "user", "assistant"}:
+                if (
+                    "stepIndex" in rec
+                    or "step_index" in rec
+                    or "tool_calls" in rec
+                    or t in {"PLANNER_RESPONSE", "USER_INPUT", "SYSTEM_MESSAGE", "GENERIC", "CHECKPOINT"}
+                    or rec.get("role") in {"model", "user", "assistant"}
+                ):
                     return "agy"
     except Exception:
         pass
@@ -454,11 +462,11 @@ def _parse_and_sanitize_session(
                                 tool_calls[str(block.get("name") or "tool")] += 1
 
             else:
-                # Antigravity (agy) transcript.jsonl or generic schema
+                # Antigravity (agy) transcript_full.jsonl / transcript.jsonl or generic schema
                 if rec.get("model"):
                     models.add(str(rec["model"]))
                 role = rec.get("role") or rec.get("author")
-                if role in {"model", "assistant"} or rec.get("tool_calls"):
+                if rtype == "PLANNER_RESPONSE" or role in {"model", "assistant"} or rec.get("tool_calls"):
                     llm_requests += 1
                 tcs = rec.get("tool_calls")
                 if isinstance(tcs, list):
@@ -469,9 +477,24 @@ def _parse_and_sanitize_session(
                 usage = rec.get("usage") if isinstance(rec.get("usage"), dict) else {}
                 if usage:
                     input_tokens += int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
-                    cached_input_tokens += int(usage.get("cached_input_tokens") or usage.get("cached_tokens") or 0)
+                    cached_input_tokens += int(
+                        usage.get("cached_input_tokens")
+                        or usage.get("cache_read_tokens")
+                        or usage.get("cached_tokens")
+                        or 0
+                    )
                     output_tokens += int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
                     reasoning_tokens += int(usage.get("reasoning_tokens") or usage.get("thinking_tokens") or 0)
+                else:
+                    input_tokens += int(rec.get("input_tokens") or rec.get("prompt_tokens") or 0)
+                    cached_input_tokens += int(
+                        rec.get("cache_read_tokens")
+                        or rec.get("cached_input_tokens")
+                        or rec.get("cached_tokens")
+                        or 0
+                    )
+                    output_tokens += int(rec.get("output_tokens") or rec.get("completion_tokens") or 0)
+                    reasoning_tokens += int(rec.get("reasoning_tokens") or rec.get("thinking_tokens") or 0)
 
             clean_rec = sanitizer.sanitize_obj(rec, max_str_bytes=max_tool_bytes)
             fout.write(json.dumps(clean_rec, ensure_ascii=False) + "\n")

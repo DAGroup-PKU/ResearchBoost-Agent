@@ -193,6 +193,65 @@ class ExportCaseTraceTests(unittest.TestCase):
             self.assertEqual(trace["telemetry"]["tool_calls_total"], 2)
             self.assertEqual(trace["telemetry"]["elapsed_minutes"], 20.0)
 
+    def test_agy_prefers_transcript_full_and_parses_top_level_tokens(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+            t = _seed_common_workspace(work, "demo-agy-full")
+            logs = t / "home" / ".gemini" / "antigravity-cli" / "brain" / "conv-full" / ".system_generated" / "logs"
+            logs.mkdir(parents=True)
+            compact_lines = [
+                {"step_index": 0, "created_at": "2026-12-20T12:00:00Z", "type": "PLANNER_RESPONSE",
+                 "model": "gemini-4-neon-xhigh", "input_tokens": 1000, "cache_read_tokens": 5000, "output_tokens": 200,
+                 "truncated_fields": ["content"], "content": "COMPACT_TRUNCATED_MARKER"},
+            ]
+            full_payload = "FULL_LOSSLESS_PAYLOAD_" + ("Z" * 20_000)
+            full_lines = [
+                {"step_index": 0, "created_at": "2026-12-20T12:00:00Z", "type": "PLANNER_RESPONSE",
+                 "model": "gemini-4-neon-xhigh", "input_tokens": 1000, "cache_read_tokens": 5000, "output_tokens": 200,
+                 "tool_calls": [{"name": "run_command", "args": {"CommandLine": "echo hi"}}]},
+                {"step_index": 1, "created_at": "2026-12-20T12:15:00Z", "type": "GENERIC",
+                 "content": full_payload},
+                {"step_index": 2, "created_at": "2026-12-20T12:30:00Z", "type": "PLANNER_RESPONSE",
+                 "model": "gemini-4-neon-xhigh", "input_tokens": 2000, "cache_read_tokens": 8000, "output_tokens": 300,
+                 "content": "Final summary"},
+            ]
+            (logs / "transcript.jsonl").write_text("\n".join(json.dumps(x) for x in compact_lines) + "\n", encoding="utf-8")
+            (logs / "transcript_full.jsonl").write_text("\n".join(json.dumps(x) for x in full_lines) + "\n", encoding="utf-8")
+
+            res = subprocess.run([str(SCRIPT), str(t)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self._assert_no_leaks(t / "rba-trace", t / "demo-agy-full-rba-trace.tar.gz")
+            trace = json.loads((t / "rba-trace" / "trace.json").read_text(encoding="utf-8"))
+            self.assertEqual(trace["engines"], ["agy"])
+            self.assertEqual(trace["models"], ["gemini-4-neon-xhigh"])
+            self.assertEqual(trace["telemetry"]["session_count"], 1)
+            self.assertEqual(trace["telemetry"]["llm_requests"], 2)
+            self.assertEqual(trace["telemetry"]["input_tokens"], 3000)
+            self.assertEqual(trace["telemetry"]["cached_input_tokens"], 13000)
+            self.assertEqual(trace["telemetry"]["output_tokens"], 500)
+            self.assertEqual(trace["telemetry"]["tool_calls_by_name"]["run_command"], 1)
+            self.assertEqual(trace["telemetry"]["elapsed_minutes"], 30.0)
+            decompressed = gzip.open(t / "rba-trace" / "sessions" / "01-agy.sanitized.jsonl.gz", "rt", encoding="utf-8").read()
+            self.assertIn(full_payload, decompressed)
+            self.assertNotIn("COMPACT_TRUNCATED_MARKER", decompressed)
+
+            # Passing an external logs dir via --extra-session must also skip compact transcript.jsonl
+            extra_logs = work / "external_agy_logs"
+            extra_logs.mkdir(parents=True)
+            (extra_logs / "transcript.jsonl").write_text("\n".join(json.dumps(x) for x in compact_lines) + "\n", encoding="utf-8")
+            (extra_logs / "transcript_full.jsonl").write_text("\n".join(json.dumps(x) for x in full_lines) + "\n", encoding="utf-8")
+            extra_out = t / "rba-trace-extra"
+            res2 = subprocess.run(
+                [str(SCRIPT), str(t), "--out", str(extra_out), "--extra-session", str(extra_logs)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res2.returncode, 0, res2.stderr)
+            trace2 = json.loads((extra_out / "trace.json").read_text(encoding="utf-8"))
+            self.assertEqual(trace2["telemetry"]["session_count"], 2)
+            decompressed2 = gzip.open(extra_out / "sessions" / "02-agy.sanitized.jsonl.gz", "rt", encoding="utf-8").read()
+            self.assertIn(full_payload, decompressed2)
+            self.assertNotIn("COMPACT_TRUNCATED_MARKER", decompressed2)
+
 
 if __name__ == "__main__":
     unittest.main()
