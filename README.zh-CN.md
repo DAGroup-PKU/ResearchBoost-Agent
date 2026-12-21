@@ -234,11 +234,11 @@
 
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img src="docs/assets/readme/bench-banner-en.jpg" alt="RSI-Infra Bench：agent 能让真实训练快多少？" width="100%"></a>
 
-把 RBA 的冻结评测程序变成考 agent 本身的基准。**[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 给编码 agent 一个真实训练任务、1–4 张 Hopper GPU 和 10 小时，评测程序只接受训练不变、速度更快的改动。预览版有 8 道题、21 个模型，基于 [Harbor](https://pypi.org/project/harbor/0.24.0/) 运行。
+把 RBA 的冻结评测程序变成考 agent 本身的基准。**[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 给编码 agent 一个真实训练任务、1–4 张 Hopper GPU 和 10 小时，评测程序只接受训练不变、速度更快的改动。预览版有 8 道题、22 个模型，基于 [Harbor](https://pypi.org/project/harbor/0.24.0/) 运行。
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html"><img src="docs/assets/readme/bench-leaderboard-en.png" alt="RSI-Infra Bench 预览版综合分数（ECI；Claude Opus 5.5 = 40，Kimi k3.1-pro = 10）：Gemini 4 Neon 43.34, Gemini 4 Helium 41.25, Claude Opus 5.5 40.00, Claude Sonnet 5.5 36.67, GPT-6.3 Astra 35.29, Gemini 4 Carbon 31.99, Gemini 4 Hydrogen 31.85, GPT-6.2 Astra 28.54, DeepSeek V4.1 Flash-1214 26.56, MiniMax M4 22.68, GPT-6.2 Sol 22.32, GLM-5.4 20.88, MiniMax M3.1 Flash 20.60, Claude Haiku 5.5 19.76, Qwen4-Max 15.54, Step-5 Preview 14.64, DeepSeek V4.1 Flash-1017 14.27, GLM-5.3 13.78, GPT-6 Astra (suspected nerf) 13.25, Kimi k3.1-pro 10.00, Hy4 2.43" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html"><img src="docs/assets/readme/bench-leaderboard-en.png" alt="RSI-Infra Bench 预览版综合分数（ECI；Claude Opus 5.5 = 40，Kimi k3.1-pro = 10）：Gemini 4 Neon 43.25, Gemini 4 Helium 41.22, Claude Opus 5.5 40.00, Claude Sonnet 5.5 36.61, GPT-6.3 Astra 35.22, Gemini 4 Hydrogen 32.11, Gemini 4 Carbon 32.06, GPT-6.2 Astra 28.62, DeepSeek V4.1 Flash-1214 26.57, MiniMax M4 22.70, GPT-6.2 Sol 22.43, GLM-5.4 20.88, MiniMax M3.1 Flash 20.70, Claude Haiku 5.5 19.91, Qwen4-Max 15.54, Step-5 Preview 14.61, DeepSeek V4.1 Flash-1017 14.25, GLM-5.3 13.85, GPT-6 Astra (suspected nerf) 13.47, Qwen4-35B-A3B 11.28, Kimi k3.1-pro 10.00, Hy4 2.29" width="100%"></a>
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench 综合分数与 API 费用的帕累托前沿，Gemini 4 Helium 得分 41.25，费用 532 美元" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench 综合分数与 API 费用的帕累托前沿，Qwen4-35B-A3B 得分 11.28，费用 15 美元" width="100%"></a>
 
 <p align="center">
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench"><img src="docs/assets/readme/button-bench-run-zh.png" alt="基准与运行方法（英文）" height="56"></a>
