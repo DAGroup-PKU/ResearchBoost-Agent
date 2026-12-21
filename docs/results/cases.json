@@ -1,7 +1,7 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 39,
+  "total_projects": 40,
   "total_domains": 8,
   "max_speedup": 14.7124,
   "max_speedup_label": "14.71×",
@@ -44,7 +44,7 @@
       "name_zh": "具身智能",
       "color": "#6250d6",
       "report_file": "embodied-ai.md",
-      "count": 5
+      "count": 6
     },
     {
       "id": "sci",
@@ -855,6 +855,40 @@
       "agent_trace_url": null,
       "issue": null,
       "report_url": "docs/results/3d-reconstruction.md#faster-vggt"
+    },
+    {
+      "slug": "faster-rlinf",
+      "project": "Faster-RLinf",
+      "short_name": "RLinf",
+      "domain": "emb",
+      "domain_en": "Embodied AI",
+      "domain_zh": "具身智能",
+      "speedup": [
+        1.57,
+        2.18
+      ],
+      "speedup_lo": 1.57,
+      "speedup_hi": 2.18,
+      "speedup_label": "1.57–2.18×",
+      "tier": "N0",
+      "validation": "bitwise",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/xiwen1/faster-rlinf",
+      "contributor": "xiwen1",
+      "is_community": true,
+      "upstream_pr": null,
+      "is_upstream_merged": false,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": false,
+      "hardware": "1 × NVIDIA B200 per run, at the per-GPU load of the stock 8-GPU configuration",
+      "workload_en": "RLinf embodied RL training · π0.5, GR00T N1.5, OpenVLA-OFT on LIBERO",
+      "workload_zh": "RLinf 具身强化学习训练 · π0.5、GR00T N1.5、OpenVLA-OFT（LIBERO）",
+      "trace_url": "https://github.com/xiwen1/faster-rlinf/blob/main/rba-trace/WORK_LOG.md",
+      "agent_trace_url": "https://github.com/xiwen1/faster-rlinf/tree/main/rba-trace",
+      "issue": 26,
+      "report_url": "docs/results/embodied-ai.md#faster-rlinf"
     },
     {
       "slug": "faster-selfforcing",
