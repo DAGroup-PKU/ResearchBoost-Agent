@@ -21,6 +21,7 @@ domains:
   report_file: multimodal.md
   report_link_en: Measurement setup & validation →
   report_link_zh: 实验设置与验证记录（英文） →
+  card_featured_slug: faster-llava
 - id: img
   name_en: Image Generation
   name_zh: 图像生成
