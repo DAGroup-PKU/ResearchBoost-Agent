@@ -78,7 +78,7 @@ domains:
   report_link_en: Measurement setup, image quality & validation →
   report_link_zh: 实验设置、画质与验证记录（英文） →
   report_intro: |
-    Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT is contributed by [@SuperFCR](https://github.com/SuperFCR) on one NVIDIA A100-SXM4-80GB with a frozen-judge four-gate `PASS` and end-to-end training/validation verification. Judge statuses are listed below.
+    Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT ([@SuperFCR](https://github.com/SuperFCR)) and Faster-4DGaussians ([@Tzy010822](https://github.com/Tzy010822)) are verified on one NVIDIA A100-SXM4-80GB with frozen-judge four-gate `PASS` and full end-to-end training/validation runs. Judge statuses are listed below.
   extra_sections:
   - after: pidg
     heading: Reproduction

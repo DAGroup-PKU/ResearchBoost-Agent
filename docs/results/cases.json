@@ -1,10 +1,10 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 35,
+  "total_projects": 36,
   "total_domains": 8,
-  "max_speedup": 9.59,
-  "max_speedup_label": "9.59×",
+  "max_speedup": 14.7124,
+  "max_speedup_label": "14.71×",
   "domains": [
     {
       "id": "llm",
@@ -60,7 +60,7 @@
       "name_zh": "三维重建",
       "color": "#333333",
       "report_file": "3d-reconstruction.md",
-      "count": 4
+      "count": 5
     },
     {
       "id": "cv",
@@ -72,6 +72,37 @@
     }
   ],
   "cases": [
+    {
+      "slug": "faster-4dgaussians",
+      "project": "Faster-4DGaussians",
+      "short_name": "4DGaussians",
+      "domain": "3d",
+      "domain_en": "3D Reconstruction",
+      "domain_zh": "三维重建",
+      "speedup": 14.7124,
+      "speedup_lo": 14.7124,
+      "speedup_hi": 14.7124,
+      "speedup_label": "14.71×",
+      "tier": "N2",
+      "validation": "stat",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/Tzy010822/Faster-4DGaussians",
+      "contributor": "Tzy010822",
+      "is_community": true,
+      "upstream_pr": null,
+      "is_upstream_merged": false,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": false,
+      "hardware": "1 × NVIDIA A100-SXM4-80GB, CUDA 13.0, PyTorch 2.14.1+cu130, Python 3.13.16",
+      "workload_en": "4DGaussians training · D-NeRF (`bouncingballs` / `lego`, N2) & HyperNeRF (outside judge)",
+      "workload_zh": "4DGaussians 训练 · D-NeRF（`bouncingballs` / `lego`，N2）与 HyperNeRF（裁判范围外）",
+      "trace_url": "https://github.com/Tzy010822/Faster-4DGaussians/blob/main/rba-trace/WORK_LOG.md",
+      "agent_trace_url": "https://github.com/Tzy010822/Faster-4DGaussians/tree/main/rba-trace",
+      "issue": 56,
+      "report_url": "docs/results/3d-reconstruction.md#faster-4dgaussians"
+    },
     {
       "slug": "faster-motus",
       "project": "Faster-Motus",

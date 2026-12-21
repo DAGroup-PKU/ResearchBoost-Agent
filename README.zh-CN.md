@@ -90,7 +90,7 @@
 
 ## 亮点
 
-<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 9.59× 加速，覆盖八个研究领域：35 个项目，每个都与自身的基线对比。" width="100%"></a>
+<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 14.71× 加速，覆盖八个研究领域：36 个项目，每个都与自身的基线对比。" width="100%"></a>
 
 <a href="#快速开始"><img src="docs/assets/readme/card-prompt-zh.png" alt="在 Codex 或 Claude Code 里粘贴一段话；agent 自己找到代码，只问需要你决定的事，其余全部自己完成。" width="100%"></a>
 
@@ -100,11 +100,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 14 / 35 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 14 / 36 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **35 个项目**，或展开下方各领域表格。
+在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **36 个项目**，或展开下方各领域表格。
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -193,7 +193,7 @@
 </details>
 
 <details>
-<summary><strong>三维重建</strong> · 4 个项目 — 3DGS, Original 3DGS, PIDG, VGGT</summary>
+<summary><strong>三维重建</strong> · 5 个项目 — 3DGS, Original 3DGS, PIDG, VGGT, 4DGaussians</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
@@ -201,6 +201,7 @@
 | [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost)（[@HaoqinHong](https://github.com/HaoqinHong) 贡献） | Mip-NeRF360 · bonsai / bicycle / garden · 完整 30000 步原生流程 | 合计 **1.13×**；分场景 **1.07–1.29×** |
 | [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost)（[@HaoqinHong](https://github.com/HaoqinHong) 贡献） | dry_ice · 光流模块组 | **4.17×** |
 | [Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT)（[@SuperFCR](https://github.com/SuperFCR) 贡献） | VGGT-1B 微调 · Virtual KITTI 2.0.3 | **2.19×**（N2）/ **1.86×**（N1） |
+| [Faster-4DGaussians](https://github.com/Tzy010822/Faster-4DGaussians)（[@Tzy010822](https://github.com/Tzy010822) 贡献） | 4DGaussians 训练 · D-NeRF（`bouncingballs` / `lego`，N2）与 HyperNeRF（裁判范围外） | 稳态 **14.71×**（全程端到端 `~9.4–11.0×`） |
 
 [实验设置、画质与验证记录（英文） →](docs/results/3d-reconstruction.md)
 
@@ -283,8 +284,8 @@
 
 | 路径 | 内容 |
 |---|---|
-| [`cases/`](cases) | 全部 35 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
-| [`docs/results/`](docs/results) | 35 个项目的分类报告、测量范围与验证记录（英文） |
+| [`cases/`](cases) | 全部 36 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
+| [`docs/results/`](docs/results) | 36 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |
