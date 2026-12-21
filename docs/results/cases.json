@@ -1,7 +1,7 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 38,
+  "total_projects": 39,
   "total_domains": 8,
   "max_speedup": 14.7124,
   "max_speedup_label": "14.71×",
@@ -20,7 +20,7 @@
       "name_zh": "多模态模型",
       "color": "#1baf7a",
       "report_file": "multimodal.md",
-      "count": 5
+      "count": 6
     },
     {
       "id": "img",
@@ -102,6 +102,37 @@
       "agent_trace_url": "https://github.com/Tzy010822/Faster-4DGaussians/tree/main/rba-trace",
       "issue": 56,
       "report_url": "docs/results/3d-reconstruction.md#faster-4dgaussians"
+    },
+    {
+      "slug": "faster-qwen3vl",
+      "project": "Faster-qwen3vl",
+      "short_name": "Qwen3-VL",
+      "domain": "mllm",
+      "domain_en": "MLLM",
+      "domain_zh": "多模态模型",
+      "speedup": 11.051,
+      "speedup_lo": 11.051,
+      "speedup_hi": 11.051,
+      "speedup_label": "11.051×",
+      "tier": "N2",
+      "validation": "stat",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/Lau-pq/Faster-qwen3vl",
+      "contributor": "Lau-pq",
+      "is_community": true,
+      "upstream_pr": null,
+      "is_upstream_merged": false,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": false,
+      "hardware": "1 × NVIDIA L20 (48 GB)",
+      "workload_en": "Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA",
+      "workload_zh": "在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调",
+      "trace_url": "https://github.com/Lau-pq/Faster-qwen3vl/blob/main/rba-trace/WORK_LOG.md",
+      "agent_trace_url": "https://github.com/Lau-pq/Faster-qwen3vl/tree/main/rba-trace",
+      "issue": 48,
+      "report_url": "docs/results/multimodal.md#faster-qwen3vl"
     },
     {
       "slug": "faster-motus",

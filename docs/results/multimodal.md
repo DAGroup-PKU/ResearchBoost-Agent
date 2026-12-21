@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-5 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2) · [MetaQuery](#faster-metaquery)
+6 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2) · [MetaQuery](#faster-metaquery) · [Qwen3-VL](#faster-qwen3vl)
 
 ## Faster-LLaVA
 
@@ -98,3 +98,20 @@ Twelve commits change four files and leave the recipe unchanged. They compile th
 The correctness gates run with deterministic algorithms, under which PyTorch does not select cuDNN attention and the code skips coordinate-descent tuning. These two changes, about 0.11 s per step, are in the timing but were not exercised by gate 3. cuDNN attention was compared separately with an fp64 reference: its output error equals the original kernels' and its gradient error is 2.4e-3 against 2.9e-3. No training run longer than the 200-step trajectory was made.
 
 [Code & project README ↗](https://github.com/RuiyangSi/Faster-MetaQuery) · [Detailed evidence ↗](https://github.com/RuiyangSi/Faster-MetaQuery/blob/main/rba/README.md)
+
+## Faster-qwen3vl
+
+**Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA** · by [@Lau-pq](https://github.com/Lau-pq)
+
+| Item | Result |
+|---|---|
+| Speedup | **11.051×** |
+| Hardware | 1 × NVIDIA L20 (48 GB) |
+| Measurement scope | Steady-state optimizer updates, 2.8134 → 0.2546 s (reference → candidate → reference, 20 warm-up updates and three 32-update windows per run) |
+| Validation | Harbor PASS / N2 on both required seeds. All 625 gradient tensors matched synchronized execution in the multi-group regression. |
+
+The 11.051× speedup is relative to the case reference with micro-batch size 1, eight accumulation steps and gradient checkpointing enabled. The optimized trainer retains activations, fuses CUDA kernels, pairs compatible operations across examples and overlaps vision work with the decoder. It preserves per-example loss weighting. Grouping weight-gradient sums in FP32 changes BF16 rounding points (N2). Packing all eight examples together changed the loss and was rejected.
+
+After the 10-hour Opus 5.5 run, review uncovered a race across groups and a cuBLASLt accumulation bug. The reported replay includes both fixes and requires both seeds to pass. On shorter sequences on L20X, reviewers separately measured about 1.8× over upstream batch size 8 with checkpointing disabled and slightly different loss normalization. End-to-end training time and downstream quality were not measured.
+
+[Code & project README ↗](https://github.com/Lau-pq/Faster-qwen3vl) · [Work log ↗](https://github.com/Lau-pq/Faster-qwen3vl/blob/main/rba-trace/WORK_LOG.md) · [Optimization trace ↗](https://github.com/Lau-pq/Faster-qwen3vl/tree/main/rba-trace) · [Harbor verdict](https://github.com/Lau-pq/Faster-qwen3vl/blob/main/rba-trace/final_check.json) · [Judged source](https://github.com/Lau-pq/Faster-qwen3vl/tree/004c6df5f7ad0fe3e22873f46b7ea8dc92862e0a) · [Regression tests and controls](https://github.com/Lau-pq/Faster-qwen3vl/tree/main/audit) · [RBA case #48](https://github.com/DAGroup-PKU/ResearchBoost-Agent/issues/48)

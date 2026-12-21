@@ -90,7 +90,7 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 38 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 39 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -100,11 +100,11 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 15 of 38 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 15 of 39 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
-Browse all **38 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
+Browse all **39 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -122,7 +122,7 @@ Browse all **38 projects** with interactive filtering by **domain, track, chip e
 </details>
 
 <details>
-<summary><strong>MLLM</strong> · 5 projects — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery</summary>
+<summary><strong>MLLM</strong> · 6 projects — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery, Qwen3-VL</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
@@ -131,6 +131,7 @@ Browse all **38 projects** with interactive filtering by **domain, track, chip e
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL 7B-MoT Tree-RL | **2.41×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 2.08× released code |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | 4B SFT · one epoch · merged upstream | **2.2–3.0×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi) | MetaQuery-B text-to-image pretraining · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
+| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl) by [@Lau-pq](https://github.com/Lau-pq) | Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA | **11.051×** |
 
 [Measurement setup & validation →](docs/results/multimodal.md)
 
@@ -286,8 +287,8 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`cases/`](cases) | Single source of truth for all 38 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
-| [`docs/results/`](docs/results) | Results from 38 projects, grouped by domain, with measurement scope and validation records |
+| [`cases/`](cases) | Single source of truth for all 39 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
+| [`docs/results/`](docs/results) | Results from 39 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |

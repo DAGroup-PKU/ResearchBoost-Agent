@@ -90,7 +90,7 @@
 
 ## 亮点
 
-<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 14.71× 加速，覆盖八个研究领域：38 个项目，每个都与自身的基线对比。" width="100%"></a>
+<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 14.71× 加速，覆盖八个研究领域：39 个项目，每个都与自身的基线对比。" width="100%"></a>
 
 <a href="#快速开始"><img src="docs/assets/readme/card-prompt-zh.png" alt="在 Codex 或 Claude Code 里粘贴一段话；agent 自己找到代码，只问需要你决定的事，其余全部自己完成。" width="100%"></a>
 
@@ -100,11 +100,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 15 / 38 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 15 / 39 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **38 个项目**，或展开下方各领域表格。
+在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **39 个项目**，或展开下方各领域表格。
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -122,7 +122,7 @@
 </details>
 
 <details>
-<summary><strong>多模态模型</strong> · 5 个项目 — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery</summary>
+<summary><strong>多模态模型</strong> · 6 个项目 — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery, Qwen3-VL</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
@@ -131,6 +131,7 @@
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL-7B-MoT Tree-RL | **2.41×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 公开代码 2.08× |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | 4B 监督微调 · 一个 epoch · 已合入上游 | **2.2–3.0×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)（[@RuiyangSi](https://github.com/RuiyangSi) 贡献） | MetaQuery-B 文生图预训练 · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
+| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl)（[@Lau-pq](https://github.com/Lau-pq) 贡献） | 在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调 | **11.051×** |
 
 [实验设置与验证记录（英文） →](docs/results/multimodal.md)
 
@@ -286,8 +287,8 @@
 
 | 路径 | 内容 |
 |---|---|
-| [`cases/`](cases) | 全部 38 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
-| [`docs/results/`](docs/results) | 38 个项目的分类报告、测量范围与验证记录（英文） |
+| [`cases/`](cases) | 全部 39 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
+| [`docs/results/`](docs/results) | 39 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |

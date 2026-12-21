@@ -2,14 +2,14 @@
 
 [← ResearchBoost-Agent](../../README.md#results)
 
-**38 projects · 8 research domains**
+**39 projects · 8 research domains**
 
 Each report includes the workload, hardware, timing and validation results, with links to the project’s code and experiments.
 
 | Domain | Projects | Report |
 |---|---|---|
 | LLM | [NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat) by [@Bool1020](https://github.com/Bool1020), YOCO, [LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec) by [@Bool1020](https://github.com/Bool1020), [NextTransformer](https://github.com/kaikai23/Faster-NextTransformer) by [@kaikai23](https://github.com/kaikai23) | [Open report](llm.md) |
-| MLLM | LLaVA, BAGEL, R3, [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi) | [Open report](multimodal.md) |
+| MLLM | LLaVA, BAGEL, R3, [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi), [Qwen3-VL](https://github.com/Lau-pq/Faster-qwen3vl) by [@Lau-pq](https://github.com/Lau-pq) | [Open report](multimodal.md) |
 | Image Generation | [G-STAR](https://github.com/DAGroup-PKU/G-STAR), RAE, DMD2, JiT | [Open report](image-generation.md) |
 | Video Generation | [Wan2.2-VSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), [SANA-WM](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11), Self-Forcing, [ForgeWM](https://github.com/asdfo123/Faster-ForgeWM) by [@asdfo123](https://github.com/asdfo123), [MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3) by [@2018cx](https://github.com/2018cx) | [Open report](video-generation.md) |
 | Embodied AI | RoboTwin, Motus, FastWAM, [OpenWAM](https://github.com/OpenWAM-Official/OpenWAM#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI), [SuperMimic](https://github.com/hwbhwbhwb/Faster-SuperMimic) by [@hwbhwbhwb](https://github.com/hwbhwbhwb) | [Open report](embodied-ai.md) |
