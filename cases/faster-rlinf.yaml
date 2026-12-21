@@ -1,0 +1,31 @@
+project: Faster-RLinf
+short_name: RLinf
+domain: emb
+speedup: [1.57, 2.18]
+speedup_label: 1.57–2.18×
+tier: N0
+chip: NVIDIA
+repo_url: https://github.com/xiwen1/faster-rlinf
+contributor: xiwen1
+upstream_pr: null
+trace_url: https://github.com/xiwen1/faster-rlinf/blob/main/rba-trace/WORK_LOG.md
+agent_trace_url: https://github.com/xiwen1/faster-rlinf/tree/main/rba-trace
+issue: 26
+
+hardware: "1 × NVIDIA B200 per run, at the per-GPU load of the stock 8-GPU configuration"
+workload_en: "RLinf embodied RL training · π0.5, GR00T N1.5, OpenVLA-OFT on LIBERO"
+workload_zh: "RLinf 具身强化学习训练 · π0.5、GR00T N1.5、OpenVLA-OFT（LIBERO）"
+
+measurement_scope: "End-to-end steady-state training iteration (same-node simultaneous pair): π0.5 331.0 → 151.8 s (2.18×), GR00T N1.5 342.9 → 194.9 s (1.76×), OpenVLA-OFT 1,087.3 → 692.2 s (1.57×). Policy inference alone under four frozen judges (rollout-step P50, hidden offset): 1.59–2.97×"
+validation_summary: "Four frozen rollout judges PASS (Tier N0, bitwise identical) · changes made outside the judge loop checked bit for bit, component by component"
+summary: |
+  The headline number is end-to-end: upstream RLinf (`2348ece`, release v0.4) and Faster-RLinf ran at the same time on two idle GPUs of one node, each with the per-GPU share of the stock 8-GPU configuration (PPO for π0.5 on LIBERO-Object and GR00T N1.5 on LIBERO-Spatial, GRPO for OpenVLA-OFT on LIBERO-10). Not measured: runs on eight GPUs (cross-GPU communication of the trainer).
+
+  **Inside the judge loop: policy inference.** Claude Code agents (Claude Opus 5.5) optimized one RLinf rollout step per model, each under a judge frozen before the agent started (this repository's `numerics/` at `f27b8ff`, interleaved R C C R timing, and a bitwise N0 gate on every rollout output, the random-number state, and the trainer-side replay). Final verdicts on the published code, on a hidden observation offset: π0.5 **2.97×** (LIBERO `flow_sde`, batch 8; `eea0af04…`), π0.5 **1.59×** (ManiSkill `flow_noise`, batch 40; `ac3a4fcb…`), GR00T N1.5 **2.82×** (`03c948b7…`), and OpenVLA-OFT **1.70×** (`5000db98…`, batch 8). The published judges reproduce all four recorded hashes offline (`fetch_numerics.sh` + `localize.py verify`).
+
+  **Outside the judge loop: environment, terminal values, weight sync, offload.** These changes came afterwards, from profiling end-to-end training with the same kind of agent: a vectorized LIBERO step, parallel reset and reset prefetch, training videos composed off the critical path, reuse of repeated terminal value requests, dense GPU patch weight sync, and page-locked FSDP offload. All but the two offload changes are checked bit for bit against the upstream code path by dedicated scripts: environment observations, rewards, and training videos (5,392 SHA-256 digests over four epochs), reused terminal values with Python/NumPy/torch CPU/CUDA RNG state, and synced weights (including ±0.0 flips and NaN). In training, policy inference became 2.6–4.2× faster, environment stepping about 1.5× faster, environment resets moved off the critical path (78–161 s → under 1 s per iteration), OpenVLA-OFT weight sync went 54.6 → 29.2 s, and the training phase is unchanged. RLinf training is not reproducible run to run, so correctness rests on these component checks rather than on training curves.
+
+extra_links:
+  - ["Detailed evidence ↗", "https://github.com/xiwen1/faster-rlinf/blob/main/FASTER_RLINF.md"]
+  - ["Frozen judges ↗", "https://github.com/xiwen1/faster-rlinf/tree/main/faster_rlinf_bench/judges"]
+  - ["Trace summary ↗", "https://github.com/xiwen1/faster-rlinf/blob/main/rba-trace/TRACE.md"]
