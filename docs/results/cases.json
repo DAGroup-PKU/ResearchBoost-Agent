@@ -1,7 +1,7 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 37,
+  "total_projects": 38,
   "total_domains": 8,
   "max_speedup": 14.7124,
   "max_speedup_label": "14.71×",
@@ -36,7 +36,7 @@
       "name_zh": "视频生成",
       "color": "#eda100",
       "report_file": "video-generation.md",
-      "count": 4
+      "count": 5
     },
     {
       "id": "emb",
@@ -855,6 +855,40 @@
       "agent_trace_url": null,
       "issue": null,
       "report_url": "docs/results/video-generation.md#faster-selfforcing"
+    },
+    {
+      "slug": "faster-forgewm",
+      "project": "Faster-ForgeWM",
+      "short_name": "ForgeWM",
+      "domain": "vid",
+      "domain_en": "Video Generation",
+      "domain_zh": "视频生成",
+      "speedup": [
+        2.0094,
+        2.0632
+      ],
+      "speedup_lo": 2.0094,
+      "speedup_hi": 2.0632,
+      "speedup_label": "2.01–2.06×",
+      "tier": "N1",
+      "validation": "stat",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/asdfo123/Faster-ForgeWM",
+      "contributor": "asdfo123",
+      "is_community": true,
+      "upstream_pr": null,
+      "is_upstream_merged": false,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": false,
+      "hardware": "2 × NVIDIA H20 (Stage-1) / 4 × NVIDIA H20 (Stage-3 DMD)",
+      "workload_en": "Wan2.1-1.3B + ActionModule · Stage-1 TF (2× H20) / Stage-3 DMD (4× H20)",
+      "workload_zh": "Wan2.1-1.3B + ActionModule · Stage-1 TF（2× H20）/ Stage-3 DMD（4× H20）",
+      "trace_url": "https://github.com/asdfo123/Faster-ForgeWM-DMD/blob/main/rba-trace/WORK_LOG.md",
+      "agent_trace_url": "https://github.com/asdfo123/Faster-ForgeWM-DMD/tree/main/rba-trace",
+      "issue": 50,
+      "report_url": "docs/results/video-generation.md#faster-forgewm"
     },
     {
       "slug": "faster-minimax-h3",
