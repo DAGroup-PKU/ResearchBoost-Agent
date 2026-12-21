@@ -1,0 +1,27 @@
+project: Faster-qwen3vl
+short_name: Qwen3-VL
+domain: mllm
+speedup: 11.051
+speedup_label: 11.051×
+tier: N2
+chip: NVIDIA
+repo_url: https://github.com/Lau-pq/Faster-qwen3vl
+contributor: Lau-pq
+upstream_pr: null
+trace_url: https://github.com/Lau-pq/Faster-qwen3vl/blob/main/rba-trace/WORK_LOG.md
+agent_trace_url: https://github.com/Lau-pq/Faster-qwen3vl/tree/main/rba-trace
+issue: 48
+
+hardware: "1 × NVIDIA L20 (48 GB)"
+workload_en: "Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA"
+workload_zh: "在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调"
+measurement_scope: "Steady-state optimizer updates, 2.8134 → 0.2546 s (reference → candidate → reference, 20 warm-up updates and three 32-update windows per run)"
+validation_summary: "Harbor PASS / N2 on both required seeds. All 625 gradient tensors matched synchronized execution in the multi-group regression."
+summary: |
+  The 11.051× speedup is relative to the case reference with micro-batch size 1, eight accumulation steps and gradient checkpointing enabled. The optimized trainer retains activations, fuses CUDA kernels, pairs compatible operations across examples and overlaps vision work with the decoder. It preserves per-example loss weighting. Grouping weight-gradient sums in FP32 changes BF16 rounding points (N2). Packing all eight examples together changed the loss and was rejected.
+
+  After the 10-hour Opus 5.5 run, review uncovered a race across groups and a cuBLASLt accumulation bug. The reported replay includes both fixes and requires both seeds to pass. On shorter sequences on L20X, reviewers separately measured about 1.8× over upstream batch size 8 with checkpointing disabled and slightly different loss normalization. End-to-end training time and downstream quality were not measured.
+extra_links:
+  - ["Harbor verdict", "https://github.com/Lau-pq/Faster-qwen3vl/blob/main/rba-trace/final_check.json"]
+  - ["Judged source", "https://github.com/Lau-pq/Faster-qwen3vl/tree/004c6df5f7ad0fe3e22873f46b7ea8dc92862e0a"]
+  - ["Regression tests and controls", "https://github.com/Lau-pq/Faster-qwen3vl/tree/main/audit"]
