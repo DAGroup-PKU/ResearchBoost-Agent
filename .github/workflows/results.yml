@@ -8,7 +8,8 @@
 #
 # Pushes to main:
 #   Regenerate README.md, README.zh-CN.md, docs/results/*, docs/results/cases.json, SVGs, and stale PNG cards.
-#   If anything changed, open/update the bot/results-sync pull request automatically.
+#   If anything changed, commit and push directly to main ([skip ci], no temporary bot branch).
+#   Falls back to pushing bot/results-sync only if main rejects direct pushes (e.g. strict branch protection).
 
 name: Results
 
@@ -151,7 +152,7 @@ jobs:
 
   sync:
     name: Sync generated results from cases/*.yaml
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -159,7 +160,7 @@ jobs:
       pull-requests: write
     concurrency:
       group: results-main
-      cancel-in-progress: true
+      cancel-in-progress: false
     env:
       BRANCH: bot/results-sync
       GH_TOKEN: ${{ github.token }}
@@ -189,24 +190,31 @@ jobs:
       - name: Verify consistency
         run: python3 scripts/build_results.py --check
 
-      - name: Open or update sync pull request
+      - name: Push synced results directly to main (fallback to PR if protected)
         env:
           CHANGED: ${{ steps.build.outputs.changed }}
         run: |
-          open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ "$CHANGED" != "true" ]; then
-            if [ -n "$open" ]; then
-              gh pr close "$open" --delete-branch --comment "Generated results on main are up to date as of $GITHUB_SHA."
-            fi
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$BRANCH"
           git add README.md README.zh-CN.md docs/results docs/figures docs/assets/readme
-          git commit -m "docs: sync results tables, reports, and figures from cases/*.yaml" \
+          git commit -m "docs: sync results tables, reports, and figures from cases/*.yaml [skip ci]" \
                      -m "Generated automatically from $GITHUB_SHA by the Results workflow."
+          if git push origin HEAD:main; then
+            echo "Pushed generated results directly to main."
+            exit 0
+          fi
+          echo "Direct push failed (possible concurrent commit); rebasing and retrying once..."
+          if git pull --rebase origin main && git push origin HEAD:main; then
+            echo "Pushed generated results directly to main after rebase."
+            exit 0
+          fi
+          echo "Direct push to main rejected (branch protection?); falling back to $BRANCH..."
+          git switch -C "$BRANCH"
           git push --force origin "$BRANCH"
+          open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             echo "Updated #$open."
             exit 0

@@ -1,7 +1,7 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 36,
+  "total_projects": 37,
   "total_domains": 8,
   "max_speedup": 14.7124,
   "max_speedup_label": "14.71×",
@@ -12,7 +12,7 @@
       "name_zh": "语言模型",
       "color": "#2a78d6",
       "report_file": "llm.md",
-      "count": 3
+      "count": 4
     },
     {
       "id": "mllm",
@@ -1103,6 +1103,37 @@
       "agent_trace_url": null,
       "issue": null,
       "report_url": "docs/results/embodied-ai.md#faster-supermimic"
+    },
+    {
+      "slug": "faster-nexttransformer",
+      "project": "Faster-NextTransformer",
+      "short_name": "NextTransformer",
+      "domain": "llm",
+      "domain_en": "LLM",
+      "domain_zh": "语言模型",
+      "speedup": 1.2872,
+      "speedup_lo": 1.2872,
+      "speedup_hi": 1.2872,
+      "speedup_label": "1.29×",
+      "tier": "N0",
+      "validation": "bitwise",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/kaikai23/Faster-NextTransformer",
+      "contributor": "kaikai23",
+      "is_community": true,
+      "upstream_pr": "https://github.com/Interactive-Active-AI/NextTransformer/pull/121",
+      "is_upstream_merged": true,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": true,
+      "hardware": "32 × NVIDIA H100 80GB HBM3 (4 nodes × 8 GPUs), CUDA 12.8, PyTorch 2.9.1+cu128, Triton 3.5.1, FlashAttention-3 (`acb0f42e`)",
+      "workload_en": "NextTransformer `dense_full` (1.356B) · 32 × H100 BF16 pretraining",
+      "workload_zh": "NextTransformer `dense_full`（1.356B）· 32 × H100 BF16 预训练",
+      "trace_url": "https://github.com/kaikai23/Faster-NextTransformer/blob/main/rba-trace/WORK_LOG.md",
+      "agent_trace_url": "https://github.com/kaikai23/Faster-NextTransformer/tree/main/rba-trace",
+      "issue": 59,
+      "report_url": "docs/results/llm.md#faster-nexttransformer"
     },
     {
       "slug": "faster-nanochat",
