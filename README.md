@@ -131,7 +131,7 @@ Browse all **39 projects** with interactive filtering by **domain, track, chip e
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL 7B-MoT Tree-RL | **2.41×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 2.08× released code |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | 4B SFT · one epoch · merged upstream | **2.2–3.0×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi) | MetaQuery-B text-to-image pretraining · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
-| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl) by [@Lau-pq](https://github.com/Lau-pq) | Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA | **11.051×** |
+| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl) by [@Lau-pq](https://github.com/Lau-pq) | Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA | **11.05×** |
 
 [Measurement setup & validation →](docs/results/multimodal.md)
 

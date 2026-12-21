@@ -285,6 +285,11 @@ def load_catalog(cases_dir: Path = CASES_DIR) -> Catalog:
             _rounded(v, _places(s)) == Decimal(s) for v, s in zip((sp_lo, sp_hi), stated)
         ):
             errors.append(f"{rel}: speedup_label {sp_label!r} does not round from speedup {sp!r}")
+        elif any(_places(s) > 2 for s in stated):
+            errors.append(
+                f"{rel}: speedup_label {sp_label!r} must use at most 2 decimal places "
+                f"(e.g. {format_speedup_label(sp_lo, sp_hi)!r}, or omit speedup_label to auto-format)"
+            )
 
         tier = str(data.get("tier") or "").strip()
         if tier not in VALID_TIERS:

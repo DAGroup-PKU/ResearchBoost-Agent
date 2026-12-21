@@ -105,7 +105,7 @@ The correctness gates run with deterministic algorithms, under which PyTorch doe
 
 | Item | Result |
 |---|---|
-| Speedup | **11.051×** |
+| Speedup | **11.05×** |
 | Hardware | 1 × NVIDIA L20 (48 GB) |
 | Measurement scope | Steady-state optimizer updates, 2.8134 → 0.2546 s (reference → candidate → reference, 20 warm-up updates and three 32-update windows per run) |
 | Validation | Harbor PASS / N2 on both required seeds. All 625 gradient tensors matched synchronized execution in the multi-group regression. |

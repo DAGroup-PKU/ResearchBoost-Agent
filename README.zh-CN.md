@@ -131,7 +131,7 @@
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL-7B-MoT Tree-RL | **2.41×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 公开代码 2.08× |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | 4B 监督微调 · 一个 epoch · 已合入上游 | **2.2–3.0×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)（[@RuiyangSi](https://github.com/RuiyangSi) 贡献） | MetaQuery-B 文生图预训练 · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
-| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl)（[@Lau-pq](https://github.com/Lau-pq) 贡献） | 在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调 | **11.051×** |
+| [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl)（[@Lau-pq](https://github.com/Lau-pq) 贡献） | 在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调 | **11.05×** |
 
 [实验设置与验证记录（英文） →](docs/results/multimodal.md)
 

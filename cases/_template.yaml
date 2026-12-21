@@ -5,7 +5,7 @@
 project: Faster-YourProject
 # short_name: YourProject            # Optional; defaults to `project` with leading "Faster-" stripped
 domain: cv                           # llm | mllm | img | vid | emb | sci | 3d | cv | omni (or full domain name)
-speedup: 2.10                        # Number (e.g. 2.10) or [low, high] range (e.g. [2.2, 3.0])
+speedup: 2.10                        # Number (e.g. 2.10) or [low, high] range (e.g. [2.2, 3.0]); display label auto-formats to 2 decimals
 tier: N1                             # N0 | N1 | N2 | task | explore | manual
 chip: NVIDIA                         # NVIDIA | MUSA | Ascend
 repo_url: https://github.com/you/Faster-YourProject

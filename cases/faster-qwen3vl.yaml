@@ -2,7 +2,7 @@ project: Faster-qwen3vl
 short_name: Qwen3-VL
 domain: mllm
 speedup: 11.051
-speedup_label: 11.051×
+speedup_label: 11.05×
 tier: N2
 chip: NVIDIA
 repo_url: https://github.com/Lau-pq/Faster-qwen3vl

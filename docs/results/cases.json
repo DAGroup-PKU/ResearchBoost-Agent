@@ -113,7 +113,7 @@
       "speedup": 11.051,
       "speedup_lo": 11.051,
       "speedup_hi": 11.051,
-      "speedup_label": "11.051×",
+      "speedup_label": "11.05×",
       "tier": "N2",
       "validation": "stat",
       "estimate": false,
