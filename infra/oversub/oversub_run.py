@@ -113,7 +113,7 @@ def generate_profiles(out_dir: Path, sample_gpu: int, sizes: set[int]) -> dict[i
     for k in sorted(sizes):
         dst = out_dir / f"gpu_profile_{k}g.json"
         subprocess.run(
-            [sys.executable, str(prof_script), "--logical-gpus", str(k), "--sample-gpu", str(sample_gpu), "--out", str(dst)],
+            [sys.executable, str(prof_script), "--gpus", str(k), "--host-gpu", str(sample_gpu), "--out", str(dst)],
             check=True,
         )
         paths[k] = dst
@@ -318,11 +318,12 @@ def main() -> None:
                 cgroup_parent=cgroup_parent,
             )
 
+            worker_jobs_dir = work_dir / f"jobs-w{wid}"
             cmd = [
                 sys.executable,
                 str(REPO / "scripts" / "run_trials.py"),
                 "--env-file", str(w_env_file),
-                "--jobs-dir", str(work_dir / "jobs"),
+                "--jobs-dir", str(worker_jobs_dir),
                 "--job-prefix", f"ov2w{wid}",
                 "--harness", args.harness,
                 "--smoke" if args.smoke else "--full",
@@ -357,6 +358,11 @@ def main() -> None:
             th.start()
         for th in threads:
             th.join()
+        # Aggregate per-worker summary.txt and results.jsonl into work_dir
+        for fname in ("summary.txt", "results.jsonl"):
+            chunks = [p.read_text(encoding="utf-8") for p in sorted(work_dir.glob(f"jobs-w*/{fname}")) if p.is_file()]
+            if chunks:
+                (work_dir / fname).write_text("".join(chunks), encoding="utf-8")
     finally:
         if broker_proc is not None:
             broker_proc.terminate()

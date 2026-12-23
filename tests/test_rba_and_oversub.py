@@ -84,6 +84,7 @@ class TestOversubV2Broker(unittest.TestCase):
                     "--socket", str(sock_p),
                     "--gpus", "0,1",
                     "--state-dir", str(td_p / "state"),
+                    "--dry-run",
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
@@ -126,6 +127,29 @@ class TestOversubV2Broker(unittest.TestCase):
                 code, uq = req("POST", "/v1/unquarantine", {})
                 self.assertEqual(code, 200)
                 self.assertTrue(uq.get("ok"))
+
+                # CLI bridge checks: oversub_run.generate_profiles + gpu_claim.py status & run
+                spec_ov = importlib.util.spec_from_file_location("oversub_run_mod", ROOT / "infra/oversub/oversub_run.py")
+                ov_mod = importlib.util.module_from_spec(spec_ov)
+                spec_ov.loader.exec_module(ov_mod)
+                profs = ov_mod.generate_profiles(td_p / "profiles", 0, {1, 2})
+                self.assertEqual(json.loads(profs[2].read_text())["logical_gpu_count"], 2)
+
+                r_st = subprocess.run(
+                    [sys.executable, str(ROOT / "infra/oversub/gpu_claim.py"), "status", "--socket", str(sock_p)],
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn('"free_gpus"', r_st.stdout)
+
+                r_run = subprocess.run(
+                    [
+                        sys.executable, str(ROOT / "infra/oversub/gpu_claim.py"),
+                        "run", "--socket", str(sock_p), "--gpus", "1", "--kind", "eval",
+                        "--", sys.executable, "-c", "import os; assert os.environ.get('CUDA_VISIBLE_DEVICES') in ('0', '1')",
+                    ],
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertEqual(r_run.returncode, 0)
             finally:
                 proc.terminate()
                 proc.wait(timeout=5)

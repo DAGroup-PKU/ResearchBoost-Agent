@@ -54,10 +54,9 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("--socket", default=os.environ.get("GPU_LEASE_SOCK", "/run/gpu-lease/broker.sock"))
     r.add_argument("--gpus", type=int, default=1)
-    r.add_argument("--kind", default="eval", choices=("auto", "eval", "time", "profile", "final"))
+    r.add_argument("--kind", default="check", choices=("final", "check", "time", "profile", "auto", "smoke", "compile", "eval"))
     r.add_argument("--task", default="adhoc")
     r.add_argument("--owner", default=os.environ.get("GPU_CLAIM_OWNER", f"cli-{os.getpid()}"))
-    r.add_argument("--priority", type=int, default=100)
     r.add_argument("rest", nargs=argparse.REMAINDER)
 
     args = ap.parse_args()
@@ -81,16 +80,16 @@ def main() -> None:
             [
                 sys.executable,
                 str(acquire_py),
+                "--socket",
+                args.socket,
                 "--gpus",
                 str(args.gpus),
                 "--kind",
-                "eval" if args.kind == "final" else args.kind,
+                "check" if args.kind == "eval" else args.kind,
                 "--task",
                 args.task,
                 "--owner",
                 args.owner,
-                "--priority",
-                str(args.priority),
                 "--no-assert",
                 "--",
                 *cmd,
