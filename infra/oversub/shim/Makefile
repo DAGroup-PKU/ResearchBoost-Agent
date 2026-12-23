@@ -1,7 +1,7 @@
 CC ?= gcc
-PYTHON ?= python3.12
-REAL_LIBCUDA ?= /lib64/libcuda.so.1
-REAL_LIBNVML ?= /lib64/libnvidia-ml.so.1
+PYTHON ?= $(shell command -v python3 2>/dev/null || command -v python 2>/dev/null || echo python3)
+REAL_LIBCUDA ?= $(shell for p in /usr/lib/x86_64-linux-gnu/libcuda.so.1 /lib64/libcuda.so.1; do [ -e "$$p" ] && { echo "$$p"; break; }; done)
+REAL_LIBNVML ?= $(shell for p in /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1 /lib64/libnvidia-ml.so.1; do [ -e "$$p" ] && { echo "$$p"; break; }; done)
 BUILD_DIR := build
 
 CFLAGS := -O2 -fPIC -Wall -Wextra -Wno-unused-parameter -pthread

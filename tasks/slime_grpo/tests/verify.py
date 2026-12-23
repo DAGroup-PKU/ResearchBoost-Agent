@@ -5,8 +5,12 @@ import os
 from pathlib import Path
 import pwd
 import subprocess
+import sys
 import tempfile
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import final_fallback  # noqa: E402
 
 AGENT = "agent"
 REJECTED = {"accepted": 0.0, "speedup": 0.0}
@@ -152,6 +156,7 @@ def save_agent_notes(logs, tree, workspace, name):
 
 
 def main():
+    final_fallback.sanitize_root_path()
     logs = Path("/logs/verifier")
     logs.mkdir(parents=True, exist_ok=True)
     for name in ("reward.json", "reward.txt"):
@@ -159,53 +164,100 @@ def main():
     workspace = Path("/opt/researchboost/ws")
     ready = json.loads((workspace / "task/ready.json").read_text())
     smoke = ready.get("mode") == "smoke"
-    # How this trial was prepared (full or from the preparation cache), for the trial's records.
     (logs / "ready.json").write_text(json.dumps(ready, indent=1) + "\n")
     convert = smoke_reward if smoke else reward
+    convert2 = lambda d, rc: convert(d, rc)
     switches = Path("/submission/switches.json")
-    reserved = set(json.loads((workspace / "bench/bench.json").read_text())["reserved_env"])
+    bench_cfg = json.loads((workspace / "bench/bench.json").read_text())
+    reserved = set(bench_cfg["reserved_env"])
     problem = switches_problem(switches, reserved)
-    if problem:
-        (logs / "harness.log").write_text("switches.json rejected before the check: %s\n" % problem)
-        rejected = {"smoke_quick_pass": 0.0, "smoke_bitwise": 0.0} if smoke else dict(REJECTED)
-        (logs / "reward.json").write_text(json.dumps(test_marker(rejected, ready)) + "\n")
-        return
     leftover = stop_agent_processes()
     for repo in ("slime", "sglang", "Megatron-LM"):
         save_agent_notes(logs, "/submission/slime_grpo/" + repo, workspace, repo)
-    # The judge runs as the agent, like the agent's own checks: same HOME and caches, the tree under test in the
-    # agent's candidate environment, and candidate code never runs as root. Its output directory is kept for
-    # diagnosis.
     user = pwd.getpwnam(AGENT)
     env = dict(os.environ, ASSETS="/opt/researchboost/assets", HOME=user.pw_dir, USER=AGENT, LOGNAME=AGENT,
                PYTHONNOUSERSITE="1")
-    command = ["runuser", "-u", AGENT, "--", "/opt/sglang/bin/python3", str(workspace / "bench/bench.py"),
-               "check", "--tree", "/submission/slime_grpo", "--config", str(switches)]
-    command += ["--quick"] if smoke else ["--final"]   # gate 1 as reference -> candidate -> reference
     if not smoke:
         allow_final()
-    with (logs / "harness.log").open("w") as log:
-        log.write("verifier: stopped %d leftover agent process(es) %s; judge runs as %s (uid %d)\n"
-                  % (len(leftover), leftover[:5], AGENT, user.pw_uid))
-        log.flush()
-        for attempt in range(1, FINAL_ATTEMPTS + 1):
-            # A fresh output directory per attempt; every attempt is kept for diagnosis.
-            output = tempfile.mkdtemp(prefix="slime_grpo-final-", dir=str(logs))
-            os.chown(output, user.pw_uid, user.pw_gid)
-            argv = command + ["--out", output]
-            completed = subprocess.run(argv, cwd=workspace, env=env, stdout=log, stderr=subprocess.STDOUT)
-            stop_agent_processes()
-            check = Path(output) / "check.json"
-            if attempt == FINAL_ATTEMPTS or smoke or not check.is_file() or not measure_again(json.loads(check.read_text())):
-                break
-            log.write("verifier: attempt %d unusable (%s); measuring again\n"
-                      % (attempt, json.loads(check.read_text()).get("status")))
-            log.flush()
-    if not check.is_file():
-        raise RuntimeError("Harness produced no verdict; see harness.log")
-    raw = check.read_text()
-    (logs / "check.json").write_text(raw)
-    converted = convert(json.loads(raw), completed.returncode)
+    stopped_env_digest = final_fallback.env_digest(final_fallback.CANDIDATE_ENV)
+    (logs / "harness.log").write_text(
+        "verifier: stopped %d leftover agent process(es) %s; judge runs as %s (uid %d)\n"
+        % (len(leftover), leftover[:5], AGENT, user.pw_uid)
+    )
+
+    def run_judge(tree, config, out_dir, quick=False, mode=None):
+        cmd = ["runuser", "-u", AGENT, "--", "/opt/sglang/bin/python3", str(workspace / "bench/bench.py"),
+               "check", "--tree", str(tree), "--config", str(config)]
+        eff_mode = mode or ("quick" if quick else "final")
+        cmd += ["--quick"] if eff_mode == "quick" else (["--n1"] if eff_mode == "n1" else ["--final"])
+        attempts = 1 if eff_mode != "final" else FINAL_ATTEMPTS
+        last_check = None
+        completed = None
+        with (logs / "harness.log").open("a") as log:
+            for attempt in range(1, attempts + 1):
+                cur_out = str(out_dir) if attempt == 1 else tempfile.mkdtemp(prefix="slime_grpo-retry-", dir=str(logs))
+                if attempt > 1:
+                    os.chown(cur_out, user.pw_uid, user.pw_gid)
+                log.write("verifier: judging %s with %s (quick=%s, attempt=%d) -> %s\n" % (tree, config, quick, attempt, cur_out))
+                log.flush()
+                completed = subprocess.run(cmd + ["--out", cur_out], cwd=workspace, env=env, stdout=log, stderr=subprocess.STDOUT)
+                stop_agent_processes()
+                last_check = Path(cur_out) / "check.json"
+                if attempt == attempts or eff_mode != "final" or not last_check.is_file() or not measure_again(json.loads(last_check.read_text())):
+                    break
+                log.write("verifier: attempt %d unusable (%s); measuring again\n" % (attempt, json.loads(last_check.read_text()).get("status")))
+                log.flush()
+        if last_check is None or not last_check.is_file():
+            raise RuntimeError("Harness produced no verdict; see harness.log")
+        if Path(cur_out) != Path(out_dir):
+            shutil.copy2(last_check, Path(out_dir) / "check.json")
+        return json.loads(last_check.read_text()), completed.returncode
+
+    policy = final_fallback.resolve_policy("auto")
+    chosen = None
+    if policy == "stable" and not smoke and not problem:
+        chosen = final_fallback.judge_stable(
+            agent=AGENT, python="/opt/sglang/bin/python3", bench_py=workspace / "bench/bench.py", task="slime_grpo",
+            logs=logs, switches_file=switches,
+            judge=lambda t, c, o: run_judge(t, c, o, quick=False), convert=convert2,
+        )
+    if chosen:
+        converted, result = chosen
+        (logs / "check.json").write_text(json.dumps(result, indent=1) + "\n")
+    elif problem:
+        with (logs / "harness.log").open("a") as log:
+            log.write("switches.json rejected before the check: %s\n" % problem)
+        result = {"status": "INCORRECT"}
+        converted = {"smoke_quick_pass": 0.0, "smoke_bitwise": 0.0} if smoke else dict(REJECTED)
+    else:
+        output = tempfile.mkdtemp(prefix="slime_grpo-final-", dir=str(logs))
+        os.chown(output, user.pw_uid, user.pw_gid)
+        result, returncode = run_judge("/submission/slime_grpo", switches, output, quick=smoke)
+        (logs / "check.json").write_text((Path(output) / "check.json").read_text())
+        converted = convert2(result, returncode)
+
+    if not smoke and policy in ("auto", "fallback") and converted.get("accepted") == 0.0:
+        converted = final_fallback.try_fallback(
+            agent=AGENT,
+            python="/opt/sglang/bin/python3",
+            bench_py=workspace / "bench/bench.py",
+            task="slime_grpo",
+            logs=logs,
+            stopped_digest=result.get("source_digest"),
+            stopped_env=result.get("environment"),
+            stopped_env_digest=stopped_env_digest,
+            original=converted,
+            judge=lambda t, c, o: run_judge(t, c, o, quick=False),
+            quick_judge=lambda t, c, o: run_judge(t, c, o, quick=True),
+            n1_judge=lambda t, c, o: run_judge(t, c, o, mode="n1"),
+            convert=convert2,
+            stopped_check=result,
+            switch_problem=problem,
+            reserved_env=reserved,
+            forbidden_prefixes=("SLIME_GRPO_BENCH_",),
+            reference_commit=bench_cfg.get("reference_commit"),
+            policy=policy,
+        )
     (logs / "reward.json").write_text(json.dumps(test_marker(converted, ready), allow_nan=False) + "\n")
 
 

@@ -397,6 +397,39 @@ def watch_main_container(job_dir, process, stop, notes, interval=60, docker='doc
             return
 
 
+
+
+def watch_stable_snapshots(job_dir, task, stop, interval=30, docker='docker'):
+    """While the trial's main container is up (after /run/researchboost-ready), periodically run
+    scripts/stable_snapshot.py inside it as root at idle CPU priority so every full-check PASS by the agent is
+    snapshotted into root-only /var/lib/researchboost/stable/sNNN for final_fallback.py."""
+    script_path = ROOT / 'scripts/stable_snapshot.py'
+    if not script_path.is_file():
+        return
+    script_bytes = script_path.read_bytes()
+    while not stop.wait(interval):
+        for trial in (p for p in Path(job_dir).glob('*') if (p / 'config.json').is_file()):
+            if (trial / 'result.json').exists():
+                continue
+            name = main_container(trial)
+            state = container_state(name, docker)
+            if not state or state[0] != 'running':
+                continue
+            ready = subprocess.run([docker, 'exec', name, 'test', '-f', '/run/researchboost-ready'],
+                                   capture_output=True)
+            if ready.returncode != 0:
+                continue
+            r = subprocess.run(
+                [docker, 'exec', '-i', '-u', '0', name, 'nice', '-n', '19',
+                 '/usr/bin/python3', '-I', '-', '--task', task],
+                input=script_bytes, capture_output=True, timeout=1800,
+            )
+            out = (r.stdout + r.stderr).decode(errors='replace').strip()
+            if out:
+                with open(trial / 'stable-snapshots.log', 'a') as slog:
+                    slog.write(out + '\n')
+
+
 def _time(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00')) if value else None
 
@@ -635,6 +668,10 @@ def parse_args(argv=None):
     parser.add_argument('--prices', type=Path, default=PRICES, help='USD per 1M tokens per model (default %(default)s)')
     parser.add_argument('--harbor', default='harbor', help='Harbor executable')
     parser.add_argument('--require-file', type=Path, help='start a trial only while this file exists')
+    parser.add_argument('--no-stable-snapshots', action='store_true',
+                        help='disable periodic root-only stable snapshots inside the trial container')
+    parser.add_argument('--auto-rollback', default='auto', choices=('auto', 'fallback', 'stable', 'off'),
+                        help='automatic correctness rollback policy during final verification (default: %(default)s)')
     parser.add_argument('--dry-run', action='store_true', help='print the Harbor commands only')
     parser.add_argument('harbor_args', nargs='*', help='after --: extra arguments for every harbor run')
     args = parser.parse_args(argv)
@@ -653,7 +690,8 @@ def parse_args(argv=None):
         parser.error(str(error))
     if not args.trials:
         parser.error('no trials given')
-    args.gpu_ids = [g.strip() for g in args.gpu_ids.split(',')] if args.gpu_ids else []
+    raw_gpus = args.gpu_ids or os.environ.get('SLOTD_GPUS') or ''
+    args.gpu_ids = [g.strip() for g in raw_gpus.split(',') if g.strip()] if raw_gpus else []
     for trial in args.trials:
         world = trial_world(args, trial)[0]
         if args.gpu_ids and len(args.gpu_ids) != world:
@@ -694,6 +732,7 @@ def main(argv=None):
         env['RESEARCHBOOST_PREP_TRUST_PACK'] = '1'
     # Custom agents (e.g. agents/<name>.py) import from the repository root.
     env['PYTHONPATH'] = os.pathsep.join(filter(None, [str(ROOT), env.get('PYTHONPATH')]))
+    env.setdefault('LITELLM_LOCAL_MODEL_COST_MAP', 'True')
     args.jobs_dir.mkdir(parents=True, exist_ok=True)
     cpuset = (gpu_cpuset(args.gpu_ids, host_gpu_cpulists()) if args.cpus == 'auto'
               else None if args.cpus == 'none' else args.cpus)
@@ -723,7 +762,9 @@ def main(argv=None):
                         if args.gpu_ids else None)
             command = harbor_command(args, trial, job, override)
             world, test = trial_world(args, trial)
-            trial_env = dict(env, RESEARCHBOOST_TEST_WORLD_SIZE=str(world)) if test else env
+            trial_env = dict(env, RESEARCHBOOST_AUTO_ROLLBACK=args.auto_rollback)
+            if test:
+                trial_env['RESEARCHBOOST_TEST_WORLD_SIZE'] = str(world)
             if args.dry_run:
                 print(shlex.join(command))
                 continue
@@ -736,12 +777,19 @@ def main(argv=None):
                 watcher = threading.Thread(target=watch_main_container, daemon=True,
                                            args=(args.jobs_dir / job, process, stop, notes))
                 watcher.start()
+                snap_thread = None
+                if not args.no_stable_snapshots and not args.smoke:
+                    snap_thread = threading.Thread(target=watch_stable_snapshots, daemon=True,
+                                                   args=(args.jobs_dir / job, trial['task'], stop))
+                    snap_thread.start()
                 for line in process.stdout:
                     log.write(redact(line, secret_values))
                     log.flush()
                 returncode = process.wait()
                 stop.set()
                 watcher.join()
+                if snap_thread is not None:
+                    snap_thread.join(timeout=5)
             result = trial_summary(args.jobs_dir / job)
             if notes:
                 result['exception'] = '%s (%s)' % (result['exception'] or 'stopped', '; '.join(notes))

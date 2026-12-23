@@ -7,7 +7,7 @@ completely unmodified):
      `< 256 MiB` VRAM drain on exit, `EPOLLHUP` instant crash reclaim, `auto_unquarantine`, and a 1-second monotonic
      GPU queue-wait ledger (`/v1/owner/<owner>/state`).
   2. `shim/` (`libcuda.so.1`, `libnvidia-ml.so.1`, `liboversub_flock.so`) intercepts CUDA Driver / NVML / GPU-lock
-     calls inside the container: device metadata queries (`nvidia-smi`, `torch.cuda.get_device_properties`) answer
+     calls inside the container: NVML & CUDA Driver metadata queries (`nvidia-smi`, `cuDeviceGetAttribute`, `torch.cuda.device_count()`) answer
      from a static `gpu_profile.json` with zero GPU lease, while real CUDA context creation or `flock` acquires an
      exclusive lease for the task's `world_size` GPUs and remaps them to logical `0..K-1`.
   3. `scripts/run_trials.py` + `agents/*_rba.py` automatically credit GPU queue-wait intervals (`|P_other U C_intervals|`)
@@ -94,7 +94,7 @@ def ensure_shims_built() -> None:
     if shutil.which("docker"):
         subprocess.run(
             [
-                "docker", "run", "--rm",
+                "docker", "run", "--rm", "--gpus", "all",
                 "-v", f"{shim_dir}:/shim",
                 "-w", "/shim",
                 "ubuntu:22.04",

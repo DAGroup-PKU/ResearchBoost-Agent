@@ -53,7 +53,9 @@ API_PAUSE_POLL_SEC = 10.0        # how often the work deadline is checked during
 TRANSIENT_API_ERROR = re.compile(
     r"API Error: (?:Connection|Request timed out|Overloaded|5\d\d\b|429\b)|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EPIPE|"
     r"socket hang up|fetch failed|stream disconnected|error sending request|overloaded_error|Service Unavailable|"
-    r"Bad Gateway|Gateway Timeout", re.I)
+    r"Bad Gateway|Gateway Timeout|TLS handshake timeout|connection reset by peer|server closed idle connection|"
+    r"i/o timeout|There was a network issue connecting to the server|\"retryable\"\s*:\s*true|"
+    r"Post \"https?://[^\"]+\":\s*(?:unexpected\s+)?EOF", re.I)
 # ... unless the text says it is the account or the request (those stay errors; the fatal ones stop the run)
 NOT_TRANSIENT_API_ERROR = re.compile(r"API Error: 40[0-4]\b|Insufficient Balance|quota|credit balance|invalid api "
                                      r"key|authentication|unauthori[sz]ed|login|context window|prompt is too long",
@@ -118,26 +120,12 @@ TASKS = {
         "tree": "/submission/yoco",
         "profile": "profile --tree /submission/yoco --config /submission/switches.json --out /tmp/r<N>/profile",
     },
-    "nanochat": {
-        "python": "/opt/nanochat-env/bin/python",
-        "bench": "bench/bench.py",
-        "lock": "/tmp/nanochat_gpu.lock",
-        "tree": "/submission/nanochat",
-        "profile": "profile --tree /submission/nanochat --config /submission/switches.json --out /tmp/r<N>/profile",
-    },
     "bagel_sft": {
         "python": "/opt/bagel-env/bin/python",
         "bench": "bench/bench.py",
         "lock": "/tmp/bagel_gpu.lock",
         "tree": "/submission/bagel_sft",
         "profile": "profile --tree /submission/bagel_sft --config /submission/switches.json --out /tmp/r<N>/profile",
-    },
-    "r3": {
-        "python": "/opt/r3-env/bin/python",
-        "bench": "bench/bench.py",
-        "lock": "/tmp/r3_gpu.lock",
-        "tree": "/submission/r3",
-        "profile": "profile --tree /submission/r3 --config /submission/switches.json --out /tmp/r<N>/profile",
     },
     "gaussian_splatting": {
         "python": "/opt/gs-env/bin/python",
@@ -787,7 +775,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
             turn.api_quota = turn.api_quota or quota_error_turn(turn)      # a quota error is never transient
             turn.api_error = not turn.api_quota and (is_transient_api_error(turn.final_text)
                                                      or is_transient_api_error(turn.error)
-                                                     # 12-07 (user via ops): Codex reports a dropped relay
+                                                     # Codex reports a dropped relay
                                                      # connection ("stream disconnected before completion") here only
                                                      or is_transient_api_error((turn.extra or {}).get("api_error")))
         if pausing:

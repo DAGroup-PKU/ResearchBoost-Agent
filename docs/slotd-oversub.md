@@ -20,9 +20,9 @@ Unlike v1 (which patched `bench.py`), `oversub-v2` intercepts GPU usage transpar
 
 1. **Zero-lease metadata queries**: `shim/install_container_shims.sh` installs lightweight `libcuda.so.1`,
    `libnvidia-ml.so.1` (compatible with NVIDIA Driver 550–580+, NVML refcounting, and `NCCL_LAZY_NVML_UPGRADE`), and
-   `liboversub_flock.so` wrappers. Queries such as `nvidia-smi`, `torch.cuda.device_count()`, and
-   `torch.cuda.get_device_properties()` answer directly from a static `gpu_profile.json` (`sdk/gpu_profile_gen.py`)
-   **without acquiring a GPU lease**.
+   `liboversub_flock.so` wrappers. NVML and CUDA Driver metadata queries (`nvidia-smi`, `cuDeviceGetCount`/`cuDeviceGetName`/`cuDeviceGetAttribute`,
+   and `torch.cuda.is_available()` / `torch.cuda.device_count()` with `PYTORCH_NVML_BASED_CUDA_CHECK=1`) answer
+   directly from a static `gpu_profile.json` (`sdk/gpu_profile_gen.py`) **without acquiring a GPU lease**.
 2. **On-demand exclusive VRAM leases**: the instant a subprocess creates a CUDA context (`cuCtxCreate` /
    `cuDevicePrimaryCtxRetain`) or acquires the judge's GPU `flock`, the shim opens a persistent Unix Domain Socket
    `SESSION` to `lease_broker_v2.py`, receives `world_size` physical GPUs with unshared VRAM, and remaps them to
@@ -79,7 +79,7 @@ slotctl submit --name oversub-4g --gpus 4 -- \
 
 Standalone without `slotd`: pass `--gpus 0,1,2,3` directly to `oversub_run.py`.
 
-You can also run a persistent per-half broker daemon (`lease_broker_v2.py --socket /run/oversub-v2/g0-3/broker.sock --gpus 0,1,2,3`)
+You can also run a persistent per-half broker daemon (`python3 infra/oversub/lease_broker_v2.py --socket /run/oversub-v2/g0-3/broker.sock --gpus 0,1,2,3 --state-dir /run/oversub-v2/g0-3/state`)
 and submit individual oversubscribed jobs directly through `slotd` with `slotctl submit --oversub --gpus 4 ...`
 passing `--broker-socket /run/oversub-v2/g0-3/broker.sock` to `oversub_run.py`.
 

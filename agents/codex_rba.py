@@ -105,16 +105,43 @@ def with_model_id(command: str, model_name: str | None, model_id: str | None) ->
     return command.replace(short, "--model %s " % shlex.quote(model_id), 1)
 
 
-def with_local_compaction(config: dict[str, Any], base_url: str) -> dict[str, Any]:
-    """The config with the model routed through a custom provider for base_url, unless it already names a provider."""
-    if "model_provider" in config:
-        return config
+DEFAULT_COMPATIBLE_CONTEXT_WINDOW = 272000
+DEFAULT_COMPATIBLE_AUTO_COMPACT_LIMIT = 256000
+
+
+def with_local_compaction(
+    config: dict[str, Any],
+    base_url: str,
+    context_window: int | None = None,
+    auto_compact_limit: int | None = None,
+) -> dict[str, Any]:
+    """Route non-OpenAI endpoints through a custom provider with local compaction (272k window / 256k auto-compact by
+    default, matching all official Codex leaderboard evaluations) and WebSocket transport disabled."""
     config = dict(config)
+    if context_window is not None:
+        config.setdefault("model_context_window", int(context_window))
+    if auto_compact_limit is not None:
+        config.setdefault("model_auto_compact_token_limit", int(auto_compact_limit))
+    if "model_provider" in config:
+        mp = config.get("model_provider")
+        providers = dict(config.get("model_providers") or {})
+        if mp in ("openai-compatible", "openai-compatible-1m") and mp in providers and base_url:
+            p_entry = dict(providers[mp], base_url=base_url)
+            providers[mp] = p_entry
+            config["model_providers"] = providers
+        return config
     providers = dict(config.get("model_providers") or {})
-    providers[COMPATIBLE_PROVIDER] = {"name": "OpenAI-compatible endpoint", "base_url": base_url,
-                                      "wire_api": "responses", "requires_openai_auth": True}
+    providers[COMPATIBLE_PROVIDER] = {
+        "name": "OpenAI-compatible endpoint",
+        "base_url": base_url,
+        "wire_api": "responses",
+        "requires_openai_auth": True,
+        "supports_websockets": False,
+    }
     config["model_providers"] = providers
     config["model_provider"] = COMPATIBLE_PROVIDER
+    config.setdefault("model_context_window", DEFAULT_COMPATIBLE_CONTEXT_WINDOW)
+    config.setdefault("model_auto_compact_token_limit", DEFAULT_COMPATIBLE_AUTO_COMPACT_LIMIT)
     return config
 
 
@@ -152,20 +179,25 @@ class CodexRBA(RBAHarnessMixin, Codex):
         if local is None:
             local = not is_openai_url(openai_base_url)
         if local and openai_base_url:
-            config = with_local_compaction(config, openai_base_url)
+            config = with_local_compaction(config, openai_base_url, self.options.context_window, self.options.auto_compact_token_limit)
         return config
 
     @override
     async def _upload_effective_config(self, environment: BaseEnvironment, config: dict[str, Any],
                                        remote_path: str) -> None:
-        # 12-07 (user via ops, step-5 at 1M): Codex caps model_context_window at the model's metadata, 272k for a model
+        # Codex caps model_context_window at the model's metadata, 272k for a model
         # it does not know; `model_catalog_json = "<file on the host>"` in --ak config=... gives it the metadata
         catalog = (config or {}).get("model_catalog_json")
         if catalog and catalog != REMOTE_MODEL_CATALOG:
-            json.loads(Path(catalog).read_text())       # missing or broken: fail before the agent starts
+            cat_path = Path(catalog)
+            if not cat_path.is_file():
+                alt = Path(__file__).resolve().parents[1] / catalog
+                if alt.is_file():
+                    cat_path = alt
+            json.loads(cat_path.read_text())            # missing or broken: fail before the agent starts
             await self.exec_as_root(environment, command=f"mkdir -p {rba_harness.DEADLINE_DIR} && chmod 0755 "
                                                          f"{rba_harness.DEADLINE_DIR}")
-            await environment.upload_file(Path(catalog), REMOTE_MODEL_CATALOG)
+            await environment.upload_file(cat_path, REMOTE_MODEL_CATALOG)
             await self.exec_as_root(environment, command=f"chown root:root {REMOTE_MODEL_CATALOG} && chmod 0644 "
                                                          f"{REMOTE_MODEL_CATALOG}")
             config = {**config, "model_catalog_json": REMOTE_MODEL_CATALOG}
@@ -188,7 +220,7 @@ class CodexRBA(RBAHarnessMixin, Codex):
             self._resume = resume                       # Harbor's native continuation: codex exec resume --last
             try:
                 await Codex.run.__wrapped__(self, text, environment, context)
-            except Exception as exc:
+            except BaseException as exc:
                 exc.rba_outcome = self._turn_outcome()
                 raise
             finally:
@@ -232,8 +264,17 @@ class CodexRBA(RBAHarnessMixin, Codex):
     @override
     def populate_context_post_run(self, context: AgentContext) -> None:
         super().populate_context_post_run(context)
-        self._rba_fill_context(context)
         record = self._rba_record
+        if record is not None and record.turns and (self.logs_dir / STREAM).is_file():
+            last_t = record.turns[-1]
+            if not last_t.tool_calls or not last_t.session_id:
+                s = summarize_stream((self.logs_dir / STREAM).read_text(errors="replace"))
+                if s["tool_calls"] and not last_t.tool_calls:
+                    last_t.tool_calls = s["tool_calls"]
+                if s["thread_id"] and not last_t.session_id:
+                    last_t.session_id = s["thread_id"]
+                record.write(self.logs_dir)
+        self._rba_fill_context(context)
         path = self.logs_dir / "trajectory.json"
         if record is None or not path.is_file():
             return

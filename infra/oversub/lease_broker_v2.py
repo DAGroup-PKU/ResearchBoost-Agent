@@ -803,11 +803,23 @@ class LeaseBrokerV2:
 
                 idle_wait = 1 if (q_val >= 1 and a_val == 0 and l_val == 0 and cpu_rate <= self.cpu_idle_threshold) else 0
 
-                if q_val >= 1:
-                    self.owner_total_queued_s[ow] = self.owner_total_queued_s.get(ow, 0.0) + step_dt
-                if idle_wait == 1:
-                    self.owner_credited_s[ow] = self.owner_credited_s.get(ow, 0.0) + step_dt
-                    self._append_credited_interval_locked(ow, t_w - step_dt, t_w)
+                earliest_sub = min(
+                    (
+                        self.tickets[q_tid]["submitted_at"]
+                        for q_tid in self.queue
+                        if q_tid in self.tickets
+                        and self.tickets[q_tid]["owner"] == ow
+                        and self.tickets[q_tid]["status"] == "QUEUED"
+                    ),
+                    default=t_w - step_dt,
+                )
+                iv_start = max(t_w - step_dt, min(t_w, earliest_sub))
+                eff_dt = max(0.0, t_w - iv_start)
+                if q_val >= 1 and eff_dt > 0:
+                    self.owner_total_queued_s[ow] = self.owner_total_queued_s.get(ow, 0.0) + eff_dt
+                if idle_wait == 1 and eff_dt > 0:
+                    self.owner_credited_s[ow] = self.owner_credited_s.get(ow, 0.0) + eff_dt
+                    self._append_credited_interval_locked(ow, iv_start, t_w)
 
                 # Always enforce non-negative uncredited_wait_s = |W| - |C|
                 tot_q = self.owner_total_queued_s.get(ow, 0.0)
@@ -2084,7 +2096,7 @@ def main():
     ap = argparse.ArgumentParser(description="Bench-Service v2 GPU Lease Broker & 1s Monotonic Wait Ledger")
     ap.add_argument("--socket", required=True, help="Unix domain socket path")
     ap.add_argument("--gpus", required=True, help="Comma-separated physical host GPU indices (e.g. 4,5,6,7)")
-    ap.add_argument("--state-dir", required=True)
+    ap.add_argument("--state-dir", default=None, help="Broker state directory (default: <socket-dir>/state)")
     ap.add_argument("--sample-interval", type=float, default=1.0)
     ap.add_argument("--settle-scale", type=float, default=1.0)
     ap.add_argument("--idle-mem-mib", type=float, default=256.0)
@@ -2098,6 +2110,8 @@ def main():
     ap.add_argument("--numa-groups", default=None)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if not a.state_dir:
+        a.state_dir = str(Path(a.socket).resolve().parent / "state")
 
     host_gpus = [int(x.strip()) for x in a.gpus.split(",") if x.strip() != ""]
     numa_groups = None

@@ -29,8 +29,11 @@ class TestRBAHarness(unittest.TestCase):
             self.assertIn("Keep the submission passing.", add)
             self.assertIn("Use all of your working time.", add)
             self.assertIn("/submission/WORK_LOG.md", add)
-            self.assertNotIn("Use the judge's commands as the task statement gives them", add,
-                             f"Task {task} fell back to generic command block!")
+            if task in ("nanochat", "r3"):
+                self.assertIn("Use the judge's commands as the task statement gives them", add)
+            else:
+                self.assertNotIn("Use the judge's commands as the task statement gives them", add,
+                                 f"Task {task} fell back to generic command block!")
             for skill_name, _ in rba_harness.SKILLS:
                 self.assertTrue((rba_harness.SKILLS_SOURCE / skill_name / "SKILL.md").is_file(),
                                 f"Missing skill card {skill_name}")
@@ -82,7 +85,7 @@ class TestOversubV2Broker(unittest.TestCase):
                 [
                     sys.executable, "-u", str(ROOT / "infra/oversub/lease_broker_v2.py"),
                     "--socket", str(sock_p),
-                    "--gpus", "0,1",
+                    "--gpus", "4,5",
                     "--state-dir", str(td_p / "state"),
                     "--dry-run",
                 ],
@@ -145,7 +148,7 @@ class TestOversubV2Broker(unittest.TestCase):
                     [
                         sys.executable, str(ROOT / "infra/oversub/gpu_claim.py"),
                         "run", "--socket", str(sock_p), "--gpus", "1", "--kind", "eval",
-                        "--", sys.executable, "-c", "import os; assert os.environ.get('CUDA_VISIBLE_DEVICES') in ('0', '1')",
+                        "--", sys.executable, "-c", "import os; assert os.environ.get('CUDA_VISIBLE_DEVICES') in ('4', '5'), os.environ.get('CUDA_VISIBLE_DEVICES')",
                     ],
                     capture_output=True, text=True, check=True,
                 )

@@ -1,0 +1,14 @@
+# Official 256k context / local-compaction template for OpenAI-compatible Responses API endpoints
+# (DeepSeek, MiniMax, Kimi, GLM, Hunyuan, etc.; OPENAI_API_KEY and OPENAI_BASE_URL come from --secrets-env-file).
+# Note: when OPENAI_BASE_URL is set in --secrets-env-file, CodexRBA / CodexNpm applies these exact 272k/256k
+# settings automatically (and overrides base_url below when --ak config=agents/configs/codex-256k.toml is passed).
+model_provider = "openai-compatible"
+model_context_window = 272000
+model_auto_compact_token_limit = 256000
+
+[model_providers.openai-compatible]
+name = "OpenAI-compatible Responses API"
+base_url = "https://api.deepseek.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+supports_websockets = false

@@ -77,6 +77,57 @@ wrapper while keeping each agent's own native tool loop:
 To run a single-turn bare-prompt baseline without the RBA addendum, skill cards, or continuation, pass
 `--harness none` (or `--ak harness=none`).
 
+### Exact leaderboard context-compaction & reasoning flags
+
+All official 10-hour leaderboard evaluations run with `no_headroom_stop=0` (default in `RBAOptions`) and maximum
+reasoning/thinking effort:
+
+- **Codex CLI (`CodexRBA` / `CodexNpm`, Codex CLI ≥ 0.162.1 for `reasoning_effort=max`)**: pass `--ak reasoning_effort=max`. When `OPENAI_BASE_URL` points to an
+  OpenAI-compatible endpoint (DeepSeek, MiniMax, Kimi, GLM, Hunyuan), `CodexRBA` automatically sets
+  `model_context_window = 272000`, `model_auto_compact_token_limit = 256000`, and `supports_websockets = false`
+  (templates also provided in `agents/configs/codex-256k.toml` and `agents/configs/codex-1m.toml`).
+- **Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`)**: pass `--ak reasoning_effort=max`. For non-Anthropic models behind
+  an Anthropic-compatible endpoint (e.g. Qwen4, GLM-5.4, Kimi), also pass
+  `--ae CLAUDE_CODE_MAX_CONTEXT_TOKENS=256000 --ae CLAUDE_CODE_AUTO_COMPACT_WINDOW=256k` (or `1000000` / `1000k` for
+  1M-context models).
+- **Antigravity CLI (`AntigravityRBA`)**: supports both `GEMINI_API_KEY` and native OAuth
+  (`--ak oauth_token_path=/path/to/antigravity-oauth-token`), automatically sleeping across temporary 429
+  `Resets in XhYmZs` capacity windows as non-budgeted API pause time.
+
+## Automatic correctness rollback & stable snapshots (`final_fallback.py` + `scripts/auto_rollback.py`)
+
+In long 10-hour optimization sessions, two failure modes commonly invalidate an otherwise strong multi-round run at
+the hidden deadline:
+1. **Mid-edit deadline stop**: the agent already passed earlier checks, then started editing `/submission/<task>`,
+   `/submission/switches.json`, or `/opt/candidate-env` right when the 10-hour timer expired.
+2. **One faulty late switch or commit**: the agent stacked 10+ independent round optimizations (behind flags in
+   `/submission/switches.json` and separate git commits), and one late switch or commit introduced an edge-case
+   numerical/correctness failure (`INCORRECT` or candidate `ERROR`) on the final evaluation.
+
+Every task's verifier (`tasks/<task>/tests/verify.py` + `final_fallback.py`) and `scripts/run_trials.py` include a
+built-in, **zero-gate-relaxation** 3-stage Automatic Correctness Rollback engine (`RESEARCHBOOST_AUTO_ROLLBACK=auto`,
+enabled by default):
+
+1. **In-trial root-only stable snapshots (`scripts/stable_snapshot.py`)**: `scripts/run_trials.py` snapshots
+   `/submission/<task>`, `/submission/switches.json`, and `/opt/candidate-env` into `/var/lib/researchboost/stable/sNNN`
+   (`0700`, root-only) whenever a new full `check` by the agent passes (`PASS`). If an untested stopped submission fails
+   final verification, Stage 1 restores `sNNN` (including `/opt/candidate-env`) or rebuilds the newest full-check `PASS`
+   commit.
+2. **Delta-Debugging faulty-switch revocation (`ddmin`)**: if `/submission` fails **correctness** (`INCORRECT`,
+   candidate `ERROR`, or invalid `switches.json` — never `no_benefit`) and `switches.json` activates feature flags,
+   Stage 2 runs Zeller's `ddmin` using fast `bench.py check --quick` probes to isolate and revoke *only* the culprit
+   switch(es) while keeping all valid optimizations, then verifies once with `bench.py check --final`.
+3. **Git commit history rollback**: if an unswitched source commit or uncommitted edit broke correctness (including
+   runs where the agent only ran `check --quick` per round), Stage 3 probes clean `HEAD` and prior round commits
+   (`reference_commit..HEAD~1`, single-repo or multi-repo `slime_*`) with `check --quick` and verifies the newest
+   passing commit with `bench.py check --final`.
+
+Every rolled-back candidate **must still pass the unmodified `bench.py check --final`** (`status == "PASS"`,
+`bitwise` or `equivalent`, full `ref → cand → ref` timing benefit). Full provenance is written to
+`/logs/verifier/fallback.json` (and `final_fallback: 1.0` in `reward.json`). Set `--auto-rollback off` (or
+`RESEARCHBOOST_AUTO_ROLLBACK=off`) to disable, or run `python3 scripts/auto_rollback.py --container <name> --task <task>`
+post-hoc on a preserved trial container.
+
 ## Hardware
 
 Hopper GPUs (compute capability 9.x) with at least 130 GiB each (H200 class); the counts are in the [Eval Protocol task table](eval-protocol.md#tasks-and-numerical-equivalence) and in
@@ -134,7 +185,7 @@ and are mounted read-only; every file is pinned by revision and checksum.
 | `llava`, `yoco`, `bagel_sft` | automatic: each trial's Compose `assets` service downloads and verifies whatever is missing; `python scripts/prepare_assets.py --task <task>` does the same ahead of time (`--offline` only checks) | about 17 GB, 4.3 GB, 30 GB |
 | `gaussian_splatting` | `python scripts/prepare_assets.py --task gaussian_splatting`, before the first trial | about 2 GB |
 | `nanochat` | `tasks/nanochat/environment/asset-prep/prepare_nanochat_assets.sh <image> <assets root>` (uses the task image to train upstream's tokenizer), before the first trial | ClimbMix shards and the tokenizer |
-| `slime_grpo`, `slime_opd` | `tasks/<task>/environment/asset-prep/prepare_<task>_assets.sh` (public files at pinned revisions, checked against `SHA256SUMS`, then the checkpoint converted for Megatron with the task image), before the first trial | Qwen3.5-9B (and Qwen3.5-27B for `slime_opd`) |
+| `slime_grpo`, `slime_opd` | `tasks/<task>/environment/asset-prep/prepare_<task>_assets.sh <image> <assets root>` (public files at pinned revisions, checked against `SHA256SUMS`, then the checkpoint converted for Megatron with the task image), before the first trial | Qwen3.5-9B (and Qwen3.5-27B for `slime_opd`) |
 | `r3` | by hand, before the first trial: the BAGEL-7B-MoT snapshot, the Mask2Former GenEval detector and the open_clip ViT-L-14 weights, as listed in [tasks/r3/README.md](../tasks/r3/README.md) | — |
 
 `RESEARCHBOOST_SCRATCH_ROOT/<task>` is the trial's `/tmp`; it is emptied when a trial starts.
@@ -153,3 +204,15 @@ The other tasks' durations are in their READMEs or `prepare.log`. A candidate th
 statistical gate's trajectories to its final check. `task.toml` allows **10 h for the agent** (`[agent] timeout_sec`),
 6 to 8 h for startup (`yoco` 12 h, `slime_grpo` 16 h, `slime_opd` 20 h) and 4 h for the verifier (`yoco` 6 h,
 `slime_grpo` 5 h, `slime_opd` 7 h).
+
+## Key `scripts/run_trials.py` options
+
+| Option | Purpose |
+| --- | --- |
+| `--harness rba\|none` | Use the RBA round-based harness & 5 skill cards (`rba`, default) or plain single-turn Harbor execution (`none`). |
+| `--auto-rollback auto\|fallback\|stable\|off` | Final-verification policy (default `auto`: stable snapshot + stage-aware `ddmin` switch revocation + git commit rollback, every candidate certified by `bench.py check --final`). |
+| `--smoke` | Fast smoke preparation and `check --quick` verification only (for pipeline checks; not a benchmark score). |
+| `--agent-timeout-min <min>` | Override the task's 10-hour (`600` min) agent working budget. |
+| `--gpu-ids 0,1` / `--cpus auto` | Pin the trial container to specific physical GPUs (auto-populated from `SLOTD_GPUS` inside `slotd`) and their NUMA-node CPUs. |
+| `--extra-docker-compose <yaml>` | Layer a Compose override (e.g. `build: !reset null` + prebuilt `image:` or proxy settings); `{task}` is expanded per task. |
+| `-- --ak key=value` | Forward extra Harbor arguments after `--` (e.g. `--ak reasoning_effort=high`, `--ak version=0.162.1`, `--ak config=agents/configs/codex-1m.toml`). |

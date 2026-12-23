@@ -198,8 +198,18 @@ def svc_gpu_acquire(
 
     handle = LeaseHandle(s, grant, sp, owner=ow or None)
     prev_cvd = os.environ.get("CUDA_VISIBLE_DEVICES")
-    if set_cuda_visible_devices and handle.cuda_visible_devices:
-        os.environ["CUDA_VISIBLE_DEVICES"] = handle.cuda_visible_devices
+    in_container = (
+        os.path.exists("/.dockerenv")
+        or os.path.exists("/run/.containerenv")
+        or bool(os.environ.get("OVERSUB_SHIM_DIR"))
+    )
+    eff_cvd = (
+        handle.cuda_visible_devices
+        if in_container or not handle.host_gpus
+        else ",".join(str(g) for g in handle.host_gpus)
+    )
+    if set_cuda_visible_devices and eff_cvd:
+        os.environ["CUDA_VISIBLE_DEVICES"] = eff_cvd
 
     try:
         yield handle

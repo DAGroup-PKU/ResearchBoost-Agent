@@ -1023,10 +1023,10 @@ class Daemon:
                 '%s    cpuset: "%s"\n    labels:\n      slotd.job: "%d"\n      slotd.slot: "%s"\n'
                 % (jid, attempt, slot.name, '' if nocg else '    cgroup_parent: "/%s"\n' % cg, cpus, jid, slot.name))
             env['SLOTD_COMPOSE'] = str(compose)
-        if nocg:
-            env.pop('SLOTD_CGROUP_PARENT', None)
         else:
             env['CUDA_VISIBLE_DEVICES'] = ''
+        if nocg:
+            env.pop('SLOTD_CGROUP_PARENT', None)
         if 'image' in spec:
             argv = ['docker', 'run', '--name', 'slotd-j%d-a%d' % (jid, attempt),
                     '--label', 'slotd.job=%d' % jid, '--label', 'slotd.slot=%s' % (slot.name if slot else 'host')]
@@ -1054,6 +1054,11 @@ class Daemon:
         if slot and slot_mode == 'OVERSUB':
             env['SLOTD_OVERSUB_WIDTH'] = str(job_oversub_gpus(spec))
         if slot and slot_mode == 'EXCLUSIVE':
+            if not nocg:
+                try:
+                    ensure_cpuset(cg, slot.cpus, slot.mems)
+                except OSError:
+                    pass
             import hmac, socket
             receipt_secret = (os.environ.get('SLOTD_RECEIPT_SECRET') or self.cfg.get('receipt_secret') or 'slotd-v2-dev-secret').encode()
             receipt_payload = {

@@ -1,4 +1,4 @@
-#!/usr/bin/python3.12
+#!/usr/bin/env python3
 """slotctl: the command-line client of slotd (JSON over HTTP on 127.0.0.1:18950; from another machine run it over
 ssh, e.g. `ssh host slotctl ls`).
 
@@ -70,6 +70,13 @@ def table(rows, cols):
         print('  '.join(str(x).ljust(w) for x, w in zip(r, widths)))
 
 
+def parse_job_id(val: str) -> int:
+    s = val.strip()
+    if s.startswith(('j', 'J')) and s[1:].isdigit():
+        return int(s[1:])
+    return int(s)
+
+
 def main():
     ap = argparse.ArgumentParser(prog='slotctl', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -86,7 +93,7 @@ def main():
     s.add_argument('--idle-watch', type=int)
     s.add_argument('--key')
     s.add_argument('--priority', type=int)
-    s.add_argument('--after', type=int, action='append', default=[])
+    s.add_argument('--after', type=parse_job_id, action='append', default=[])
     s.add_argument('--retry-on', type=int, action='append', default=[])
     s.add_argument('--retries', type=int, default=1)
     s.add_argument('--backoff', type=int, default=0)
@@ -104,20 +111,20 @@ def main():
     s = sub.add_parser('ls')
     s.add_argument('--all', action='store_true')
     for name in ('show', 'wait', 'cancel'):
-        sub.add_parser(name).add_argument('id', type=int)
+        sub.add_parser(name).add_argument('id', type=parse_job_id)
     s = sub.add_parser('logs')
-    s.add_argument('id', type=int)
+    s.add_argument('id', type=parse_job_id)
     s.add_argument('-n', type=int, default=50)
     s.add_argument('-f', '--follow', action='store_true')
     s = sub.add_parser('telemetry')
-    s.add_argument('id', type=int)
+    s.add_argument('id', type=parse_job_id)
     s.add_argument('-n', type=int, default=20)
     s = sub.add_parser('archive')
-    s.add_argument('id', type=int)
+    s.add_argument('id', type=parse_job_id)
     s.add_argument('--dest')
     s.add_argument('--show', action='store_true')
     s = sub.add_parser('files')
-    s.add_argument('id', type=int)
+    s.add_argument('id', type=parse_job_id)
     s.add_argument('path', nargs='?')
     sub.add_parser('slots')
     sub.add_parser('host')

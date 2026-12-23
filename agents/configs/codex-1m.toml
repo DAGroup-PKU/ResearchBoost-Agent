@@ -1,0 +1,13 @@
+# Official 1M-context Codex template (auto-compaction at 950k tokens, e.g. Step-5 1M context evaluations).
+# CodexRBA automatically uploads `model_catalog_json` into the container and syncs `base_url` from OPENAI_BASE_URL.
+model_catalog_json = "agents/configs/codex-1m-catalog.json"
+model_provider = "openai-compatible-1m"
+model_context_window = 1000000
+model_auto_compact_token_limit = 950000
+
+[model_providers.openai-compatible-1m]
+name = "OpenAI-compatible 1M Responses API"
+base_url = "https://api.stepfun.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+supports_websockets = false

@@ -68,6 +68,16 @@ def _accept_compose_reset_tag() -> None:
 
 
 _accept_compose_reset_tag()
+# Long benchmark commands (`bench.py time`, `bench.py check`) routinely run 10-75 minutes; raise CLI tool shell
+# timeouts from 2 minutes to 45 minutes (max 2 hours) so synchronous agent tool calls are not killed mid-check.
+DEFAULT_TOOL_TIMEOUT_ENV = {
+    "BASH_DEFAULT_TIMEOUT_MS": "2700000",
+    "BASH_MAX_TIMEOUT_MS": "7200000",
+    "CODEX_EXEC_TIMEOUT_MS": "2700000",
+    "GEMINI_SHELL_TIMEOUT_MS": "2700000",
+    "OPENHANDS_BASH_TIMEOUT_SEC": "2700",
+}
+
 RESTORE_STAGE = "/var/tmp/rbb-restore"
 # Run as root in the container (artifacts-mode resume): each staged artifact over its place. A directory keeps the
 # symlinks the image has there that the artifact copy lacks (Harbor's artifact download drops a virtualenv's
@@ -178,6 +188,8 @@ class RBAHarnessMixin:
         *TOKEN*, *SECRET*, ...) do not go on `docker compose exec`'s command line, which other users of the host can
         read. They are copied into the container once as SECRETS_FILE (agent-owned, 0600) and the command sources it
         first; the rest of `env` is passed as before."""
+        merged_env = dict(DEFAULT_TOOL_TIMEOUT_ENV, **(env or {})) if getattr(self, "_rba_record", None) is not None else dict(env or {})
+        env = merged_env or None
         secrets = {key: value for key, value in (env or {}).items() if value and is_sensitive_env_key(key)}
         if secrets:
             await self._rba_stage_secrets(environment, secrets)
