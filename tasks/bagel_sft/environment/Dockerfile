@@ -15,8 +15,8 @@ RUN python3 -m venv /opt/bagel-env \
         torch torchvision \
     && /opt/bagel-env/bin/pip install -c /opt/researchboost/constraints.txt packaging wheel ninja psutil \
     && rm -rf /root/.cache/pip
-# flash-attn 2.5.8 has no prebuilt wheel for torch 2.5: built from source, for Hopper (sm_90) only.
-RUN FLASH_ATTENTION_FORCE_BUILD=TRUE FLASH_ATTN_CUDA_ARCHS=90 TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=$BUILD_JOBS \
+# flash-attn 2.5.8 has no prebuilt wheel for torch 2.5: built from source, for sm_80 and sm_90.
+RUN FLASH_ATTENTION_FORCE_BUILD=TRUE FLASH_ATTN_CUDA_ARCHS="80;90" TORCH_CUDA_ARCH_LIST="8.9;9.0" MAX_JOBS=$BUILD_JOBS \
         /opt/bagel-env/bin/pip install -c /opt/researchboost/constraints.txt --no-build-isolation --no-deps \
         flash_attn==2.5.8 \
     && /opt/bagel-env/bin/python -c "import flash_attn, flash_attn_2_cuda; print(flash_attn.__version__)" \
@@ -61,8 +61,7 @@ RUN useradd -m -s /bin/bash agent && mkdir -p /submission/bagel_sft /opt/researc
     && /opt/candidate-env/bin/python -c 'import torch; assert torch.__file__.startswith("/opt/bagel-env/"), torch.__file__' \
     && chown -R agent:agent /submission /opt/candidate-env \
     && chmod +x /opt/researchboost/entrypoint.sh
-ENV RESEARCHBOOST_GPU_ARCH=9 \
-    ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
+ENV ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 WANDB_MODE=offline \
     PATH=/opt/candidate-env/bin:/opt/bagel-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/bagel_sft

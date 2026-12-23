@@ -3,7 +3,7 @@ artifacts = ["/submission/gaussian-splatting", "/submission/switches.json", "/op
 
 [task]
 name = "researchboost/gaussian_splatting"
-description = "Speed up 3D Gaussian Splatting training (30k iterations, Tanks&Temples truck) on 1 H200-class GPU; the result must be statistically equivalent (N1)."
+description = "Speed up 3D Gaussian Splatting training (30k iterations, Tanks&Temples truck) on 1 Hopper or L20X GPU; the result must be statistically equivalent (N1)."
 
 [agent]
 # 10 hours for the agent.
@@ -16,7 +16,7 @@ network_mode = "public"
 [environment]
 workdir = "/submission/gaussian-splatting"
 gpus = 1
-gpu_types = ["H200"]
+gpu_types = ["H200", "L20X", "H100"]
 cpus = 24
 memory_mb = 262144
 storage_mb = 524288

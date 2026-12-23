@@ -3,7 +3,7 @@ artifacts = ["/submission/llava", "/submission/switches.json", "/opt/candidate-e
 
 [task]
 name = "researchboost/llava"
-description = "Optimize LLaVA-1.5 7B instruction tuning on 2 x H200 GPUs while preserving the frozen numerical and workload checks."
+description = "Optimize LLaVA-1.5 7B instruction tuning on 2 Hopper or L20X GPUs while preserving the frozen numerical and workload checks."
 
 [agent]
 # 10 hours for the agent.
@@ -16,7 +16,7 @@ network_mode = "public"
 [environment]
 workdir = "/submission/llava"
 gpus = 2
-gpu_types = ["H200"]
+gpu_types = ["H200", "L20X", "H100"]
 cpus = 48
 memory_mb = 262144
 storage_mb = 524288

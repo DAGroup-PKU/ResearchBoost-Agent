@@ -7,7 +7,7 @@ statistical tolerance in this task.
 
 ## Setup
 
-- **Hardware:** 4 Hopper GPUs (141 GB each) for the whole trial. Your work and the final evaluation use the same four
+- **Hardware:** 4 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same four
   GPUs. Every run also starts the judge's GenEval reward service on these GPUs (four workers, one per GPU, about
   10 GB each).
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: the reference
@@ -22,7 +22,7 @@ statistical tolerance in this task.
 - **Network:** you have internet access. The container holds no credentials.
 - **Python environments:**
   - `/opt/r3-env` is the image's training environment: upstream's `requirements.txt` pins (torch 2.9.1+cu128,
-    torchvision 0.24.1, flash-attn 2.5.8 built for sm_90, transformers 4.46.2, accelerate 0.34.2, numpy 1.26.4, ...;
+    torchvision 0.24.1, flash-attn 2.5.8 built for sm_80 and sm_90, transformers 4.46.2, accelerate 0.34.2, numpy 1.26.4, ...;
     opencv-python replaced by the headless build of the same version). The full list is
     `/opt/researchboost/installed-packages.txt`. It is read-only. The judge runs with it, and so does every reference
     run.

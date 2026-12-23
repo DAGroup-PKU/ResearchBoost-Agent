@@ -7,7 +7,7 @@ not bitwise identical but statistically equivalent on short training trajectorie
 
 ## Setup
 
-- **Hardware:** 2 Hopper GPUs (141 GB each) for the whole trial. Your work and the final evaluation use the same two
+- **Hardware:** 2 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same two
   GPUs.
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: the reference
   recorded twice in deterministic mode (bitwise identical; frozen as `bench/records/ref.json`), its trajectories for

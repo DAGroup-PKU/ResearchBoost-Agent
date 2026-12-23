@@ -36,14 +36,14 @@ Built on site from `tasks/bagel_sft/environment/Dockerfile`, installed as upstre
 `nvidia/cuda:12.4.1-devel-ubuntu22.04` (pinned by digest), Python 3.10 from Ubuntu, `/opt/bagel-env` with
 upstream's `requirements.txt` (torch 2.5.1+cu124, torchvision 0.20.1, transformers 4.49.0, numpy 1.24.4, safetensors
 0.4.5, decord 0.6.0, ...; `opencv_python` replaced by the headless build of the same version) and flash-attn 2.5.8
-built from source for sm_90 (no prebuilt wheel for torch 2.5; about 12 minutes of the build). `pip check` passes.
+built from source for sm_80 and sm_90 (no prebuilt wheel for torch 2.5). `pip check` passes.
 `/opt/candidate-env` and `/submission/bagel_sft` (the reference on branch `opt`) as in the other tasks.
 
 ## Startup preparation
 
 `environment/bootstrap.py` runs as root before the container reports ready:
 
-1. Exactly 4 GPUs of compute capability 9.x with at least 130 GiB; the assets present.
+1. Exactly 4 matching Hopper or L20X GPUs with at least 130 GiB; the assets present.
 2. The reference recorded twice in deterministic mode; the two records must be bitwise identical
    (`bench/records/ref.json`).
 3. Reference trajectories on seeds 1–6, seed 1 again (it must reproduce every value), the frozen δ (`bench/traj/`);

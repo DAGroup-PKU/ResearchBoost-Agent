@@ -80,7 +80,7 @@ the built image equals the formulation's probe exactly, sample digests included,
 
 `environment/bootstrap.py` runs as root before the container reports ready:
 
-1. Exactly 2 GPUs of compute capability 9.x (`RESEARCHBOOST_TEST_WORLD_SIZE` may be unset or 2, the task's own
+1. Exactly 2 matching Hopper or L20X GPUs (`RESEARCHBOOST_TEST_WORLD_SIZE` may be unset or 2, the task's own
    size); GPU lock `/tmp/llava_gpu.lock` with mode 0666; reference HEAD `c121f04`; absolute asset paths written into
    `bench/bench.json`; `task/formulation.json` (workload, fixture provenance).
 2. Loader reference (`bench/loader_probe.py`, CPU), compared with the validated probe

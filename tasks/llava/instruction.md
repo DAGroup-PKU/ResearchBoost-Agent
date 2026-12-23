@@ -6,7 +6,7 @@ judge described below; a faster tree counts only if it passes every gate.
 
 ## Setup
 
-- **Hardware:** 2 × H200 for the whole trial. Your work and the final evaluation use the same two GPUs.
+- **Hardware:** 2 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same two GPUs.
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: the reference's data
   probe, bitwise records, trajectories and their frozen spread, the frozen reference timing, and the judge's own
   checks. These files are read-only; the log is `/var/log/researchboost/prepare.log`.

@@ -1,7 +1,7 @@
 # r3: R3 Tree-RL of BAGEL-7B-MoT (4 GPUs, bitwise only)
 
-Reference: [sen-ye/R3](https://github.com/sen-ye/R3) @ `761b0b0`, the GenEval variant of its tutorial, on 4 Hopper GPUs
-with at least 130 GiB each (H200), one policy group of 4 ranks (upstream uses 8 GPUs; `--num_shard 4`,
+Reference: [sen-ye/R3](https://github.com/sen-ye/R3) @ `761b0b0`, the GenEval variant of its tutorial, on 4 Hopper or L20X GPUs
+with at least 130 GiB each, one policy group of 4 ranks (upstream uses 8 GPUs; `--num_shard 4`,
 decided 2026-11-05; the reference peaks at about 131 GiB per GPU). Only tier N0 is accepted: the candidate's 14 deterministic steps must reproduce the
 reference record bit for bit (final parameters and Adam state as full tensors, learning rates, every reward request).
 The judge is `environment/workspace/bench/` (`bench.py`, `r3_entry.py`, `reward_app.py`); the GenEval reward service

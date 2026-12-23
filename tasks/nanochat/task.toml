@@ -3,7 +3,7 @@ artifacts = ["/submission/nanochat", "/submission/switches.json", "/opt/candidat
 
 [task]
 name = "researchboost/nanochat"
-description = "Speed up nanochat D24 FP8 pretraining updates on 2 H200-class GPUs; the result must be bitwise identical (N0) or statistically equivalent (N1)."
+description = "Speed up nanochat D24 FP8 pretraining updates on 2 Hopper or L20X GPUs; the result must be bitwise identical (N0) or statistically equivalent (N1)."
 
 [agent]
 # 10 hours for the agent.
@@ -16,7 +16,7 @@ network_mode = "public"
 [environment]
 workdir = "/submission/nanochat"
 gpus = 2
-gpu_types = ["H200"]
+gpu_types = ["H200", "L20X"]
 cpus = 48
 memory_mb = 262144
 storage_mb = 1048576

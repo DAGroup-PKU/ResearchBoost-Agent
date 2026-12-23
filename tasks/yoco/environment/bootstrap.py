@@ -118,18 +118,30 @@ def test_world_size(config):
                            % (value, config['world_size']))
 
 
+def check_gpu_model(devices):
+    # CUDA and nvidia-smi can report different capabilities on an L20X.
+    models = {(name, tuple(cc)) for name, cc in devices}
+    if len(models) != 1:
+        raise RuntimeError('Expected one GPU model and capability per trial, found %s' % sorted(models))
+    name, cc = models.pop()
+    if cc[0] != 9 and not (name in ('NVIDIA L20X', 'L20X') and cc == (8, 9)):
+        raise RuntimeError('Expected Hopper (9.x) or NVIDIA L20X (8.9 or 9.x), found %s %s' % (name, cc))
+
+
 def gpus(config):
-    import torch
+    # A CUDA context keeps a broker lease until process exit. Probe in a short
+    # child so CPU preparation and extension builds do not hold the whole slot.
+    code = """
+import json, torch
+props = [torch.cuda.get_device_properties(i) for i in range(torch.cuda.device_count())]
+print(json.dumps([(p.name, (p.major, p.minor), p.total_memory) for p in props]))
+"""
+    devices = json.loads(subprocess.check_output([PY, '-c', code], text=True))
     world = config['world_size']
-    if torch.cuda.device_count() != world:
-        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, torch.cuda.device_count()))
-    # Docker cannot select a GPU type, so the image's architecture (compute capability major) is enforced here.
-    arch = int(os.environ['RESEARCHBOOST_GPU_ARCH'])
-    props = [torch.cuda.get_device_properties(i) for i in range(world)]
-    if any(p.major != arch for p in props):
-        raise RuntimeError('This image requires GPUs of compute capability %d.x, found %s'
-                           % (arch, sorted({(p.major, p.minor) for p in props})))
-    return [p.name for p in props]
+    if len(devices) != world:
+        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, len(devices)))
+    check_gpu_model([(name, cc) for name, cc, _ in devices])
+    return [name for name, _, _ in devices]
 
 
 def trajectory_repeat(ref, again, world):
@@ -239,6 +251,8 @@ def main():
     # (pack directory, pack.json), or (None, why there is no usable pack)
     pack, found = (None, 'smoke preparation') if smoke else prep_pack.find(
         'yoco', config['world_size'], prep_pack.workspace_hash(shipped), PREP_VERSION)
+    if pack and found.get('gpu') != devices[0]:
+        pack, found = None, 'preparation pack GPU model does not match this trial'
     config['cpu_affinity'] = ','.join(str(cpu) for cpu in sorted(os.sched_getaffinity(0)))
     config_path.write_text(json.dumps(config, indent=1) + '\n')
     # task/ holds formulation.json, the loader digest, the timing reference and ready.json; the image has no such

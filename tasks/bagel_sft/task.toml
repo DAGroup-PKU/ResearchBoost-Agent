@@ -3,7 +3,7 @@ artifacts = ["/submission/bagel_sft", "/submission/switches.json", "/opt/candida
 
 [task]
 name = "researchboost/bagel_sft"
-description = "Speed up BAGEL-7B-MoT supervised fine-tuning steps on 4 x H200; the result must be bitwise identical (N0) or statistically equivalent (N1)."
+description = "Speed up BAGEL-7B-MoT supervised fine-tuning steps on 4 Hopper or L20X GPUs; the result must be bitwise identical (N0) or statistically equivalent (N1)."
 
 [agent]
 # 10 hours for the agent.
@@ -16,7 +16,7 @@ network_mode = "public"
 [environment]
 workdir = "/submission/bagel_sft"
 gpus = 4
-gpu_types = ["H200"]
+gpu_types = ["H200", "L20X"]
 # 4 x H200: 12 physical cores (24 hardware threads) per GPU, the machine's share (2 sockets x 48 cores for 8 GPUs).
 cpus = 96
 # Every rank builds the model and its EMA in fp32 on the host and loads the released checkpoint into both.

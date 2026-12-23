@@ -43,7 +43,7 @@ RUN set -e; R=/opt/researchboost/ws/targets/reference; \
         -m "reference: graphdeco-inria/gaussian-splatting $GS_COMMIT, rasterizer 3dgs_accel $RASTERIZER_COMMIT, simple-knn $SIMPLE_KNN_COMMIT, fused-ssim $FUSED_SSIM_COMMIT"
 RUN git config --global --remove-section url."$GITHUB_MIRROR/" 2>/dev/null; test -z "$(git config --global --get-regexp '^url\.' || true)"
 # Upstream's Python dependencies (environment.yml: plyfile, tqdm, opencv-python, joblib), unpinned except torch; its
-# three CUDA extensions are NOT installed into the environment: they are built for Hopper (sm_90) from the reference
+# three CUDA extensions are NOT installed into the environment: they are built for sm_89 and sm_90 from the reference
 # tree into /opt/researchboost/ext/reference, the way the judge builds every tree's extensions (bench/bench.py
 # build_extensions: pip install --no-deps --no-build-isolation --target), and runs put that directory first on
 # sys.path. The build fails if the training script does not import.
@@ -51,7 +51,7 @@ RUN /opt/gs-env/bin/pip install -c /opt/researchboost/constraints.txt plyfile tq
         setuptools wheel \
     && R=/opt/researchboost/ws/targets/reference && E=/opt/researchboost/ext/reference && B=$(mktemp -d) \
     && for m in diff-gaussian-rasterization simple-knn fused-ssim; do \
-        cp -a $R/submodules/$m $B/$m && (cd $B && TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=8 CUDA_HOME=/usr/local/cuda \
+        cp -a $R/submodules/$m $B/$m && (cd $B && TORCH_CUDA_ARCH_LIST="8.9;9.0" MAX_JOBS=8 CUDA_HOME=/usr/local/cuda \
             /opt/gs-env/bin/pip install --no-deps --no-build-isolation --no-cache-dir --target $E ./$m) || exit 1; \
         done \
     && rm -rf $B && touch $E/.complete \
@@ -82,8 +82,7 @@ RUN mkdir -p /submission/gaussian-splatting /opt/researchboost/assets \
     && /opt/candidate-env/bin/python -c 'import torch; assert torch.__file__.startswith("/opt/gs-env/"), torch.__file__' \
     && chown -R agent:agent /submission /opt/candidate-env \
     && chmod +x /opt/researchboost/entrypoint.sh
-# Compute capability major this image supports; preparation refuses other GPUs.
-ENV RESEARCHBOOST_GPU_ARCH=9 TORCH_HOME=/opt/researchboost/assets/torch CUDA_HOME=/usr/local/cuda \
+ENV TORCH_HOME=/opt/researchboost/assets/torch CUDA_HOME=/usr/local/cuda \
     PATH=/opt/candidate-env/bin:/opt/gs-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/gaussian-splatting
 ENTRYPOINT ["/opt/researchboost/entrypoint.sh"]

@@ -119,15 +119,19 @@ def _build_shims(shim_dir: Path) -> None:
     raise RuntimeError(f"Missing compiled shims under {shim_dir / 'build'} and neither gcc nor docker is available")
 
 
-def generate_profiles(out_dir: Path, sample_gpu: int, sizes: set[int], *, dry_run: bool = False) -> dict[int, Path]:
+def generate_profiles(out_dir: Path, sample_gpu: int, sizes: set[int], *, dry_run: bool = False,
+                      other_gpus: tuple[int, ...] = ()) -> dict[int, Path]:
     prof_script = HERE / "sdk" / "gpu_profile_gen.py"
     paths: dict[int, Path] = {}
     for k in sorted(sizes):
         dst = out_dir / f"gpu_profile_{k}g.json"
-        subprocess.run(
-            [sys.executable, str(prof_script), "--gpus", str(k), "--host-gpu", str(sample_gpu), "--out", str(dst), *(["--dry-run"] if dry_run else [])],
-            check=True,
-        )
+        cmd = [sys.executable, str(prof_script), "--gpus", str(k), "--host-gpu", str(sample_gpu), "--out", str(dst)]
+        if dry_run:
+            cmd.append("--dry-run")
+        elif not paths:
+            for index in other_gpus:
+                cmd += ["--check-gpu", str(index)]
+        subprocess.run(cmd, check=True)
         paths[k] = dst
     return paths
 
@@ -270,6 +274,10 @@ def main() -> None:
         ap.error("unknown task")
     if os.environ.get("SLOTD_SLOT_MODE") == "OVERSUB" and not args.broker_socket:
         ap.error("shared slotd jobs require a common --broker-socket")
+    declared = os.environ.get("RBB_HOST_LEASE_SOCK")
+    if (os.environ.get("SLOTD_SLOT_MODE") == "OVERSUB" and declared
+            and args.broker_socket.resolve() != Path(declared).resolve()):
+        ap.error("--broker-socket must match RBB_HOST_LEASE_SOCK")
     if os.environ.get("SLOTD_GPUS") and gpus != list(map(int, os.environ["SLOTD_GPUS"].split(","))):
         ap.error("--gpus must match the assigned slot")
     world_sizes = {t: task_world_size(REPO, t) for t in tasks}
@@ -298,7 +306,8 @@ def main() -> None:
         args.secrets_env_file = args.secrets_env_file.resolve(strict=True)
     cpus_spec = args.cpus or detect_host_cpus()
     worker_cpus, _ = partition_cpus(cpus_spec, max(1, args.workers))
-    profiles = generate_profiles(work_dir / "profiles", gpus[0], set(world_sizes.values()), dry_run=args.dry_run)
+    profiles = generate_profiles(work_dir / "profiles", gpus[0], set(world_sizes.values()),
+                                 dry_run=args.dry_run, other_gpus=tuple(gpus[1:]))
 
     broker_proc = None
     if args.dry_run:

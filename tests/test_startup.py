@@ -61,6 +61,28 @@ class TestStartup(unittest.TestCase):
         self.assertEqual(h["continuations"], 1)
         self.assertTrue(any("codex exec resume" in c and "--last" in c for c in commands))
 
+    def test_codex_deadline_recovers_tool_counts_from_disk(self):
+        from agents.codex_npm import CodexNpm
+        from harbor.models.agent.context import AgentContext
+
+        # The CLI stream can land after the harness cancels a turn at the deadline.
+        agent = CodexNpm(logs_dir=self.root, model_name="openai/test", agent_timeout_sec=120)
+        agent._rba_record = rh.HarnessRecord(
+            mode="rba", task="gaussian-splatting", deadline=120, timeout_sec=120,
+            timeout_source="trial", threshold_sec=1200, max_continuations=500,
+            turns=[rh.Turn(index=1, prompt_kind="instruction", started=0, ended=120)],
+            stop_reason="work deadline")
+        (self.root / "codex.txt").write_text(
+            '{"type":"thread.started","thread_id":"session"}\n'
+            '{"type":"item.completed","item":{"type":"command_execution"}}\n')
+        context = AgentContext()
+        agent.populate_context_post_run(context)
+        saved = json.loads((self.root / "rba/harness.json").read_text())
+        self.assertEqual(saved["tool_calls"], 1)
+        self.assertEqual(saved["turn_log"][0]["session_id"], "session")
+        self.assertEqual(saved["stop_reason"], "work deadline")
+        self.assertEqual(context.metadata["researchboost_harness"]["tool_calls"], 1)
+
     def test_missing_skills_abort_before_model_call(self):
         from agents.codex_npm import CodexNpm
         a = CodexNpm(logs_dir=self.root, model_name="openai/test", agent_timeout_sec=600)
@@ -200,6 +222,25 @@ class TestStartup(unittest.TestCase):
         (sub / "slime_opd/sglang/.git").rmdir()
         with self.assertRaises(ValueError):
             asyncio.run(agent.run("", env, ctx))
+
+    def test_next_process_cannot_join_draining_lease(self):
+        broker = LeaseBrokerV2(host_gpus=[1], state_dir=self.root, dry_run=True, settle_scale=0)
+        self.addCleanup(broker.close)
+        request = {"owner": "same-trial", "gpus": 1}
+        _, first = broker.acquire_http(request)
+        self.assertEqual(first["status"], "GRANTED")
+        with broker.lock:
+            lease = broker.active_leases[first["lease_id"]]
+            broker._begin_drain_locked(lease)
+            self.assertIsNone(broker.owner_state(lease["owner"])["active_lease"])
+            self.assertEqual(broker.gpu_owner[0], lease["lease_id"])
+        _, second = broker.acquire_http(request)
+        self.assertEqual(second["status"], "QUEUED")
+        broker._finish_release(lease, "session_epollhup", 0)
+        _, granted = broker.poll_ticket(second["ticket_id"])
+        self.assertEqual(granted["status"], "GRANTED")
+        self.assertNotEqual(granted["lease_id"], first["lease_id"])
+        self.assertEqual(granted["lease_epoch"], first["lease_epoch"] + 1)
 
     def test_missing_telemetry_does_not_clear_quarantine(self):
         b = LeaseBrokerV2(host_gpus=[4], state_dir=self.root, dry_run=True)

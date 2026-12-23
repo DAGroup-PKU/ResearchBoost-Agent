@@ -3,7 +3,7 @@ artifacts = ["/submission/slime_opd", "/submission/switches.json", "/opt/candida
 
 [task]
 name = "researchboost/slime_opd"
-description = "Speed up one step of on-policy distillation in slime (student Qwen3.5-9B: sglang rollout + Megatron training; teacher Qwen3.5-27B: an sglang server scoring the student's samples; colocated on 4 Hopper GPUs); the rollout and the teacher's log-probabilities must stay equivalent to the reference's and the training bitwise identical (N0) or statistically equivalent (N1)."
+description = "Speed up one step of on-policy distillation in slime (student Qwen3.5-9B: sglang rollout + Megatron training; teacher Qwen3.5-27B: an sglang server scoring the student's samples; colocated on 4 Hopper or L20X GPUs); the rollout and the teacher's log-probabilities must stay equivalent to the reference's and the training bitwise identical (N0) or statistically equivalent (N1)."
 
 [agent]
 # 10 hours for the agent (a run may set another budget).
@@ -15,7 +15,7 @@ network_mode = "public"
 [environment]
 workdir = "/submission/slime_opd"
 gpus = 4
-gpu_types = ["H200"]
+gpu_types = ["H200", "L20X"]
 cpus = 96
 # CPU-offloaded Adam (fp32 master weights and moments of 9B parameters), Ray, two student sglang engines and the
 # teacher's sglang server.

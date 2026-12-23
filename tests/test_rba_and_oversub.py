@@ -161,6 +161,27 @@ class TestOversubV2Broker(unittest.TestCase):
 
 
 class TestSlotdOversubSpec(unittest.TestCase):
+    def test_co_location_requires_the_same_declared_broker(self):
+        from infra.slotd import slotd
+        daemon = slotd.Daemon.__new__(slotd.Daemon)
+        daemon.cfg, daemon.foreign = {}, {}
+        slot = slotd.Slot("g0-3", [0, 1, 2, 3], [], [], True)
+        spec = dict(slot_mode="OVERSUB", gpus=4, cmd=["oversub_run.py", "--broker-socket", "/run/a.sock"])
+        wrapper = dict(slot_mode="OVERSUB", gpus=4, cmd=["bash", "launch.sh"])
+
+        def problem(first, second):
+            row = dict(id=1, slot=slot.name, spec=json.dumps(first))
+            return daemon.slot_problem(slot, {i: [row] for i in slot.gpus}, set(), set(), 0, 0, spec=second)
+
+        self.assertIsNone(problem(spec, spec))
+        self.assertIsNone(problem(spec, dict(wrapper, env={"RBB_HOST_LEASE_SOCK": "/run/a.sock"})))
+        for other in (wrapper, dict(wrapper, cmd=["oversub_run.py", "--broker-socket=/run/b.sock"]),
+                      dict(wrapper, cmd=["oversub_run.py", "--broker-socket", "relative.sock"]),
+                      dict(spec, env={"RBB_HOST_LEASE_SOCK": "/run/b.sock"})):
+            self.assertIn("broker socket", problem(spec, other))
+            self.assertIn("broker socket", problem(other, spec))
+        self.assertIn("broker socket", problem(wrapper, wrapper))
+
     def test_slotd_oversub_helpers(self):
         spec = importlib.util.spec_from_file_location("slotd_mod", ROOT / "infra/slotd/slotd.py")
         mod = importlib.util.module_from_spec(spec)

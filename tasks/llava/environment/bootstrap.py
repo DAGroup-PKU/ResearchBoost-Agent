@@ -91,6 +91,16 @@ def check(tree, output, expected, *options, stage=None, verdict=None, bitwise=No
         return result
 
 
+def check_gpu_model(devices):
+    # CUDA and nvidia-smi can report different capabilities on an L20X.
+    models = {(name, tuple(cc)) for name, cc in devices}
+    if len(models) != 1:
+        raise RuntimeError('Expected one GPU model and capability per trial, found %s' % sorted(models))
+    name, cc = models.pop()
+    if cc[0] != 9 and not (name in ('NVIDIA L20X', 'L20X') and cc == (8, 9)):
+        raise RuntimeError('Expected Hopper (9.x) or NVIDIA L20X (8.9 or 9.x), found %s %s' % (name, cc))
+
+
 def gpus():
     code = ('import json, torch\n'
             'print(json.dumps([[torch.cuda.get_device_name(i), list(torch.cuda.get_device_capability(i))]'
@@ -430,10 +440,7 @@ def main():
     devices = gpus()
     if len(devices) != world:
         raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, len(devices)))
-    # Docker cannot select a GPU type, so the image's architecture (compute capability major) is enforced here.
-    arch = int(os.environ['RESEARCHBOOST_GPU_ARCH'])
-    if any(cc[0] != arch for _, cc in devices):
-        raise RuntimeError('This image requires GPUs of compute capability %d.x, found %s' % (arch, devices))
+    check_gpu_model(devices)
     log('GPUs: %s' % devices)
     # The agent (unprivileged) and the verifier run the bench after this root preparation; the bench's GPU lock
     # (a fixed path in bench.py) must stay openable for them.
@@ -448,6 +455,8 @@ def main():
     config = finalize_config(world, os.environ['ASSETS'])
     pack, why = (None, 'smoke preparation') if smoke else prep_pack.find(
         'llava', world, prep_pack.workspace_hash(shipped), PREP_VERSION)
+    if pack and why.get('gpu') != devices[0][0]:
+        pack, why = None, 'preparation pack GPU model does not match this trial'
     SCRATCH.mkdir(parents=True, exist_ok=True)
     cross = {'warnings': []}
     preparation = mode

@@ -10,7 +10,7 @@ the reference engine), and the training bitwise identical to the reference (tier
 
 ## Setup
 
-- **Hardware:** 4 Hopper GPUs (141 GB each) for the whole trial. Your work and the final evaluation use the same four
+- **Hardware:** 4 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same four
   GPUs.
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: a reference rollout
   with natural lengths (the frozen rollout fixture in `/opt/researchboost/prep/fixture`), the reference rollout with

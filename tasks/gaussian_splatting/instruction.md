@@ -7,7 +7,7 @@ reference, and the trained models statistically equivalent to the reference's (t
 
 ## Setup
 
-- **Hardware:** 1 Hopper GPU (141 GB) for the whole trial. Your work and the final evaluation use the same GPU.
+- **Hardware:** 1 Hopper or L20X GPU for the whole trial. Your work and the final evaluation use the same GPU.
 - **Before you started**, the container ran the judge on the unchanged reference on this GPU: its quick record made
   twice (identical exact items; frozen as `bench/records/ref.json`), eight full training runs of the reference with
   seeds 1–8, each scored by the judge's evaluation, with their exact items and the frozen spread of every endpoint
@@ -78,7 +78,7 @@ reference, and the trained models statistically equivalent to the reference's (t
 The rasterizer (`submodules/diff-gaussian-rasterization`), `submodules/simple-knn` and `submodules/fused-ssim` are
 built FROM YOUR TREE by every judge command that runs it: the three directories are copied out of the tree and built
 with `/opt/candidate-env/bin/python -m pip install --no-deps --no-build-isolation --target <cache>` (TORCH_CUDA_ARCH_LIST
-9.0, the image's CUDA 12.8 in `/usr/local/cuda`) into `/tmp/gs-ext/<digest of their sources>`, and the run puts that
+8.9;9.0, the image's CUDA 12.8 in `/usr/local/cuda`) into `/tmp/gs-ext/<digest of their sources>`, and the run puts that
 directory first on `sys.path`. Editing the CUDA sources is therefore a change of your tree like any other; a build
 failure is an ERROR of the check. `bench/bench.py build --tree <dir>` builds them the way the judge does and prints
 the directory (the cache is reused while the sources do not change). Extensions you install into

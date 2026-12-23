@@ -7,7 +7,7 @@ not bitwise identical but statistically equivalent on short training trajectorie
 
 ## Setup
 
-- **Hardware:** 4 × H200 (141 GB each) for the whole trial. Your work and the final evaluation use the same four GPUs.
+- **Hardware:** 4 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same four GPUs.
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: the reference
   recorded twice in deterministic mode (bitwise identical; frozen as `bench/records/ref.json`), its trajectories for
   six seeds and their frozen spread (`bench/traj/`), its run on the held-out interleaved data of gate 2b, twice
@@ -25,7 +25,7 @@ not bitwise identical but statistically equivalent on short training trajectorie
 - **Python environments:**
   - `/opt/bagel-env` is the image's training environment, installed as upstream's README says: Python 3.10,
     upstream's `requirements.txt` (torch 2.5.1+cu124, torchvision 0.20.1, transformers 4.49.0, numpy 1.24.4,
-    safetensors 0.4.5, decord 0.6.0, ...) and flash-attn 2.5.8 (built from source for Hopper). The full list is
+    safetensors 0.4.5, decord 0.6.0, ...) and flash-attn 2.5.8 (built from source for sm_80 and sm_90). The full list is
     `/opt/researchboost/installed-packages.txt`. It is read-only. The judge runs with it, and so does every reference
     run.
   - `/opt/candidate-env` is yours and comes first on `PATH` (`python`, `pip`). It sees every package of the training

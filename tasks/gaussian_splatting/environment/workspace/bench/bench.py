@@ -23,7 +23,7 @@ runs take /tmp/gs_gpu.lock themselves, one at a time; do NOT wrap these commands
 Every run: the frozen recipe (bench/recipe.py) through the judge's entry (bench/gs_entry.py), which imports the tree's
 train.py and calls its training() on the GPU, with the CUDA extensions built from THIS tree: the three extension
 directories of bench.json (the rasterizer, simple-knn, fused-ssim) are copied out of the tree and built with the
-interpreter of the run (pip install --no-deps --no-build-isolation --target, TORCH_CUDA_ARCH_LIST 9.0) into a cache
+interpreter of the run (pip install --no-deps --no-build-isolation --target, TORCH_CUDA_ARCH_LIST 8.9;9.0) into a cache
 directory named after their source digest; the entry puts that directory first on sys.path. A build failure is an
 ERROR of the check. The reference's extensions were built the same way when the image was made.
 
@@ -483,7 +483,7 @@ def build_extensions(tree, cand_env=None, candidate=True):
     with tempfile.TemporaryDirectory(prefix='gs-build-', dir=SCRATCH) as tmp:
         staging = Path(tmp) / 'site'
         env = base_env(tmp, cand_env, candidate=True)
-        env.update({'TORCH_CUDA_ARCH_LIST': '9.0', 'MAX_JOBS': str(min(16, os.cpu_count() or 8))})
+        env.update({'TORCH_CUDA_ARCH_LIST': '8.9;9.0', 'MAX_JOBS': str(min(16, os.cpu_count() or 8))})
         with open(log_file, 'w') as lf:
             for e in exts:
                 src = shutil.copytree(Path(tree) / e, Path(tmp) / 'src' / Path(e).name)

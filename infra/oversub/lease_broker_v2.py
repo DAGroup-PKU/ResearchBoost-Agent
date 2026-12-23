@@ -1136,12 +1136,7 @@ class LeaseBrokerV2:
                 self._close_session_locked(fd, trigger_release=False)
         if ls.get("session_bound") and alive == 0 and len(self.lease_sessions.get(lid, set())) == 0:
             # All waiting clients died just as grant happened -> release asynchronously
-            threading.Thread(
-                target=self.release,
-                args=(lid,),
-                kwargs={"reason": "all_waiters_gone_at_grant", "exit_code": 137},
-                daemon=True,
-            ).start()
+            self._release_async_locked(ls, "all_waiters_gone_at_grant", 137)
 
     # ------------------------------------------------------------------ Acquire / Coalesce / Cancel
 
@@ -1418,6 +1413,19 @@ class LeaseBrokerV2:
                     return False, dirty_gpus
                 time.sleep(self.drain_sample_gap_s)
 
+    def _begin_drain_locked(self, ls: dict) -> None:
+        # Stop coalescing before unlocking or spawning the drain thread. Otherwise
+        # the next process can reuse a dying lease while its GPUs are being checked.
+        # gpu_owner keeps the cards reserved until verified drain completes.
+        ls["releasing"] = True
+        if self.owner_active_lease.get(ls["owner"]) == ls["lease_id"]:
+            self.owner_active_lease.pop(ls["owner"])
+
+    def _release_async_locked(self, ls: dict, reason: str, exit_code: int) -> None:
+        if not ls.get("releasing"):
+            self._begin_drain_locked(ls)
+            threading.Thread(target=self._finish_release, args=(ls, reason, exit_code), daemon=True).start()
+
     def release(self, lease_id: str, reason: str = "done", exit_code: int = 0) -> tuple[int, dict]:
         with self.lock:
             ls = self.active_leases.get(lease_id)
@@ -1425,16 +1433,17 @@ class LeaseBrokerV2:
                 return 404, {"error": "lease not active"}
             if ls.get("releasing"):
                 return 200, {"ok": True, "already_releasing": True}
-            ls["releasing"] = True
+            self._begin_drain_locked(ls)
+        return self._finish_release(ls, reason, exit_code)
 
+    def _finish_release(self, ls: dict, reason: str, exit_code: int) -> tuple[int, dict]:
+        lease_id = ls["lease_id"]
         clean, dirty_gpus = self._verified_drain_for_lease(ls)
 
         with self.lock:
             ls = self.active_leases.pop(lease_id, None)
             if not ls:
                 return 200, {"ok": True}
-            if self.owner_active_lease.get(ls["owner"]) == lease_id:
-                self.owner_active_lease.pop(ls["owner"], None)
             self.lease_idle_since.pop(lease_id, None)
 
             # Detach any remaining sessions for this lease
@@ -1607,12 +1616,7 @@ class LeaseBrokerV2:
                 s.discard(fd)
                 if trigger_release and not s and lid in self.active_leases:
                     self.lease_sessions.pop(lid, None)
-                    threading.Thread(
-                        target=self.release,
-                        args=(lid,),
-                        kwargs={"reason": "session_epollhup", "exit_code": 0},
-                        daemon=True,
-                    ).start()
+                    self._release_async_locked(self.active_leases[lid], "session_epollhup", 0)
 
     def epoll_loop(self):
         """Monitor all persistent session FDs for immediate EPOLLHUP or explicit RELEASE/EPOCH commands."""

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate boot-time `/run/gpu-lease/gpu_profile.json` from host GPU telemetry for zero-lease discovery."""
 import argparse
+import ctypes
 import json
 import os
 import subprocess
@@ -14,36 +15,58 @@ def detect_real_lib(candidates: list[str]) -> str:
     return candidates[-1]
 
 
+def cuda_attributes(pci_bus_id: str) -> dict[str, int]:
+    """Read CUDA's own device attributes without opening a compute context.
+
+    NVML and CUDA may disagree on L20X. Use the PCI address rather than a
+    visible ordinal because slotd can remap CUDA_VISIBLE_DEVICES.
+    """
+    driver = ctypes.CDLL("libcuda.so.1")
+
+    def check(function, *args):
+        rc = getattr(driver, function)(*args)
+        if rc:
+            raise RuntimeError(f"{function} failed for {pci_bus_id} (CUDA error {rc})")
+
+    check("cuInit", 0)
+    device = ctypes.c_int()
+    domain, bus, slot = pci_bus_id.split(":")
+    address = f"{int(domain, 16):04x}:{bus}:{slot}"
+    check("cuDeviceGetByPCIBusId", ctypes.byref(device), address.encode("ascii"))
+    version = ctypes.c_int()
+    check("cuDriverGetVersion", ctypes.byref(version))
+    attributes = {"cuda_driver_version": version.value}
+    for key, attr in (("compute_major", 75), ("compute_minor", 76),
+                      ("multi_processor_count", 16), ("bus_width_bits", 37), ("l2_cache_bytes", 38)):
+        value = ctypes.c_int()
+        check("cuDeviceGetAttribute", ctypes.byref(value), attr, device)
+        attributes[key] = value.value
+    return attributes
+
+
 def query_profile(logical_gpus: int, host_gpu: int = 0, *, dry_run: bool = False) -> dict:
     cmd = [
         "nvidia-smi", "-i", str(host_gpu),
-        "--query-gpu=name,driver_version,memory.total,compute_cap,pci.bus_id,clocks.max.sm,clocks.max.mem,power.limit",
+        "--query-gpu=name,driver_version,memory.total,pci.bus_id,clocks.max.sm,clocks.max.mem,power.limit",
         "--format=csv,noheader,nounits",
     ]
-    name = "NVIDIA H200"
-    driver_ver = "570.148.08"
-    mem_mib = 143771
-    cc_maj, cc_min = 9, 0
-    sm_mhz, mem_mhz = 2520, 1800
-    power_w = 350.0
-    if not dry_run:
+    if dry_run:
+        name, driver_ver, mem_mib = "NVIDIA H200", "570.148.08", 143771
+        sm_mhz, mem_mhz, power_w = 2520, 1800, 350.0
+        attributes = dict(cuda_driver_version=12080, compute_major=9, compute_minor=0, multi_processor_count=132,
+                          bus_width_bits=6144, l2_cache_bytes=60 * 1024 * 1024)
+    else:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
-        if r.returncode != 0 or len(r.stdout.partition("\n")[0].split(",")) < 8:
+        parts = [p.strip() for p in r.stdout.partition("\n")[0].split(",")]
+        if r.returncode != 0 or len(parts) < 7:
             raise RuntimeError(f"Missing nvidia-smi profile for GPU {host_gpu}")
-        if r.returncode == 0 and r.stdout.strip():
-            parts = [p.strip() for p in r.stdout.strip().splitlines()[0].split(",")]
-            if len(parts) >= 8:
-                name = parts[0]
-                driver_ver = parts[1]
-                mem_mib = int(float(parts[2]))
-                cc_s = parts[3].split(".")
-                cc_maj, cc_min = int(cc_s[0]), int(cc_s[1]) if len(cc_s) > 1 else 0
-                sm_mhz = int(float(parts[5])) if parts[5] not in ("N/A", "[N/A]", "") else 2520
-                mem_mhz = int(float(parts[6])) if parts[6] not in ("N/A", "[N/A]", "") else 1800
-                power_w = float(parts[7]) if parts[7] not in ("N/A", "[N/A]", "") else 350.0
+        name, driver_ver = parts[:2]
+        mem_mib = int(float(parts[2]))
+        attributes = cuda_attributes(parts[3])
+        sm_mhz = int(float(parts[4])) if parts[4] not in ("N/A", "[N/A]", "") else 2520
+        mem_mhz = int(float(parts[5])) if parts[5] not in ("N/A", "[N/A]", "") else 1800
+        power_w = float(parts[6]) if parts[6] not in ("N/A", "[N/A]", "") else 350.0
 
-    # Query CUDA driver version if possible
-    cuda_driver_version = 12080
     real_libcuda = detect_real_lib([
         "/usr/local/cuda-13.0/compat/libcuda.so.1",
         "/usr/local/cuda/compat/libcuda.so.1",
@@ -63,15 +86,10 @@ def query_profile(logical_gpus: int, host_gpu: int = 0, *, dry_run: bool = False
         "logical_gpu_count": int(logical_gpus),
         "name": name,
         "driver_version": driver_ver,
-        "cuda_driver_version": cuda_driver_version,
         "total_mem_bytes": int(mem_mib) * 1024 * 1024,
-        "compute_major": cc_maj,
-        "compute_minor": cc_min,
-        "multi_processor_count": 142,
+        **attributes,
         "clock_rate_khz": sm_mhz * 1000,
         "mem_clock_rate_khz": mem_mhz * 1000,
-        "bus_width_bits": 384,
-        "l2_cache_bytes": 96 * 1024 * 1024,
         "power_limit_mw": int(power_w * 1000),
         "real_libcuda_path": real_libcuda,
         "real_libnvml_path": real_libnvml,
@@ -80,10 +98,21 @@ def query_profile(logical_gpus: int, host_gpu: int = 0, *, dry_run: bool = False
     }
 
 
+def check_pool(profile, other_gpus):
+    """A zero-lease profile must describe every possible physical grant."""
+    fields = ("name", "compute_major", "compute_minor", "total_mem_bytes")
+    for index in other_gpus:
+        other = query_profile(1, index)
+        if any(profile[k] != other[k] for k in fields):
+            raise ValueError(f"GPU {index} does not match the pool's model, capability or memory")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gpus", type=int, required=True, help="Logical GPU count W in {1,2,4}")
     ap.add_argument("--host-gpu", type=int, default=0)
+    ap.add_argument("--check-gpu", action="append", type=int, default=[],
+                    help="additional host GPU to validate against the sample (repeatable)")
     ap.add_argument("--real-libcuda", default=None)
     ap.add_argument("--real-libnvml", default=None)
     ap.add_argument("--out", required=True)
@@ -91,6 +120,8 @@ def main():
     a = ap.parse_args()
 
     prof = query_profile(a.gpus, a.host_gpu, dry_run=a.dry_run)
+    if not a.dry_run:
+        check_pool(prof, a.check_gpu)
     if a.real_libcuda:
         prof["real_libcuda_path"] = a.real_libcuda
     if a.real_libnvml:

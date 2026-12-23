@@ -147,20 +147,33 @@ def test_world_size():
         raise RuntimeError('RESEARCHBOOST_TEST_WORLD_SIZE=%s: this task runs on %d GPUs only' % (value, DEFAULT_WORLD_SIZE))
 
 
+def check_gpu_model(devices):
+    # CUDA and nvidia-smi can report different capabilities on an L20X.
+    models = {(name, tuple(cc)) for name, cc in devices}
+    if len(models) != 1:
+        raise RuntimeError('Expected one GPU model and capability per trial, found %s' % sorted(models))
+    name, cc = models.pop()
+    if cc[0] != 9 and not (name in ('NVIDIA L20X', 'L20X') and cc == (8, 9)):
+        raise RuntimeError('Expected Hopper (9.x) or NVIDIA L20X (8.9 or 9.x), found %s %s' % (name, cc))
+
+
 def gpus(config):
-    import torch
+    # A CUDA context keeps a broker lease until process exit. Probe in a short
+    # child so CPU preparation and extension builds do not hold the whole slot.
+    code = """
+import json, torch
+props = [torch.cuda.get_device_properties(i) for i in range(torch.cuda.device_count())]
+print(json.dumps([(p.name, (p.major, p.minor), p.total_memory) for p in props]))
+"""
+    devices = json.loads(subprocess.check_output([PY, '-c', code], text=True))
     world = config['world_size']
-    if torch.cuda.device_count() != world:
-        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, torch.cuda.device_count()))
-    arch = int(os.environ['RESEARCHBOOST_GPU_ARCH'])
-    props = [torch.cuda.get_device_properties(i) for i in range(world)]
-    if any(p.major != arch for p in props):
-        raise RuntimeError('This image requires GPUs of compute capability %d.x, found %s'
-                           % (arch, sorted({(p.major, p.minor) for p in props})))
-    small = [p.name for p in props if p.total_memory / 2**30 < MIN_GPU_MEMORY_GIB]
+    if len(devices) != world:
+        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, len(devices)))
+    check_gpu_model([(name, cc) for name, cc, _ in devices])
+    small = [name for name, _, total in devices if total < MIN_GPU_MEMORY_GIB * 2**30]
     if small:
         raise RuntimeError('This task needs at least %d GiB per GPU, found %s' % (MIN_GPU_MEMORY_GIB, small))
-    return [p.name for p in props]
+    return [name for name, _, _ in devices]
 
 
 def check_assets(config):
@@ -228,6 +241,12 @@ def main():
     pack = (PACK / 'pack.json').is_file() and all((PACK / rel).is_file() for rel in PACK_FILES) and not smoke
     if (PACK / 'pack.json').is_file() and not pack and not smoke:
         log('preparation pack %s lacks %s: full preparation' % (PACK, [r for r in PACK_FILES if not (PACK / r).is_file()]))
+    if pack:
+        meta = json.loads((PACK / 'pack.json').read_text())
+        model = meta.get('gpu', meta.get('gpus'))
+        if model != devices[0] and model != devices:
+            log('preparation pack GPU model does not match this trial: full preparation')
+            pack = False
     labels = ['a', 'b']
     if pack:
         log('preparation pack: %s' % (PACK / 'pack.json').read_text().strip())

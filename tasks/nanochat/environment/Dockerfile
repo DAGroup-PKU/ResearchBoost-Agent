@@ -57,8 +57,7 @@ RUN useradd -m -s /bin/bash agent && mkdir -p /submission/nanochat /opt/research
     && /opt/candidate-env/bin/python -c 'import torch; assert torch.__file__.startswith("/opt/nanochat-env/"), torch.__file__' \
     && chown -R agent:agent /submission /opt/candidate-env \
     && chmod +x /opt/researchboost/entrypoint.sh
-ENV RESEARCHBOOST_GPU_ARCH=9 \
-    ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
+ENV ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
     PATH=/opt/candidate-env/bin:/opt/nanochat-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/nanochat

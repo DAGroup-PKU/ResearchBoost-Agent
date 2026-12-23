@@ -3,8 +3,8 @@
 Reference: [graphdeco-inria/gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting) @ `54c035f`
 with upstream's accelerated rasterizer (diff-gaussian-rasterization, branch `3dgs_accel` @ `26ce026`), simple-knn
 `86710c2` and fused-ssim `1272e21`, trained with upstream's `train.py` defaults (`bench/recipe.py`: 30,000
-iterations, `--eval`) on the Tanks&Temples truck scene of upstream's T&T+DB data set, on one Hopper GPU with at least
-130 GiB (H200). Accepted: tier N1 only: every exact item identical to the reference (the camera sequence, the learning
+iterations, `--eval`) on the Tanks&Temples truck scene of upstream's T&T+DB data set, on one Hopper or L20X GPU with at least
+70 GiB. Accepted: tier N1 only: every exact item identical to the reference (the camera sequence, the learning
 rates and active SH degree at the marks, the steps where the number of Gaussians changes, the dtypes of the parameters
 and optimizer states), and a full run on the first frozen seed whose test-view PSNR, SSIM, LPIPS and log number of
 Gaussians, scored by the judge's own evaluation with the reference rasterizer, each differ from the reference's run on

@@ -33,12 +33,12 @@ RUN /opt/yoco-env/bin/pip install -c /opt/researchboost/constraints.txt --no-bui
         "git+https://github.com/shumingma/infinibatch.git@cf9a5cb9c7503298ce95f1fee66ad627c647246f" \
         "git+https://github.com/microsoft/torchscale.git@4d1e0e82e5adf86dd424f1463192635b73fc8efc" \
     && rm -rf /root/.cache/pip
-# NVIDIA apex at 70018365 with its C++ and CUDA extensions for Hopper (sm_90), against the CUDA 12.1 toolkit of the
+# NVIDIA apex at 70018365 with its C++ and CUDA extensions for sm_89 and sm_90, against the CUDA 12.1 toolkit of the
 # base image: the fairseq fork's fused Adam and layer norm come from it. apex's setup.py reads --cpp_ext/--cuda_ext
 # from its own command line (pip's --config-settings do not reach it), so the wheel is built with setup.py directly.
 RUN git clone https://github.com/NVIDIA/apex /tmp/apex \
     && git -C /tmp/apex checkout 70018365c8add3e46574b897149db5d6dd21ef5c \
-    && cd /tmp/apex && TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=48 /opt/yoco-env/bin/python setup.py -q bdist_wheel \
+    && cd /tmp/apex && TORCH_CUDA_ARCH_LIST="8.9;9.0" MAX_JOBS=48 /opt/yoco-env/bin/python setup.py -q bdist_wheel \
         --cpp_ext --cuda_ext \
     && /opt/yoco-env/bin/pip install -c /opt/researchboost/constraints.txt --no-deps dist/apex-*.whl \
     && /opt/yoco-env/bin/python -c "import torch, amp_C, fused_layer_norm_cuda" \
@@ -92,8 +92,7 @@ RUN useradd -m -s /bin/bash agent && mkdir -p /submission/yoco /opt/researchboos
 # Compute capability major this image supports; preparation refuses other GPUs. The tokenizer cache
 # ($ASSETS/tiktoken_cache) is set by the judge for every run it launches; it is not in the image's environment, whose
 # variable names the startup credential check scans (a name containing TOKEN is refused).
-ENV RESEARCHBOOST_GPU_ARCH=9 \
-    ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
+ENV ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
     PATH=/opt/candidate-env/bin:/opt/yoco-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/yoco

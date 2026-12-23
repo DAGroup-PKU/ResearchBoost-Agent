@@ -38,6 +38,22 @@ typedef struct {
 static tracked_lock_t g_locks[MAX_TRACKED_LOCKS];
 static pthread_mutex_t g_locks_mu = PTHREAD_MUTEX_INITIALIZER;
 static volatile int g_active_lock_count = 0;
+static pid_t g_tracker_pid;
+
+static void reset_child_locks(void) {
+    /* A fork child owns no tracked locks. Its copies of the session sockets
+     * are CLOEXEC. Sending RELEASE on them would revoke the parent's lease. */
+    g_tracker_pid = getpid();
+    g_active_lock_count = 0;
+    memset(g_locks, 0, sizeof(g_locks));
+    g_locks_mu = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+}
+
+__attribute__((constructor))
+static void init_lock_tracker(void) {
+    g_tracker_pid = getpid();
+    pthread_atfork(NULL, NULL, reset_child_locks);
+}
 
 static real_flock_t get_real_flock(void) {
     if (!g_real_flock) g_real_flock = (real_flock_t)dlsym(RTLD_NEXT, "flock");
@@ -79,11 +95,18 @@ int flock(int fd, int operation) {
     real_flock_t rf = get_real_flock();
     if (!rf) { errno = ENOSYS; return -1; }
 
-    if (!is_gpu_lock_fd(fd) || access(oversub_socket_path(), F_OK) != 0) {
+    if (getpid() != g_tracker_pid || !is_gpu_lock_fd(fd)) {
         return rf(fd, operation);
     }
 
     int op_type = operation & (LOCK_SH | LOCK_EX | LOCK_UN);
+    if (op_type == LOCK_EX && access(oversub_socket_path(), F_OK) != 0) {
+        if (getenv("GPU_LEASE_SOCK") || getenv("OVERSUB_SHIM_DIR")) {
+            errno = EIO;
+            return -1;
+        }
+        return rf(fd, operation);
+    }
     int nonblock = (operation & LOCK_NB) != 0;
 
     if (op_type == LOCK_EX) {
@@ -189,7 +212,9 @@ static fn_close_t g_real_close = NULL;
 
 int close(int fd) {
     if (!g_real_close) g_real_close = (fn_close_t)dlsym(RTLD_NEXT, "close");
-    if (__atomic_load_n(&g_active_lock_count, __ATOMIC_RELAXED) > 0) {
+    /* Python subprocess can use vfork: no atfork callbacks, shared memory,
+     * and a separate fd table. Never touch the parent's tracker there. */
+    if (__atomic_load_n(&g_active_lock_count, __ATOMIC_RELAXED) > 0 && getpid() == g_tracker_pid) {
         tracked_lock_t tl;
         memset(&tl, 0, sizeof(tl));
         tl.session_fd = -1;

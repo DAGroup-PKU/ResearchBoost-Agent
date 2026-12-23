@@ -64,7 +64,7 @@ Python 3.10 from Ubuntu.
   `e872403f`, with its Megatron submodule), infinibatch (`cf9a5cb9`), torchscale (`4d1e0e82`), fairscale 0.4.0;
   tiktoken, sentencepiece, ninja, boto3 and iopath unpinned (resolved at build time). pip is pinned to 24.0 first:
   the fork pins omegaconf < 2.1, whose metadata newer pip rejects. NVIDIA apex at `70018365` with its C++ and CUDA
-  extensions for sm_90, built against the base image's CUDA 12.1 toolkit (`setup.py bdist_wheel --cpp_ext
+  extensions for sm_89 and sm_90, built against the base image's CUDA 12.1 toolkit (`setup.py bdist_wheel --cpp_ext
   --cuda_ext`: apex reads these flags from its own command line). flash-attn 2.6.3 from its official prebuilt wheel
   (torch 2.3, CUDA 12, C++11 ABI off, cp310). The build fails if `pip check` fails, a pinned version moved, or the
   entry's modules, apex's extensions or flash-attn do not import. Building apex takes most of the build time.
@@ -78,7 +78,7 @@ Python 3.10 from Ubuntu.
 `environment/bootstrap.py` runs as root before the container reports ready (log:
 `/var/log/researchboost/prepare.log`), following the judge's own formulation and acceptance procedure:
 
-1. Exactly 2 GPUs of compute capability 9.x; GPU lock `/tmp/yoco_gpu.lock` with mode 0666; CPU affinity written into
+1. Exactly 2 matching Hopper or L20X GPUs; GPU lock `/tmp/yoco_gpu.lock` with mode 0666; CPU affinity written into
    `bench/bench.json`. `RESEARCHBOOST_TEST_WORLD_SIZE` may be unset or 2 (this task's own size).
 2. Reference records twice (`ref`, `ref_b`) and without deterministic algorithms (`var_nondet`); diagnostic
    thresholds from `ref_b` and `var_nondet`; `ref` and `ref_b` must be bitwise identical.

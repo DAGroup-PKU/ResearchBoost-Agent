@@ -84,9 +84,7 @@ RUN mkdir -p /submission/llava /opt/researchboost/assets \
     && /opt/candidate-env/bin/python -c 'import torch; assert torch.__file__.startswith("/opt/llava-env/"), torch.__file__' \
     && chown -R agent:agent /submission /opt/candidate-env \
     && chmod +x /opt/researchboost/entrypoint.sh
-# Compute capability major this image supports; preparation refuses other GPUs.
-ENV RESEARCHBOOST_GPU_ARCH=9 \
-    ASSETS=/opt/researchboost/assets \
+ENV ASSETS=/opt/researchboost/assets \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
     PATH=/opt/candidate-env/bin:/opt/llava-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/llava

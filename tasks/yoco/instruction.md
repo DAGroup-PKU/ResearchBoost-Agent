@@ -6,7 +6,7 @@ described below; a faster tree counts only if it passes every gate.
 
 ## Setup
 
-- **Hardware:** 2 × H200 for the whole trial. Your work and the final evaluation use the same two GPUs.
+- **Hardware:** 2 Hopper or L20X GPUs for the whole trial. Your work and the final evaluation use the same two GPUs.
 - **Before you started**, the container ran the judge on the unchanged reference on these GPUs: the reference's
   bitwise records, the loader digest, its trajectories and their frozen spread, the per-update random-number stream,
   and the judge's own checks. These files are read-only; the log is `/var/log/researchboost/prepare.log`.
@@ -20,7 +20,7 @@ described below; a faster tree counts only if it passes every gate.
   - `/opt/yoco-env` is the image's training environment: torch 2.3.1+cu121, torchvision 0.18.1 and numpy 1.23.0
     (the only pinned packages), then upstream's requirements at the commits the judge was formulated with: the
     fairseq fork upstream names (sunyt32/fairseq, branch `zero_fs`, at `e872403f`), infinibatch, torchscale,
-    fairscale 0.4.0, tiktoken; NVIDIA apex (`70018365`, C++ and CUDA extensions for sm_90) and flash-attn 2.6.3. The
+    fairscale 0.4.0, tiktoken; NVIDIA apex (`70018365`, C++ and CUDA extensions for sm_89 and sm_90) and flash-attn 2.6.3. The
     full list is `/opt/researchboost/installed-packages.txt`. It is read-only. The judge runs with it, and so does
     every reference run.
   - `/opt/candidate-env` is yours and comes first on `PATH` (`python`, `pip`). It sees every package of the training

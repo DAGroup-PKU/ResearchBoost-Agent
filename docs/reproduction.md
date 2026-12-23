@@ -85,7 +85,7 @@ python3 scripts/prepare_assets.py --assets-root "$RESEARCHBOOST_ASSETS_ROOT" --t
 <a id="single-gpu-smoke"></a>
 ### Step 4 — Run a single-GPU smoke check
 
-Use a Linux Docker host with the NVIDIA container toolkit, a Hopper GPU with at least 130 GiB of memory,
+Use a Linux Docker host with the NVIDIA container toolkit, one Hopper or L20X GPU with at least 70 GiB of memory,
 and at least 200 GiB free in dedicated local scratch. The trial empties its scratch directory on startup.
 The example uses an OpenAI model. Choose a model and reasoning level supported by your account.
 The 12 minutes cover agent work only. Image builds, preparation and judging take additional time.

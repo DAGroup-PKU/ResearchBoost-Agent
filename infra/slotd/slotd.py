@@ -410,6 +410,28 @@ def job_slot_mode(spec):
     return 'OVERSUB' if (spec or {}).get('slot_mode') == 'OVERSUB' else 'EXCLUSIVE'
 
 
+def job_broker_socket(spec):
+    """Identify a shared broker from launcher argv or a trusted wrapper's environment."""
+    if isinstance(spec, str):
+        spec = json.loads(spec)
+    args = spec.get('cmd', [])
+    paths = set()
+    for i, arg in enumerate(args):
+        if arg == '--':
+            break
+        if arg == '--broker-socket':
+            paths.add(args[i + 1] if i + 1 < len(args) else '')
+        elif arg.startswith('--broker-socket='):
+            paths.add(arg.split('=', 1)[1])
+    declared = spec.get('env', {}).get('RBB_HOST_LEASE_SOCK')
+    if declared:
+        paths.add(declared)
+    if not paths or not all(os.path.isabs(p) for p in paths):
+        return None
+    resolved = {os.path.realpath(p) for p in paths}
+    return resolved.pop() if len(resolved) == 1 else None
+
+
 def job_oversub_gpus(spec):
     if isinstance(spec, str):
         spec = json.loads(spec)
@@ -1411,6 +1433,11 @@ class Daemon:
             if g in reserved:
                 return 'held for an earlier job'
         if mode == 'OVERSUB' and touch:
+            # An OVERSUB label alone does not make a job participate in leasing.
+            # Allow opaque commands to run alone, never beside a broker client.
+            broker = job_broker_socket(spec)
+            if not broker or any(job_broker_socket(r['spec']) != broker for r in touch.values()):
+                return 'sharing requires the same declared broker socket'
             req_units = job_oversub_gpus(spec)
             factor = min([job_oversub_max(spec)] + [job_oversub_max(r['spec']) for r in touch.values()])
             used_units = sum(job_oversub_gpus(r['spec']) for r in touch.values())

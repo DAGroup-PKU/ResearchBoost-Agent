@@ -145,9 +145,23 @@ post-hoc on a running trial container. For completed jobs, use [artifact replay]
 
 ## Hardware
 
-Hopper GPUs (compute capability 9.x) with at least 130 GiB each (H200 class); the counts are in the [Eval Protocol task table](eval-protocol.md#tasks-and-numerical-equivalence) and in
-each `task.toml`. Startup refuses other GPU types and any other GPU count. The GPUs are the trial's for its whole
-duration: the agent works on them and the judge's final check runs on them in the same container.
+Use one GPU model per trial. Each task accepts Hopper (CUDA compute capability 9.x) and NVIDIA L20X
+(8.9 or 9.x). The same model and GPU count must be used for preparation, exploration and exclusive replay.
+Rebuild images after upgrading, including cached reference extensions. Keep preparation packs and timing results
+separate by GPU model. A speedup must use the reference measured on the same hardware.
+
+| Task | GPUs | Minimum memory checked per GPU |
+| --- | ---: | --- |
+| `gaussian_splatting` | 1 | 70 GiB |
+| `llava`, `yoco` | 2 | No explicit memory check. Use a configuration that fits the workload. |
+| `nanochat` | 2 | 130 GiB |
+| `bagel_sft`, `r3`, `slime_grpo`, `slime_opd` | 4 | 130 GiB |
+
+Harbor lists H200 and L20X for all tasks and H100 for tasks without a 130 GiB floor.
+Docker selects devices by index. The task checks the actual model and CUDA capability on startup.
+An architecture match alone does not guarantee kernel support. In particular, `nanochat` still requires its
+pinned FlashAttention-3 kernel on every reference rank. A CUDA 8.9 environment without that kernel cannot
+produce a valid result for that task.
 
 Run **one trial per host at a time**. The judges time the training loop; a timed window disturbed by other work makes
 the verdict INVALID (to be judged again), and a task's scratch directory is shared by its trials. CPU-heavy work on

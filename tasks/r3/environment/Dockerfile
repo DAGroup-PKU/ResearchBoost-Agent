@@ -20,8 +20,8 @@ RUN python3 -m venv /opt/r3-env \
         torch torchvision \
     && /opt/r3-env/bin/pip install -c /opt/researchboost/constraints.txt packaging wheel ninja psutil pytz \
     && rm -rf /root/.cache/pip
-# flash-attn 2.5.8 has no prebuilt wheel for torch 2.9: built from source for Hopper (sm_90) against CUDA 12.8.
-RUN FLASH_ATTENTION_FORCE_BUILD=TRUE FLASH_ATTN_CUDA_ARCHS=90 TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=96 \
+# flash-attn 2.5.8 has no prebuilt wheel for torch 2.9: built from source for sm_80 and sm_90 against CUDA 12.8.
+RUN FLASH_ATTENTION_FORCE_BUILD=TRUE FLASH_ATTN_CUDA_ARCHS="80;90" TORCH_CUDA_ARCH_LIST="8.9;9.0" MAX_JOBS=96 \
         /opt/r3-env/bin/pip install -c /opt/researchboost/constraints.txt --no-build-isolation --no-deps flash_attn==2.5.8 \
     && /opt/r3-env/bin/python -c "import flash_attn, flash_attn_2_cuda; print(flash_attn.__version__)" \
     && rm -rf /root/.cache/pip
@@ -31,7 +31,7 @@ RUN /opt/r3-env/bin/pip install -c /opt/researchboost/constraints.txt \
     && rm -rf /root/.cache/pip
 
 # ---- The GenEval reward service (yifan123/reward-server @ 8245af2): its own environment, as upstream instructs
-# (Python 3.10, torch 2.1.2+cu121, mmcv-full 1.7.2 with ops for sm_90, mmdetection 2.x, open_clip 2.31.0). It is part
+# (Python 3.10, torch 2.1.2+cu121, mmcv-full 1.7.2 with ops for sm_89 and sm_90, mmdetection 2.x, open_clip 2.31.0). It is part
 # of the judge: the same service, configuration and weights for the reference and every candidate.
 RUN python3 -m venv /opt/reward-env \
     && /opt/reward-env/bin/pip install --extra-index-url "$REWARD_TORCH_INDEX_URL" \
@@ -39,7 +39,7 @@ RUN python3 -m venv /opt/reward-env \
     && /opt/reward-env/bin/pip install gunicorn==23.0.0 openmim==0.3.9 open-clip-torch==2.31.0 numpy==1.26.0 \
         opencv-python-headless==4.11.0.86 clip-benchmark==1.6.1 flask==3.1.0 wheel ninja \
     && rm -rf /root/.cache/pip
-RUN MMCV_WITH_OPS=1 FORCE_CUDA=1 TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=96 \
+RUN MMCV_WITH_OPS=1 FORCE_CUDA=1 TORCH_CUDA_ARCH_LIST="8.9;9.0" MAX_JOBS=96 \
         /opt/reward-env/bin/pip install --no-build-isolation mmcv-full==1.7.2 \
     && /opt/reward-env/bin/python -c "import mmcv, mmcv.ops; print(mmcv.__version__)" \
     && rm -rf /root/.cache/pip
@@ -89,8 +89,7 @@ RUN useradd -m -s /bin/bash agent && mkdir -p /submission/r3 /opt/researchboost/
     && /opt/candidate-env/bin/python -c 'import torch; assert torch.__file__.startswith("/opt/r3-env/"), torch.__file__' \
     && chown -R agent:agent /submission /opt/candidate-env \
     && chmod +x /opt/researchboost/entrypoint.sh
-ENV RESEARCHBOOST_GPU_ARCH=9 \
-    ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
+ENV ASSETS=/opt/researchboost/assets CUDA_HOME=/usr/local/cuda \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
     PATH=/opt/candidate-env/bin:/opt/r3-env/bin:$PATH PYTHONNOUSERSITE=1
 WORKDIR /submission/r3

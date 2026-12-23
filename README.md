@@ -15,7 +15,7 @@
 <a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html"><img alt="Leaderboard" src="https://img.shields.io/badge/leaderboard-live-8C0000?style=flat-square"></a>
 <a href="docs/eval-protocol.md"><img alt="Eight tasks" src="https://img.shields.io/badge/tasks-8-0891B2?style=flat-square"></a>
 <a href="https://pypi.org/project/harbor/0.24.0/"><img alt="Harbor 0.24" src="https://img.shields.io/badge/Harbor-0.24.0-7C3AED?style=flat-square"></a>
-<a href="docs/how-to-run.md#hardware"><img alt="Hopper GPUs" src="https://img.shields.io/badge/GPUs-Hopper%20%E2%89%A5130%20GiB-2A78D6?style=flat-square"></a>
+<a href="docs/how-to-run.md#hardware"><img alt="Hopper and L20X GPUs" src="https://img.shields.io/badge/GPUs-Hopper%20%7C%20L20X-2A78D6?style=flat-square"></a>
 <a href="https://github.com/DAGroup-PKU/ResearchBoost-Agent"><img alt="GitHub stars" src="https://img.shields.io/github/stars/DAGroup-PKU/ResearchBoost-Agent?style=flat-square&logo=github&color=241B1C"></a>
 <a href="https://discord.gg/5k7Rr9hut"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
 </p>
@@ -79,7 +79,7 @@ A frozen judge verifies correctness and measures the final speedup.
 ## How To Run
 
 Requires Linux, Docker with NVIDIA GPU support, and the task’s
-specified Hopper GPUs.
+[required number of matching Hopper or L20X GPUs](docs/how-to-run.md#hardware).
 
 1. Clone the benchmark and install Harbor:
 

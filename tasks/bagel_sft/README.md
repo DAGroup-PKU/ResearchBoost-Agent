@@ -2,7 +2,7 @@
 
 Reference: [ByteDance-Seed/Bagel](https://github.com/ByteDance-Seed/Bagel) @ `a2fa77d`, upstream's fine-tuning command
 (TRAIN.md: the released BAGEL-7B-MoT checkpoint for the model and its EMA, 10240 packed tokens per GPU, lr 2e-5,
-upstream's bagel_example data and data/configs/example.yaml) on 4 Hopper GPUs with at least 130 GiB each (H200),
+upstream's bagel_example data and data/configs/example.yaml) on 4 Hopper or L20X GPUs with at least 130 GiB each,
 FSDP sharded over the four (`--num_shard 4`; upstream's 8 GPUs keep the same per-GPU load). Accepted: tier N0 (the
 candidate's 3 deterministic steps reproduce every shard of the parameters, gradients, AdamW moments and EMA bit for
 bit) and tier N1 (every exact item identical, a paired one-seed trajectory whose CE, MSE, gradient-norm and

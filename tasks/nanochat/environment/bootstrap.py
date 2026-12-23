@@ -89,20 +89,33 @@ def check(tree, output, expected, *options, verdict=None, tier=None):
     return data
 
 
+def check_gpu_model(devices):
+    # CUDA and nvidia-smi can report different capabilities on an L20X.
+    models = {(name, tuple(cc)) for name, cc in devices}
+    if len(models) != 1:
+        raise RuntimeError('Expected one GPU model and capability per trial, found %s' % sorted(models))
+    name, cc = models.pop()
+    if cc[0] != 9 and not (name in ('NVIDIA L20X', 'L20X') and cc == (8, 9)):
+        raise RuntimeError('Expected Hopper (9.x) or NVIDIA L20X (8.9 or 9.x), found %s %s' % (name, cc))
+
+
 def gpus(config):
-    import torch
+    # A CUDA context keeps a broker lease until process exit. Probe in a short
+    # child so CPU preparation and extension builds do not hold the whole slot.
+    code = """
+import json, torch
+props = [torch.cuda.get_device_properties(i) for i in range(torch.cuda.device_count())]
+print(json.dumps([(p.name, (p.major, p.minor), p.total_memory) for p in props]))
+"""
+    devices = json.loads(subprocess.check_output([PY, '-c', code], text=True))
     world = config['world_size']
-    if torch.cuda.device_count() != world:
-        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, torch.cuda.device_count()))
-    arch = int(os.environ['RESEARCHBOOST_GPU_ARCH'])
-    props = [torch.cuda.get_device_properties(i) for i in range(world)]
-    if any(p.major != arch for p in props):
-        raise RuntimeError('This image requires GPUs of compute capability %d.x, found %s'
-                           % (arch, sorted({(p.major, p.minor) for p in props})))
-    small = [p.name for p in props if p.total_memory / 2**30 < MIN_GPU_MEMORY_GIB]
+    if len(devices) != world:
+        raise RuntimeError('This task requires exactly %d allocated GPU(s), found %d' % (world, len(devices)))
+    check_gpu_model([(name, cc) for name, cc, _ in devices])
+    small = [name for name, _, total in devices if total < MIN_GPU_MEMORY_GIB * 2**30]
     if small:
         raise RuntimeError('This task needs at least %d GiB per GPU, found %s' % (MIN_GPU_MEMORY_GIB, small))
-    return [p.name for p in props]
+    return [name for name, _, _ in devices]
 
 
 def ready(devices, mode, started, **extra):
@@ -163,13 +176,19 @@ def main():
     smoke = os.environ.get('RESEARCHBOOST_SMOKE') == '1'
     controls = os.environ.get('RESEARCHBOOST_NANOCHAT_CONTROLS', '1') == '1'
     pack = (PACK / 'pack.json').is_file() and not smoke
+    if pack:
+        meta = json.loads((PACK / 'pack.json').read_text())
+        model = meta.get('gpu', meta.get('gpus'))
+        if model != devices[0] and model != devices:
+            log('preparation pack GPU model does not match this trial: full preparation')
+            pack = False
     # A pack records one world size (packs without one were made on 8 GPUs); another one's records cannot match.
-    if pack and json.loads((PACK / 'pack.json').read_text()).get('world_size', 8) != config['world_size']:
+    if pack and meta.get('world_size', 8) != config['world_size']:
         log('preparation pack at %s is for another world size: full preparation' % PACK)
         pack = False
     # Gate 3 runs the production settings (11-13): a pack whose trajectories were recorded in deterministic mode
     # (no "trajectories": "production" in its pack.json) cannot serve as its reference.
-    if pack and json.loads((PACK / 'pack.json').read_text()).get('trajectories') != 'production':
+    if pack and meta.get('trajectories') != 'production':
         log('preparation pack at %s has deterministic-mode trajectories: full preparation' % PACK)
         pack = False
     for d in ('task', 'bench/records', 'bench/data', 'bench/traj'):

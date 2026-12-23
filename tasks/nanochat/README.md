@@ -2,7 +2,7 @@
 
 Reference: [karpathy/nanochat](https://github.com/karpathy/nanochat) @ `92d63d4`, the D24 run of `runs/speedrun.sh`
 (depth 24, SSSL windows, sequence 2048, 16 sequences per GPU, 262,144 tokens per update: upstream's 1,048,576 on 8 GPUs
-scaled by 2/8, tensorwise FP8, data:param ratio 8) on 2 Hopper GPUs with at least 130 GiB each (H200). Accepted: tier N0 (the candidate's 10
+scaled by 2/8, tensorwise FP8, data:param ratio 8) on 2 Hopper or L20X GPUs with at least 130 GiB each. Accepted: tier N0 (the candidate's 10
 deterministic updates reproduce every parameter of the reference bit for bit) and tier N1 (every exact item identical,
 the probe-loss trajectory on one frozen reference seed within 3 x the reference's seed-to-seed sigma). The judge is
 `environment/workspace/bench/` (`bench.py`, `nanochat_entry.py`, `traj.py`).

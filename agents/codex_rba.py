@@ -275,7 +275,7 @@ class CodexRBA(RBAHarnessMixin, Codex):
                     last_t.tool_calls = s["tool_calls"]
                 if s["thread_id"] and not last_t.session_id:
                     last_t.session_id = s["thread_id"]
-                record.write(self.logs_dir)
+                self._rba_save()
         self._rba_fill_context(context)
         path = self.logs_dir / "trajectory.json"
         if record is None or not path.is_file():

@@ -141,6 +141,9 @@ a separate API pause cap (6 hours by default). The combined allowance extends th
 
 Start from the [reproduction setup](reproduction.md) with Python 3.12, Harbor 0.24.0, a recent Docker Compose
 with `!override` support, and a prepared environment and assets. Use an idle pool on a single Linux x86-64 host.
+All GPUs in a pool must match in model, CUDA capability and memory. The profile generator queries
+the host CUDA driver by PCI address without creating a compute context. Some L20X systems report 8.9
+through `nvidia-smi` and 9.0 through CUDA. Regenerate old profiles before starting new containers.
 Only one broker may control a physical GPU. Independent standalone launches must have disjoint GPU sets.
 For an offline preview add `--dry-run` before `--`. This generates synthetic profiles without launching a broker
 or contacting a model. Use a fresh, short `--work-dir` for each launch, including previews.
@@ -184,7 +187,14 @@ python infra/oversub/lease_broker_v2.py \
 ```
 
 Once the broker is ready, submit two independent jobs. Use a unique work directory per attempt.
-The slot sets `SLOTD_GPUS`. All jobs sharing it must supply the same broker socket.
+The slot sets `SLOTD_GPUS`. All jobs sharing it must declare the same absolute broker socket.
+The scheduler reads `--broker-socket` from the command line. For a trusted shell wrapper, pass
+`--env RBB_HOST_LEASE_SOCK=/run/oversub-v2/g0-3/broker.sock` to `slotctl` and forward that value
+as `--broker-socket` to `oversub_run.py`. Without a declaration the job runs alone.
+The declaration is a scheduling check. Verify that each main container actually mounts that
+socket at `/run/gpu-lease/broker.sock` before sharing a slot on an existing installation.
+Restart an older broker and rebuild the shims only after draining the slot to pick up the
+fixes for rapid reacquisition and subprocess descriptor cleanup.
 
 ```bash
 python infra/oversub/gpu_claim.py status --socket /run/oversub-v2/g0-3/broker.sock
