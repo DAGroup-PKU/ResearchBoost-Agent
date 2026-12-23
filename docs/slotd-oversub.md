@@ -1,6 +1,6 @@
 # GPU Slot Scheduling & Transparent Oversubscription (`slotd` + `oversub-v2`)
 
-[← Back to README](../README.md#how-to-run) · [How To Run](how-to-run.md)
+[← Back to README](../README.md#how-to-run) · [How To Run](how-to-run.md) · [Leaderboard Reproduction Guide](reproduction.md)
 
 Coding agents spend most of a 10-hour trial reading code, thinking, or compiling on CPU, and only burst onto GPUs
 during `bench.py` profiling, timing, or verification. `infra/` ships our two-layer GPU scheduler so multiple trials
@@ -79,9 +79,32 @@ slotctl submit --name oversub-4g --gpus 4 -- \
 
 Standalone without `slotd`: pass `--gpus 0,1,2,3` directly to `oversub_run.py`.
 
-You can also run a persistent per-half broker daemon (`python3 infra/oversub/lease_broker_v2.py --socket /run/oversub-v2/g0-3/broker.sock --gpus 0,1,2,3 --state-dir /run/oversub-v2/g0-3/state`)
-and submit individual oversubscribed jobs directly through `slotd` with `slotctl submit --oversub --gpus 4 ...`
-passing `--broker-socket /run/oversub-v2/g0-3/broker.sock` to `oversub_run.py`.
+You can also run a persistent per-NUMA-half broker daemon and submit individual oversubscribed jobs directly through
+`slotd` (`--oversub`), followed by a 1:1 exclusive final-verification job once the agent phase completes:
+
+```bash
+# 1) Start a persistent Lease Broker v2 daemon for NUMA half g0-3 (physical GPUs 0,1,2,3):
+python3 infra/oversub/lease_broker_v2.py \
+  --socket /run/oversub-v2/g0-3/broker.sock \
+  --gpus 0,1,2,3 \
+  --state-dir /run/oversub-v2/g0-3/state &
+
+# 2) Submit up to 2 concurrent 4-GPU agent trials onto g0-3 using --oversub:
+for tag in runA runB; do
+  slotctl submit --name "bagel-${tag}" --gpus 4 --slot g0-3 --oversub -- \
+    python3 infra/oversub/oversub_run.py \
+      --tasks bagel_sft --workers 1 \
+      --broker-socket /run/oversub-v2/g0-3/broker.sock \
+      --work-dir "./oversub-${tag}" \
+      --env-file researchboost.env --secrets-env-file keys.env \
+      -a agents.codex_npm:CodexNpm -m openai/<model> \
+      -- --ak version=0.162.1 --ak reasoning_effort=max --disable-verification --no-delete
+done
+
+# 3) Score each preserved container in 1:1 EXCLUSIVE mode (never oversubscribed) with automatic rollback enabled:
+slotctl submit --name "bagel-runA-final" --gpus 4 --slot g0-3 --timing -- \
+  python3 scripts/auto_rollback.py --container <runA_trial>__env-main-1 --task bagel_sft --out ./final-runA
+```
 
 ## 4. Explicit SDK / CLI GPU borrowing (`svc_gpu_acquire.py` & `gpu_claim.py`)
 
@@ -104,8 +127,9 @@ python3 infra/oversub/gpu_claim.py run \
 ```bash
 slotctl slots                 # NUMA slot topology and live occupancy (EXCLUSIVE vs OVERSUB)
 slotctl ls                    # queued / running / finished jobs
-slotctl logs <id> -f          # stream job output
+slotctl logs <id> -f          # stream job output (accepts numeric <id> or j<id>)
 slotctl cancel <id>           # cancel a job
-python3 infra/oversub/gpu_claim.py health --socket <work_dir>/sock/broker.sock
-python3 infra/oversub/gpu_claim.py status --socket <work_dir>/sock/broker.sock
+python3 infra/oversub/gpu_claim.py health       --socket /run/oversub-v2/g0-3/broker.sock
+python3 infra/oversub/gpu_claim.py status       --socket /run/oversub-v2/g0-3/broker.sock
+python3 infra/oversub/gpu_claim.py unquarantine --socket /run/oversub-v2/g0-3/broker.sock
 ```

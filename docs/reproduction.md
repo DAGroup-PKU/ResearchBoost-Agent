@@ -1,0 +1,396 @@
+# Leaderboard Reproduction, RBA Harness & Automatic Rollback Guide
+
+[← Back to README](../README.md#how-to-run) · [How To Run](how-to-run.md) · [Eval Protocol](eval-protocol.md) · [`slotd` & `oversub-v2`](slotd-oversub.md)
+
+This guide provides **copy-paste commands and exact runtime specifications** to reproduce official **RSI-Infra Bench**
+leaderboard evaluations, verify 100% prompt and environment parity against published run traces, understand the
+built-in **3-Stage Automatic Correctness Rollback Engine (v3.1)**, and scale multi-trial runs across multi-GPU hosts
+with **`slotd` + `oversub-v2`**.
+
+---
+
+## 1. End-to-End 5-Step Reproduction Workflow
+
+### Step 1 — Clone the `bench` branch & install Harbor `0.24.0`
+
+```bash
+git clone --branch bench --single-branch \
+  https://github.com/DAGroup-PKU/ResearchBoost-Agent.git RSI-Infra-Bench
+cd RSI-Infra-Bench
+
+python3 -m venv .venv && source .venv/bin/activate
+pip install harbor==0.24.0
+```
+
+### Step 2 — Configure `researchboost.env` and `keys.env`
+
+1. Copy `researchboost.env.example` to `researchboost.env` and point `RESEARCHBOOST_ASSETS_ROOT` (read-only datasets &
+   checkpoints) and `RESEARCHBOOST_SCRATCH_ROOT` (per-trial `/tmp`, on fast local NVMe) to host directories:
+
+   ```bash
+   cp researchboost.env.example researchboost.env
+   cat > researchboost.env <<'EOF'
+   RESEARCHBOOST_ASSETS_ROOT=/data/rsi-bench/assets
+   RESEARCHBOOST_SCRATCH_ROOT=/data/rsi-bench/scratch
+   EOF
+   ```
+
+2. Put API keys and custom base URLs in a separate `keys.env` (`chmod 600 keys.env`). **Never put API keys in
+   `researchboost.env`**: `scripts/run_trials.py` stages `--secrets-env-file keys.env` into a `0600` in-container file
+   (`/run/researchboost/agent-secrets.sh`) so secrets never appear in `docker inspect`, host `ps -ef`, or trial logs,
+   and redacts any accidental occurrences from output logs automatically.
+
+   ```bash
+   cat > keys.env <<'EOF'
+   OPENAI_API_KEY=sk-...
+   # Optional for OpenAI-compatible endpoints:
+   # OPENAI_BASE_URL=https://api.deepseek.com/v1
+   EOF
+   chmod 600 keys.env
+   ```
+
+### Step 3 — Provision task assets (and optional Docker build mirrors)
+
+Provision the dataset/checkpoint assets for the task(s) you plan to run (see the [full asset table](how-to-run.md#assets)):
+
+```bash
+# Automatic download & SHA-256 verification for llava, yoco, bagel_sft, gaussian_splatting:
+python3 scripts/prepare_assets.py --env-file researchboost.env --task gaussian_splatting
+python3 scripts/prepare_assets.py --env-file researchboost.env --task llava
+```
+
+> **Optional — Prebuilt images or PyPI/GitHub mirrors behind firewalls:**
+> By default, Harbor builds `tasks/<task>/environment/Dockerfile` using the host Docker cache. If your cluster uses
+> mirrors or pre-built local images, pass `--extra-docker-compose override.yaml` (`{task}` in the filename is expanded
+> automatically):
+>
+> ```yaml
+> # prebuilt-{task}.yaml — skip docker build when using a pre-built local image
+> services:
+>   main:
+>     image: my-registry/rsi-bench/{task}:latest
+>     build: !reset null
+>     pull_policy: never
+> ```
+>
+> For npm-installed agent CLIs (`CodexNpm`, `ClaudeCodeNpm`, `DeepSeekHarness`) on networks without GitHub raw access,
+> you can also set `RBB_NODE_DIST_URL` and `RBB_NPM_REGISTRY` in `keys.env`.
+
+### Step 4 — Run a 15-minute `--smoke` sanity test first
+
+Before committing 10 GPU-hours to a full trial, run a 12-minute `--smoke` trial on 1 GPU (`gaussian_splatting`) to
+verify your API endpoint, agent CLI installation, skill cards, context compaction, and verifier end-to-end:
+
+```bash
+python3 scripts/run_trials.py \
+  --env-file researchboost.env \
+  --secrets-env-file keys.env \
+  --jobs-dir ./jobs-smoke \
+  --smoke --agent-timeout-min 12 \
+  --gpu-ids 0 --cpus auto \
+  --harness rba \
+  --trial gaussian_splatting:agents.codex_npm:CodexNpm:openai/<model> \
+  -- --ak reasoning_effort=max --ak version=0.162.1
+```
+
+Confirm in `./jobs-smoke/summary.txt` that `harbor_exit=0` and `rewards={"smoke_quick_pass":1.0}`.
+
+### Step 5 — Run the full 10-hour official benchmark evaluation
+
+Drop `--smoke` and `--agent-timeout-min` to run the official 10-hour (`36000 s`) budget and full 4-gate final judge:
+
+```bash
+python3 scripts/run_trials.py \
+  --env-file researchboost.env \
+  --secrets-env-file keys.env \
+  --jobs-dir ./jobs \
+  --gpu-ids 0,1 --cpus auto \
+  --harness rba \
+  --trial llava:agents.codex_npm:CodexNpm:openai/<model> \
+  -- --ak reasoning_effort=max --ak version=0.162.1
+```
+
+To run all 8 tasks sequentially from a file, pass `--trials-file trials.txt` (one `<task>:<agent>:<model>` per line).
+After your first full run of a task on a given GPU type, you can package its validated startup reference measurements
+with `python3 scripts/make_prep_pack.py` (see [Startup preparation](eval-protocol.md#startup-preparation)) to save
+1.5–5 hours of reference preparation on subsequent runs on identical hardware.
+
+---
+
+## 2. Copy-Paste CLI Recipes by Model & Agent Family
+
+Every official leaderboard evaluation uses `--harness rba` (default in `scripts/run_trials.py`), `no_headroom_stop=0`
+(default), 10-hour working budget (`task.toml`), and maximum reasoning/thinking effort.
+
+### A. OpenAI models via Codex CLI (`CodexRBA` or `CodexNpm`)
+
+Use `agents.codex_npm:CodexNpm` (installs official checksum-verified Node.js + `@openai/codex` via npm, avoiding `nvm`
+GitHub raw fetches) or `agents.codex_rba:CodexRBA`:
+
+```bash
+# keys.env:
+# OPENAI_API_KEY=sk-...
+
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial llava:agents.codex_npm:CodexNpm:openai/gpt-5.4 \
+  -- --ak version=0.162.1 --ak reasoning_effort=max
+```
+
+### B. OpenAI-compatible 256k-context endpoints via `CodexNpm` (DeepSeek, MiniMax, Hunyuan, StepFun 256k, etc.)
+
+Codex's built-in `openai` provider attempts remote context compaction through an OpenAI-only endpoint and fails once a
+third-party model approaches the context limit. Whenever `OPENAI_BASE_URL` points outside `api.openai.com`, `CodexRBA` /
+`CodexNpm` **automatically** generates a custom `openai-compatible` provider with **local compaction**
+(`model_context_window = 272000`, `model_auto_compact_token_limit = 256000`, `supports_websockets = false`; see
+[`agents/configs/codex-256k.toml`](../agents/configs/codex-256k.toml)):
+
+```bash
+# keys.env:
+# OPENAI_API_KEY=sk-...
+# OPENAI_BASE_URL=https://api.deepseek.com/v1
+
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial yoco:agents.codex_npm:CodexNpm:openai/deepseek-reasoner \
+  -- --ak version=0.162.1 --ak reasoning_effort=max
+```
+
+- **Model IDs containing slashes (`/`)**: Harbor strips the provider prefix before the last `/`. If your endpoint
+  expects a full slash-containing model ID (e.g. `org/model-name`), add `--ak model_id=org/model-name`.
+
+### C. OpenAI-compatible 1M-context endpoints via `CodexNpm`
+
+Codex caps unknown models' `model_context_window` at 272k unless a Rust `ModelInfo` catalog is supplied. Pass
+[`agents/configs/codex-1m.toml`](../agents/configs/codex-1m.toml), which wires
+[`agents/configs/codex-1m-catalog.json`](../agents/configs/codex-1m-catalog.json) (`context_window = 1000000`,
+`auto_compact_token_limit = 900000` -> `model_auto_compact_token_limit = 800000`):
+
+```bash
+# If your model slug differs from "step-5", duplicate or rename the "slug" field in
+# agents/configs/codex-1m-catalog.json to match your model's slug.
+
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1,2,3 --cpus auto --harness rba \
+  --trial bagel_sft:agents.codex_npm:CodexNpm:openai/step-5 \
+  -- --ak version=0.162.1 --ak reasoning_effort=max \
+     --ak config=agents/configs/codex-1m.toml
+```
+
+### D. Anthropic & Anthropic-compatible endpoints via Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`)
+
+`ClaudeCodeRBA` and `ClaudeCodeNpm` run Claude Code's native `/goal` loop (`--ak goal=true`, default, placing the full
+task + round protocol in `$CLAUDE_CONFIG_DIR/CLAUDE.md`) backed by outer `--continue` session resumption:
+
+```bash
+# Native Anthropic models (keys.env: ANTHROPIC_API_KEY=sk-ant-...)
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial nanochat:agents.claude_code_npm:ClaudeCodeNpm:anthropic/claude-opus-4-6 \
+  -- --ak reasoning_effort=max
+```
+
+For **non-Anthropic models behind an Anthropic-compatible endpoint** (e.g. Qwen, GLM, Kimi via Anthropic-compatible
+API), explicitly pin Claude Code's context & auto-compaction window to match the model's real window (256k or 1M):
+
+```bash
+# keys.env:
+# ANTHROPIC_AUTH_TOKEN=...
+# ANTHROPIC_BASE_URL=https://<your-anthropic-compatible-endpoint>
+
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial llava:agents.claude_code_npm:ClaudeCodeNpm:anthropic/<model-id> \
+  -- --ak reasoning_effort=max \
+     --ae CLAUDE_CODE_MAX_CONTEXT_TOKENS=256000 \
+     --ae CLAUDE_CODE_AUTO_COMPACT_WINDOW=256k
+```
+
+### E. Gemini models via Antigravity CLI (`AntigravityRBA`)
+
+```bash
+# keys.env: GEMINI_API_KEY=... (or pass --ak oauth_token_path=/path/to/oauth_token)
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1,2,3 --cpus auto --harness rba \
+  --trial bagel_sft:agents.antigravity_rba:AntigravityRBA:google/<gemini-model> \
+  -- --ak binary_path=/path/to/agy-linux-amd64
+```
+
+`AntigravityRBA` automatically parses temporary 429 quota-exhaustion notices (`Resets in XhYmZs`) and sleeps across the
+reset window as non-budgeted API pause time (`_rba_pause_probe`).
+
+### F. Kimi Code CLI (`KimiCodeRBA`) & DeepSeek Harness (`DeepSeekHarness`)
+
+```bash
+# Kimi Code CLI (keys.env: KIMI_API_KEY=... and optional KIMI_BASE_URL=...)
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial yoco:agents.kimi_code_rba:KimiCodeRBA:moonshot/<kimi-model> \
+  -- --ak thinking_effort=max
+
+# DeepSeek Harness dsh (keys.env: DEEPSEEK_API_KEY=... and optional DEEPSEEK_BASE_URL=...)
+python3 scripts/run_trials.py \
+  --env-file researchboost.env --secrets-env-file keys.env \
+  --gpu-ids 0,1 --cpus auto --harness rba \
+  --trial llava:agents.dsh:DeepSeekHarness:deepseek/<deepseek-model> \
+  -- --ak reasoning_effort=max
+```
+
+---
+
+## 3. Input, Prompt & Runtime Parity Reference
+
+If you saw differences between a bare `harbor run -a codex` trial and the published leaderboard traces, they come from
+running without `--harness rba`. With `--harness rba`, every input and runtime setting matches our production setup:
+
+1. **Byte-identical Turn-1 Prompt**:
+   - Consists of `tasks/<task>/instruction.md` (with Harbor's HTML/hash canary comment line stripped), followed by two
+     newlines and `agents.rba_harness.render_addendum(task, full_budget=True)`.
+   - You can inspect or SHA-256 hash the exact Turn-1 prompt for any task locally:
+
+     ```bash
+     python3 -c '
+     import hashlib, re
+     from pathlib import Path
+     from agents import rba_harness
+     task = "bagel_sft"
+     raw = Path(f"tasks/{task}/instruction.md").read_text()
+     inst = "\n".join(l for l in raw.splitlines() if "canary" not in l.lower()).strip()
+     full_prompt = rba_harness.augment_instruction(inst, task, full_budget=True)
+     print("Prompt chars:", len(full_prompt), "SHA-256:", hashlib.sha256(full_prompt.encode()).hexdigest())
+     '
+     ```
+
+2. **Five Read-Only Skill Cards in `/opt/researchboost/skills/`**:
+   - Uploaded from [`agents/rba_skills/`](../agents/rba_skills/) as `0644 root:root` before Turn 1:
+     `train-opt-tiered-profiling`, `train-opt-measurement`, `train-opt-action-ladder`,
+     `train-opt-numerics-validation`, and `train-opt-fusion-patterns`.
+3. **45-Minute Default Bash/Tool Execution Timeout (`DEFAULT_TOOL_TIMEOUT_ENV`)**:
+   - Many CLI agents default to a 2-minute shell command timeout, which kills `bench.py time`, `bench.py profile`, or
+     `bench.py check` mid-run. `agents/rba_agent.py` automatically exports:
+     - `BASH_DEFAULT_TIMEOUT_MS=2700000` (45 min), `BASH_MAX_TIMEOUT_MS=7200000` (2 h)
+     - `CODEX_EXEC_TIMEOUT_MS=2700000`, `GEMINI_SHELL_TIMEOUT_MS=2700000`, `OPENHANDS_BASH_TIMEOUT_SEC=2700`
+4. **Hidden Deadline & Session Continuation**:
+   - The remaining clock is never shown to the agent (preventing early coasting or last-minute reckless edits).
+   - Whenever an agent turn exits with `> 20` minutes of working budget remaining, `rba_harness` resumes the same
+     session (`codex exec resume --last`, `claude --continue`, etc.) with `rba_harness.continuation_message(full_budget=True)`.
+5. **Trial Output & Artifact Layout (`<jobs-dir>/<job>/<trial>/`)**:
+
+   | File | Contents |
+   | --- | --- |
+   | `agent/trajectory.json` | Full ATIF v1.7 multi-turn trajectory (messages, tool calls, reasoning, token counts, `researchboost_harness` metadata). |
+   | `agent/rba/harness.json` | Turn-by-turn RBA ledger (`timeout_sec`, `turns`, `continuations`, `api_pause_counted_sec`, `gpu_wait_counted_sec`, `stop_reason`). |
+   | `verifier/reward.json` | Final benchmark score (`{"accepted": 1.0, "speedup": <float>}`, plus `"final_fallback": 1.0` / `"auto_rollback": 1.0` when rescued by rollback). |
+   | `verifier/check.json` | Authoritative `bench.py check --final` JSON report for the accepted (or rejected) candidate. |
+   | `verifier/stopped_check.json` | When automatic rollback rescues a failed stopped submission, preserves the original failed `check.json` of the stopped tree. |
+   | `verifier/fallback.json` | Full audit trail of Stage 1–3 rollback probes, `ddmin` switch subsets, digests, and final certification. |
+   | `verifier/WORK_LOG.md` & `git-log-stat.txt` | Preserved copy of `/submission/WORK_LOG.md` and `git log --stat` + `git status --porcelain` of `/submission/<task>`. |
+
+---
+
+## 4. Automatic Correctness Rollback Engine (`final_fallback.py` v3.1)
+
+### Why it exists
+
+In 10-hour autonomous optimization trials, two failure modes frequently destroy an otherwise valid multi-round speedup
+when the unannounced deadline fires:
+
+1. **10-hour mid-edit interruption (dirty working tree / half-installed package / WIP switch)**: the agent had already
+   committed several valid optimization rounds, then got cut off mid-edit with a `SyntaxError` in `/submission/<task>`,
+   untracked WIP files, a half-baked experimental flag added to `/submission/switches.json`, or a broken package edit
+   in `/opt/candidate-env`.
+2. **One non-conforming late switch or commit among 10–35 stacked optimizations**: e.g., on `bagel_sft`, an agent
+   enables 8–37 feature switches in `switches.json` (giving `2.2×` speedup), all passing `check --quick`
+   (`NOT_BITWISE`), while 1–2 VAE switches slightly exceed the held-out Gate-2b interleaved-layout conformance bound
+   on `check --final`.
+
+### Zero-gate-relaxation invariant
+
+**No evaluation gate is ever weakened or bypassed.** Every candidate recovered by Stages 1, 2, or 3 is judged by the
+task's **unmodified `bench.py check --final`** (full `ref → cand → ref` timing, exact items, conformance, and
+statistical trajectories) with networking disabled. Furthermore, submissions that **passed correctness** and were
+rejected solely for insufficient speedup (`status == "UNAVAILABLE", verdict == "no_benefit"`) are **never** rolled back.
+
+### How the 3 stages execute (`RESEARCHBOOST_AUTO_ROLLBACK=auto`, default)
+
+```text
+Stopped /submission fails check --final (INCORRECT, candidate ERROR, or bad switches.json)
+ │
+ ├─► Stage 1: Root-Only Stable Snapshot & Self-Check Record Restore
+ │     • During the trial, `scripts/run_trials.py` runs `scripts/stable_snapshot.py` as root every 60 s.
+ │       Whenever a new full `bench.py check` PASS record matches `/submission`, it archives `/submission/<task>`,
+ │       `switches.json`, and `/opt/candidate-env` into `0700 root:root` `/var/lib/researchboost/stable/sNNN`.
+ │     • If `/submission` (or `/opt/candidate-env`) changed after `sNNN` (e.g. 10h mid-edit crash), Stage 1
+ │       atomically restores `sNNN` (moving dirty `/opt/candidate-env` to `/opt/candidate-env.stopped`) — or
+ │       rebuilds the git commit matching the newest full-check PASS `source_digest` — and runs `check --final`.
+ │
+ ├─► Stage 2: Switch Sanitization & Stage-Aware Module-Grouped Delta Debugging (`ddmin`)
+ │     • Stage 2a (`switch_sanitize`): strips any invalid or bench-reserved keys (e.g. `CUDA_VISIBLE_DEVICES`)
+ │       accidentally written to `/submission/switches.json`.
+ │     • Stage 2b (`switch_revoke`): selects a fast probe matching the exact gate that rejected `/submission`:
+ │         - `stage == "conformance"` (`bagel_sft` Gate 2b): runs `bench.conformance` (`FINAL_EVALUATION=True`).
+ │         - `stage in ("statistical", "trajectory")` (or `--quick` passes on stopped switches): runs `check --n1`.
+ │         - `stage in ("record", "structure", "benefit" ERROR)`: runs `check --quick` (`PASS` or `NOT_BITWISE`).
+ │     • Clusters active switches by module token (e.g. grouping `BAGEL_VAE_OPT`, `BAGEL_FUSED_VAE`, `BAGEL_COMPILE_VAE`
+ │       under `VAE`) and runs recursive `ddmin_switches` (`O(k log(m/k))` probes) to revoke *only* the minimal faulty
+ │       switch(es) while keeping all valid switches, then certifies with `bench.py check --final`.
+ │
+ └─► Stage 3: Clean `HEAD`, Combined `clean HEAD + ddmin`, & Git Commit History Rollback
+       • Stage 3a: checks rebuildable `--n1` / `--skip-timing` / `--quick` self-check records.
+       • Stage 3b: materializes clean `HEAD` via `git archive HEAD` (stripping all uncommitted half-written edits and
+         untracked WIP files) and prior commits (`reference_commit..HEAD~1`, supporting both single-repo tasks and
+         multi-repo `slime_grpo` / `slime_opd` across `slime`, `sglang`, and `Megatron-LM`).
+       • If clean `HEAD` still fails because an unfinished experimental switch was also added to `switches.json` right
+         before the 10h deadline, runs `ddmin_switches` on clean `HEAD` (`git_commit_and_switch_revoke`) to strip both
+         the dirty working tree and only the broken switch, then certifies with `bench.py check --final`.
+```
+
+### Policy modes & standalone post-hoc CLI (`scripts/auto_rollback.py`)
+
+Control rollback behavior via `--auto-rollback <policy>` on `scripts/run_trials.py` (or `RESEARCHBOOST_AUTO_ROLLBACK`):
+
+| Policy | Behavior |
+| --- | --- |
+| `auto` *(default)* | Full 3-stage deterministic rollback (`stable_snapshot` → stage-aware `ddmin` switch revocation → `clean HEAD` / git commit rollback). |
+| `fallback` | Stage 1 only (untested deadline-stop fallback to newest stable snapshot or full self-check `PASS` record). |
+| `stable` | Always judge the newest stable snapshot `sNNN` when the stopped submission differs from it (`stable.json`). |
+| `off` | Disabled; only the exact stopped `/submission` is judged. |
+
+To run automatic rollback manually on a running or preserved container (e.g. Harbor launched with `--no-delete`):
+
+```bash
+# From the host against a preserved trial container, exporting reward.json & fallback.json to ./rollback-out:
+python3 scripts/auto_rollback.py \
+  --container <trial_container_name> \
+  --task bagel_sft \
+  --out ./rollback-out
+
+# Or directly inside a task container as root, updating /submission/switches.json & git HEAD in-place on PASS:
+python3 scripts/auto_rollback.py --in-container --task gaussian_splatting --apply
+```
+
+---
+
+## 5. Common Troubleshooting & FAQ
+
+- **`status: "INVALID"` (`window_range > 0.06` or `reference_spread` exceeded) during verification**:
+  - Not a candidate failure (no `0.0` reward is written). Another process on the host disturbed GPU/CPU/PCIe timing
+    during the timed windows. Re-run verification on a quiet 1:1 exclusive NUMA slot (`slotctl submit --timing ...`;
+    never run `--final` under GPU oversubscription).
+- **Model stops after 15–30 minutes instead of working for 10 hours**:
+  - Ensure you launched via `scripts/run_trials.py --harness rba` (or passed `--ak harness=rba --ak agent_timeout_sec=36000`
+    to `harbor run` with one of the `agents.*` RBA wrappers, not Harbor's built-in single-turn `-a codex` / `-a claude-code`).
+- **OpenAI-compatible endpoint fails after ~1–2 hours with 400/404 on compaction or WebSocket errors**:
+  - Ensure `OPENAI_BASE_URL` is set in `keys.env` and you are using `agents.codex_rba:CodexRBA` or
+    `agents.codex_npm:CodexNpm`, which automatically enables local compaction (`272k`/`256k`) and disables WebSockets.
+- **LiteLLM hangs trying to fetch `raw.githubusercontent.com` on air-gapped / firewalled hosts**:
+  - `scripts/run_trials.py` automatically exports `LITELLM_LOCAL_MODEL_COST_MAP=True` and computes offline token costs
+    from [`scripts/model_prices.json`](../scripts/model_prices.json). If invoking `harbor run` directly, export
+    `LITELLM_LOCAL_MODEL_COST_MAP=True` in your shell.

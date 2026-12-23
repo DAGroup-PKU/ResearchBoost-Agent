@@ -1,6 +1,6 @@
 # How To Run
 
-[← Back to README](../README.md#how-to-run) · [Eval Protocol](eval-protocol.md)
+[← Back to README](../README.md#how-to-run) · [Eval Protocol](eval-protocol.md) · [Leaderboard Reproduction Guide](reproduction.md) · [`slotd` & `oversub-v2`](slotd-oversub.md)
 
 ## Quick start
 
@@ -106,25 +106,33 @@ the hidden deadline:
 
 Every task's verifier (`tasks/<task>/tests/verify.py` + `final_fallback.py`) and `scripts/run_trials.py` include a
 built-in, **zero-gate-relaxation** 3-stage Automatic Correctness Rollback engine (`RESEARCHBOOST_AUTO_ROLLBACK=auto`,
-enabled by default):
+enabled by default; full walkthrough in [docs/reproduction.md §4](reproduction.md#4-automatic-correctness-rollback-engine-final_fallbackpy-v31)):
 
 1. **In-trial root-only stable snapshots (`scripts/stable_snapshot.py`)**: `scripts/run_trials.py` snapshots
    `/submission/<task>`, `/submission/switches.json`, and `/opt/candidate-env` into `/var/lib/researchboost/stable/sNNN`
-   (`0700`, root-only) whenever a new full `check` by the agent passes (`PASS`). If an untested stopped submission fails
-   final verification, Stage 1 restores `sNNN` (including `/opt/candidate-env`) or rebuilds the newest full-check `PASS`
-   commit.
-2. **Delta-Debugging faulty-switch revocation (`ddmin`)**: if `/submission` fails **correctness** (`INCORRECT`,
-   candidate `ERROR`, or invalid `switches.json` — never `no_benefit`) and `switches.json` activates feature flags,
-   Stage 2 runs Zeller's `ddmin` using fast `bench.py check --quick` probes to isolate and revoke *only* the culprit
-   switch(es) while keeping all valid optimizations, then verifies once with `bench.py check --final`.
-3. **Git commit history rollback**: if an unswitched source commit or uncommitted edit broke correctness (including
-   runs where the agent only ran `check --quick` per round), Stage 3 probes clean `HEAD` and prior round commits
-   (`reference_commit..HEAD~1`, single-repo or multi-repo `slime_*`) with `check --quick` and verifies the newest
-   passing commit with `bench.py check --final`.
+   (`0700`, root-only) every 60 s whenever a new full `check` by the agent passes (`PASS`). If an untested stopped
+   submission fails final verification (e.g. a 10h mid-edit crash or broken `/opt/candidate-env`), Stage 1 restores
+   `sNNN` or rebuilds the newest full-check `PASS` commit.
+2. **Switch sanitization & stage-aware module-grouped Delta Debugging (`ddmin`)**: if `/submission` fails
+   **correctness** (`INCORRECT`, candidate `ERROR`, or invalid `switches.json` — never `UNAVAILABLE / no_benefit`) and
+   `switches.json` activates feature flags, Stage 2 strips any reserved keys (`switch_sanitize`), automatically selects
+   a fast probe matching the failing gate (Gate-2b `conformance` probe with `FINAL_EVALUATION=True` when
+   `stage == "conformance"`, `bench.py check --n1` when `stage in ("statistical", "trajectory")` or when `--quick`
+   passes on stopped switches, else `bench.py check --quick` accepting `PASS` / `NOT_BITWISE`), clusters switches by
+   module prefix (`VAE_*`, `COMPILE_*`, `FSDP_*`, etc.), and runs recursive `ddmin` to isolate and revoke *only* the
+   culprit switch(es) while preserving all valid optimizations, certifying the result with `bench.py check --final`.
+3. **Clean `HEAD`, combined `clean HEAD + ddmin`, & git commit history rollback**: if an unswitched source commit,
+   untracked WIP file, or half-written uncommitted edit at the 10-hour deadline broke correctness, Stage 3 exports
+   clean `HEAD` via `git archive HEAD` (discarding all uncommitted dirty edits and untracked files — and automatically
+   running `ddmin` on clean `HEAD` if an unfinished experimental switch was also added to `switches.json` right before
+   the deadline) and walks prior round commits (`reference_commit..HEAD~1`, single-repo or multi-repo `slime_*`),
+   certifying the newest passing state with `bench.py check --final`.
 
 Every rolled-back candidate **must still pass the unmodified `bench.py check --final`** (`status == "PASS"`,
-`bitwise` or `equivalent`, full `ref → cand → ref` timing benefit). Full provenance is written to
-`/logs/verifier/fallback.json` (and `final_fallback: 1.0` in `reward.json`). Set `--auto-rollback off` (or
+`bitwise` or `equivalent`, full `ref → cand → ref` timing benefit). When rollback rescues a run, the original failed
+verdict is preserved in `/logs/verifier/stopped_check.json`, the winning `check.json` is promoted to
+`/logs/verifier/check.json`, and full provenance is written to `/logs/verifier/fallback.json` (with
+`final_fallback: 1.0` / `auto_rollback: 1.0` in `reward.json`). Set `--auto-rollback off` (or
 `RESEARCHBOOST_AUTO_ROLLBACK=off`) to disable, or run `python3 scripts/auto_rollback.py --container <name> --task <task>`
 post-hoc on a preserved trial container.
 

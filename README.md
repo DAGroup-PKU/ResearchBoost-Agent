@@ -110,7 +110,7 @@ specified Hopper GPUs.
      --ak harness=rba --ak agent_timeout_sec=36000 -n 1
    ```
 
-[RBA harness, agent wrappers, GPU & asset setup →](docs/how-to-run.md) · [Multi-trial `slotd` & transparent `oversub-v2` guide →](docs/slotd-oversub.md)
+[Leaderboard Reproduction & Auto-Rollback Guide →](docs/reproduction.md) · [RBA harness, agent wrappers, GPU & asset setup →](docs/how-to-run.md) · [Multi-trial `slotd` & transparent `oversub-v2` guide →](docs/slotd-oversub.md)
 
 ## Citation
 

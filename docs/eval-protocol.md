@@ -1,6 +1,6 @@
 # Eval Protocol
 
-[← Back to README](../README.md#eval-protocol) · [How To Run](how-to-run.md)
+[← Back to README](../README.md#eval-protocol) · [How To Run](how-to-run.md) · [Leaderboard Reproduction Guide](reproduction.md)
 
 Each task fixes an upstream commit, training workload, GPU allocation, numerical gates and timing rules. The agent optimizes the candidate; a frozen judge checks that it performs the same training, faster. Task-specific requirements and thresholds are defined in `tasks/<task>/instruction.md`.
 
