@@ -1,0 +1,15 @@
+{
+ "note": "USD per 1M tokens, used by scripts/run_trials.py when the agent reports no cost of its own (dsh). input is uncached (cache-miss) input, cached_input is cache-hit input. Fill a model's prices only from its provider's official pricing page and cite it; leave unknown prices null.",
+ "models": {
+  "deepseek/deepseek-flash": {
+   "model_version": "DeepSeek-V4.1-Flash-1017",
+   "source": "https://api-docs.deepseek.com/quick_start/pricing",
+   "retrieved": "2026-10-23",
+   "peak": {"input": 0.3, "cached_input": 0.006, "output": 1.2},
+   "off_peak": {"input": 0.15, "cached_input": 0.003, "output": 0.6},
+   "peak_hours_utc": [[1, 4], [6, 10]],
+   "peak_weekdays": [0, 1, 2, 3, 4],
+   "notes": "From the page: off-peak rates are half of the peak rates; peak hours are 01:00-04:00 and 06:00-10:00 UTC, Monday through Friday, excluding Chinese public holidays (all other hours are off-peak). Holidays are not modelled here, so a holiday is priced at peak rates (an upper bound). The page states the prices may be adjusted. Search/Fetch tool calls are billed per request ($0.75 per 1,000 from 2026-11-01 00:00 Beijing time, free until then through DeepSeek Harness, Claude Code or Codex) and are not included."
+  }
+ }
+}

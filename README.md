@@ -91,18 +91,26 @@ specified Hopper GPUs.
    cp researchboost.env.example researchboost.env
    ```
 
-2. Configure the environment and prepare the task’s assets
-   following the [setup guide](docs/how-to-run.md).
+2. Configure `researchboost.env`, put your API credentials in `keys.env`, and prepare the task’s assets following the [setup guide](docs/how-to-run.md).
 
-3. Run one task:
+3. Run a task with the **RBA evaluation harness** (`agents/*`, used for all official leaderboard runs — injects the round protocol, `/opt/researchboost/skills` cards, and 10-hour goal-mode session continuation):
 
    ```bash
-   harbor run -p tasks -i llava --env-file researchboost.env \
-     -a <agent> -m <model> -n 1
+   python3 scripts/run_trials.py --env-file researchboost.env --secrets-env-file keys.env \
+     --harness rba --trial llava:agents.codex_rba:CodexRBA:openai/<model> \
+     -- --ak reasoning_effort=max
    harbor view ./jobs
    ```
 
-[GPU requirements, assets and build instructions →](docs/how-to-run.md) · [Multi-trial `slotd` & GPU oversubscription guide →](docs/slotd-oversub.md)
+   Or invoke `harbor run` directly with `PYTHONPATH=.`:
+
+   ```bash
+   PYTHONPATH=. harbor run -p tasks -i llava --env-file researchboost.env \
+     -a agents.claude_code_rba:ClaudeCodeRBA -m anthropic/<model> \
+     --ak harness=rba --ak agent_timeout_sec=36000 -n 1
+   ```
+
+[RBA harness, agent wrappers, GPU & asset setup →](docs/how-to-run.md) · [Multi-trial `slotd` & transparent `oversub-v2` guide →](docs/slotd-oversub.md)
 
 ## Citation
 

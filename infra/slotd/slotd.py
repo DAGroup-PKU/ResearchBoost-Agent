@@ -1,4 +1,4 @@
-#!/usr/bin/python3.12
+#!/usr/bin/env python3
 """slotd: a per-host GPU slot service.
 
 The host is cut into fixed slots from its own topology (sysfs + nvidia-smi): each NUMA node's GPUs form a slot that
@@ -80,12 +80,13 @@ DEFAULTS = {
     # (a 92-CPU trial is refused from an 8-CPU dockerd), kubelet reports node capacity
     'confine_exclude': ['dockerd', 'kubelet'],
     # run on a job's GPUs when it ends, before the slot is handed on: Nsight Compute locks the clocks to base while it
-    # profiles, and when it is killed mid-run they stay locked (nvidia-smi -rgc does not undo it). Skipped when missing.
+    # profiles, and when it is killed mid-run they stay locked (~10% slower; nvidia-smi -rgc does not undo it).
+    # Skipped when the program is missing.
     'clock_reset': ['/usr/local/cuda/bin/ncu', '--clock-control', 'reset'],
     # a job that exits with this code after writing <job dir>/suspend.json (state "suspended", this attempt) ends
     # SUSPENDED: terminal, no retry, slot freed, archived as usual; a person resumes it later with a new job
-    # (contrib/rbb_trial.sh + rb_suspend.py: an RBB trial whose API quota ran out, user decision 2026-11-22)
-    'suspend_exit': 76,
+        'suspend_exit': 76,
+    'oversub_max_jobs_per_half': 4,
     # ---- container / cgroup-v2 / pod mode (every key below off by default on cgroup-v1 bare-metal hosts) ----
     # 'none': slotd creates and writes no cgroup. Containers get the slot's CPUs and memory nodes from docker
     # (--cpuset-cpus/--cpuset-mems; a Compose override gets cpuset), a host command gets the slot's CPUs as its CPU
@@ -96,9 +97,9 @@ DEFAULTS = {
     # host's keepalive until a job takes them, so their use does not block them and there is no idle watch.
     # 'smi': every GPU's utilisation / memory / processes decide.
     'gpu_watch': 'smi',
-    'gpu_hold': None,                     # optional GPU hold plugin
+    'gpu_hold': None,                     # taking GPUs from a keepalive and giving them back: gpuhold.py's docstring
     'gpu_events': None,                   # JSON lines of every take / give-back (default <state_dir>/gpu-events.jsonl)
-    # False: a job's command gets only PATH, HOME, LANG and its spec's env, nothing of the environment slotd runs in.
+    # False: a job's command gets only PATH, HOME, LANG and its spec's env, nothing of the environment slotd runs in
     # True: it inherits slotd's environment.
     'job_env_inherit': True,
 }
@@ -402,6 +403,25 @@ CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
 """
 
 
+
+def job_slot_mode(spec):
+    if isinstance(spec, str):
+        spec = json.loads(spec)
+    return 'OVERSUB' if (spec or {}).get('slot_mode') == 'OVERSUB' else 'EXCLUSIVE'
+
+
+def job_oversub_gpus(spec):
+    if isinstance(spec, str):
+        spec = json.loads(spec)
+    return int((spec or {}).get('oversub_gpus') or (spec or {}).get('gpus') or 0)
+
+
+def job_oversub_max(spec):
+    if isinstance(spec, str):
+        spec = json.loads(spec)
+    return int((spec or {}).get('oversub_max') or 2)
+
+
 class SpecError(Exception):
     pass
 
@@ -481,7 +501,8 @@ class Daemon:
             raise SpecError('spec must be a JSON object')
         allowed = {'name', 'gpus', 'image', 'docker_args', 'args', 'cmd', 'env', 'cwd', 'timeout_s', 'idle_watch_s',
                    'timing', 'exclusive', 'priority', 'key', 'after', 'retry', 'labels', 'kill_grace_s',
-                   'strict_placement', 'archive', 'outputs', 'slot', 'gang', 'gang_size'}
+                   'strict_placement', 'archive', 'outputs', 'slot', 'gang', 'gang_size',
+                   'slot_mode', 'class', 'oversub_gpus', 'oversub_max'}
         if 'archive' in spec and not (isinstance(spec['archive'], str) and self.archive_target(spec['archive'])):
             raise SpecError('archive: an absolute path or <scheme>://... with an archiver configured for the scheme '
                             '(configured: %s)' % (', '.join(sorted(self.cfg['archivers'])) or 'none'))
@@ -514,6 +535,22 @@ class Daemon:
         if 'env' in spec and (not isinstance(spec['env'], dict)
                               or not all(isinstance(k, str) and isinstance(v, str) for k, v in spec['env'].items())):
             raise SpecError('env: an object of strings')
+        if 'slot_mode' in spec and spec['slot_mode'] not in ('EXCLUSIVE', 'OVERSUB'):
+            raise SpecError('slot_mode must be EXCLUSIVE or OVERSUB')
+        if 'class' in spec and not isinstance(spec['class'], str):
+            raise SpecError('class must be a string')
+        if 'oversub_gpus' in spec:
+            if not isinstance(spec['oversub_gpus'], int) or spec['oversub_gpus'] < 1 or (
+                    spec.get('gpus', 0) and spec['oversub_gpus'] > spec.get('gpus', 0)):
+                raise SpecError('oversub_gpus must be an integer in 1..gpus')
+        if 'oversub_max' in spec:
+            if not isinstance(spec['oversub_max'], int) or spec['oversub_max'] < 1 or spec['oversub_max'] > 4:
+                raise SpecError('oversub_max must be an integer in 1..4')
+        if spec.get('slot_mode') == 'OVERSUB':
+            if spec.get('exclusive') or spec.get('class') == 'judge':
+                raise SpecError('OVERSUB slot_mode cannot be combined with exclusive or class=judge')
+            if not spec.get('gpus', 0):
+                raise SpecError('OVERSUB slot_mode requires gpus > 0')
         for k in ('timeout_s', 'idle_watch_s', 'priority', 'kill_grace_s'):
             if k in spec and not isinstance(spec[k], int):
                 raise SpecError('%s must be an integer' % k)
@@ -649,11 +686,11 @@ class Daemon:
             self.update(row['id'], flags=','.join(sorted(flags)))
 
     def holders(self):
-        """{gpu: job row} for the running jobs."""
+        """{gpu: [job row, ...]} for the running jobs (multiple rows when slot_mode=OVERSUB)."""
         out = {}
-        for row in self.db.execute("SELECT * FROM jobs WHERE state='RUNNING' AND slot IS NOT NULL AND slot != 'host'"):
+        for row in self.db.execute("SELECT * FROM jobs WHERE state='RUNNING' AND slot IS NOT NULL AND slot != 'host' ORDER BY id"):
             for g in self.topo.slot_gpus(row['slot']):
-                out[g] = row
+                out.setdefault(g, []).append(row)
         return out
 
     def audit(self, holders):
@@ -664,32 +701,32 @@ class Daemon:
         for p in self.gpu_procs:
             cg = p['cgroup'] or '?'
             top = cg.strip('/').split('/')[0]
-            row = holders.get(p['gpu'])
-            if held_only and not row:
+            rows = holders.get(p['gpu']) or []
+            if held_only and not rows:
                 continue        # the host's keepalive on a GPU no job holds: the job that takes it stops it (gpuhold)
-            if row and top == self.pfx + row['slot']:
+            if rows and any(top == self.pfx + r['slot'] for r in rows):
                 continue
             if cg in ('?', '/') and proc_exiting(p['pid']):
                 continue
-            if row:
-                # the job's own process outside its slot (escaped), or someone else's on the job's GPU (intruder)
-                kind = 'escaped' if self.belongs(p['pid'], cg, row) else 'intruder'
-                self.once(kind, (row['id'], row['attempt'], p['pid'], p['gpu']),
-                          ('pid %d (%s) of this job uses GPU %d outside its slot cgroup (cpuset %s)' if kind == 'escaped'
-                           else 'pid %d (%s), not of this job, uses its GPU %d (cpuset %s)') % (
-                              p['pid'], proc_desc(p['pid']), p['gpu'], cg), row['id'])
-                self.add_flag(row, kind)
+            if rows:
+                for row in rows:
+                    kind = 'escaped' if self.belongs(p['pid'], cg, row) else 'intruder'
+                    self.once(kind, (row['id'], row['attempt'], p['pid'], p['gpu']),
+                              ('pid %d (%s) of this job uses GPU %d outside its slot cgroup (cpuset %s)' if kind == 'escaped'
+                               else 'pid %d (%s), not of this job, uses its GPU %d (cpuset %s)') % (
+                                  p['pid'], proc_desc(p['pid']), p['gpu'], cg), row['id'])
+                    self.add_flag(row, kind)
             else:
                 foreign.setdefault(p['gpu'], []).append(p)
                 if self.once('foreign', (p['pid'], p['gpu']),
                              'pid %d (%s) uses GPU %d outside slotd (cpuset %s): the GPU is unavailable' % (
                                  p['pid'], proc_desc(p['pid']), p['gpu'], cg)):
-                    # the platform's GPU sweep (gdu_diag) visits the GPUs one by one and can stall a running job's
-                    # GPU for 5-12 s when it gets there (11-21: +4-10 s in 4 solo 3DGS runs); the 3 s sampling often
-                    # misses that moment but sees it on the idle GPUs, so every running job is marked, to be checked
-                    # against /api/jobs/<id> outside_gpu_use
-                    for r in holders.values():
-                        self.add_flag(r, 'outside-gpu-use')
+                    seen_ids = set()
+                    for rs in holders.values():
+                        for r in rs:
+                            if r['id'] not in seen_ids:
+                                seen_ids.add(r['id'])
+                                self.add_flag(r, 'outside-gpu-use')
         self.foreign = foreign
         # containers of running jobs
         for row in self.db.execute("SELECT * FROM jobs WHERE state='RUNNING'"):
@@ -1012,13 +1049,39 @@ class Daemon:
                     'strict': bool(spec.get('timing') or spec.get('exclusive')),
                     'events': self.cfg.get('gpu_events') or str(self.state_dir / 'gpu-events.jsonl'),
                     'bus': {g['bus'][-12:]: g['index'] for g in self.topo.gpus}}
+        slot_mode = job_slot_mode(spec)
+        env['SLOTD_SLOT_MODE'] = slot_mode
+        if slot and slot_mode == 'OVERSUB':
+            env['SLOTD_OVERSUB_WIDTH'] = str(job_oversub_gpus(spec))
+        if slot and slot_mode == 'EXCLUSIVE':
+            import hmac, socket
+            receipt_secret = (os.environ.get('SLOTD_RECEIPT_SECRET') or self.cfg.get('receipt_secret') or 'slotd-v2-dev-secret').encode()
+            receipt_payload = {
+                'version': 2,
+                'host': socket.gethostname(),
+                'job': jid,
+                'attempt': attempt,
+                'slot': slot.name,
+                'slot_mode': 'EXCLUSIVE',
+                'job_class': spec.get('class', 'exclusive'),
+                'gpus': list(slot.gpus),
+                'unshimmed': True,
+                'issued_at': round(now(), 3),
+                'exclusive_epoch': int(jid * 1000 + attempt),
+            }
+            canon = json.dumps(receipt_payload, sort_keys=True, separators=(',', ':')).encode()
+            receipt_payload['hmac_sha256'] = hmac.new(receipt_secret, canon, hashlib.sha256).hexdigest()
+            receipt_path = d / 'exclusive_receipt.json'
+            write_json(receipt_path, receipt_payload)
+            env['SLOTD_EXCLUSIVE_RECEIPT'] = str(receipt_path)
         launch = {'job': jid, 'attempt': attempt, 'argv': argv, 'env': env, 'cwd': sub(spec.get('cwd', str(d))),
+                  'slot_mode': slot_mode,
                   'cgroup': cg, 'cgroup_roots': [] if nocg else [str(CPUSET), str(CPUACCT)],
                   'affinity': (slot.cpus if slot else self.topo.reserved) if nocg else None,
                   'hold': hold, 'env_inherit': self.cfg.get('job_env_inherit', True),
                   'timeout_s': spec.get('timeout_s', self.cfg['default_timeout_s']),
                   'kill_grace_s': spec.get('kill_grace_s', self.cfg['kill_grace_s']),
-                  'clock_reset': self.cfg.get('clock_reset') if slot else None,
+                  'clock_reset': self.cfg.get('clock_reset') if (slot and slot_mode == 'EXCLUSIVE') else None,
                   'expected_view': {'Cpus_allowed_list': cpus} if nocg else {'Cpus_allowed_list': cpus, 'Mems_allowed_list': mems}}
         write_json(d / 'launch.json', launch)
         log = open(d / 'runner.log', 'ab')
@@ -1210,7 +1273,7 @@ class Daemon:
                 gangs_done.add(spec['gang'])
                 members = [r for r in queued if json.loads(r['spec']).get('gang') == spec['gang']]
                 need = max(spec.get('gang_size', 1), len(members))
-                plan, tent_h, tent_r, problem, unready = [], dict(holders), set(reserved), None, set()
+                plan, tent_h, tent_r, problem, unready = [], {g: list(rs) for g, rs in holders.items()}, set(reserved), None, set()
                 if len(members) < need:
                     problem = '%d of %d members queued' % (len(members), need)
                 for m in members:
@@ -1236,7 +1299,7 @@ class Daemon:
                         break
                     plan.append((m, best))
                     for g in best.gpus:
-                        tent_h[g] = m
+                        tent_h.setdefault(g, []).append(m)
                 if problem:
                     for m in members:          # the gang holds the slots it will get, like any blocked job
                         if m['id'] in unready:
@@ -1252,7 +1315,7 @@ class Daemon:
                     if best is None:
                         host_running += 1
                     for g in (best.gpus if best else ()):
-                        holders[g] = self.job(m['id'])
+                        holders.setdefault(g, []).append(self.job(m['id']))
                     running = running + [m]
                 self.event(None, 'gang', '%s: %s started together' % (
                     spec['gang'], ', '.join('j%d on %s' % (m['id'], b.name if b else 'host') for m, b in plan)))
@@ -1261,7 +1324,7 @@ class Daemon:
             if best is not None:
                 self.start(row, best)
                 for g in best.gpus:
-                    holders[g] = self.job(row['id'])
+                    holders.setdefault(g, []).append(self.job(row['id']))
                 running = running + [row]
                 if spec.get('exclusive'):
                     exclusive_running = [row]
@@ -1284,42 +1347,54 @@ class Daemon:
         cands = [s for s in self.topo.slots if s.size == gpus and spec.get('slot') in (None, s.name)]
         why, ok = [], []
         for s in cands:
-            r = self.slot_problem(s, holders, drained_gpus, reserved, watch, t)
+            r = self.slot_problem(s, holders, drained_gpus, reserved, watch, t, spec=spec)
             if r:
                 why.append('%s %s' % (s.name, r))
             else:
                 ok.append(s)
         if not ok:
             return None, why, cands
+        if job_slot_mode(spec) == 'OVERSUB':
+            # Pack onto already-OVERSUB halves first (keeping empty halves whole for 8G jobs & Final Judges),
+            # preferring the active oversub half with the fewest logical units used so far.
+            def oversub_key(s):
+                touch = {r['id']: r for g in s.gpus for r in holders.get(g, ())}
+                used = sum(job_oversub_gpus(r['spec']) for r in touch.values())
+                return (0 if touch else 1, used, not s.aligned, s.gpus[0])
+            return min(ok, key=oversub_key), why, cands
 
         def free_after(s):
             nodes = {self.topo.gpu_node[g] for g in s.gpus}
-            free = [g for g in self.topo.gpu_node if self.topo.gpu_node[g] in nodes and g not in holders
+            free = [g for g in self.topo.gpu_node if self.topo.gpu_node[g] in nodes and not holders.get(g)
                     and g not in self.foreign and g not in drained_gpus]
             return len(free) - s.size
 
-        free_now = {g for g in self.topo.gpu_node if g not in holders and g not in self.foreign
+        free_now = {g for g in self.topo.gpu_node if not holders.get(g) and g not in self.foreign
                     and g not in drained_gpus and g not in reserved}
         bigger = sorted({x.size for x in self.topo.slots if x.size > 1}, reverse=True)
 
         def kept(s):
-            # whole slots of each size > 1 (largest first) that still fit, disjoint, in the GPUs left free: a job goes
-            # where it breaks the fewest 4-GPU slots and pairs (a 1-GPU job next to a busy g2 takes g3, so g0-1 stays
-            # whole). Then aligned before offset: next to a busy g0 a pair takes g2-3, not g1-2, so g0-1 is whole
-            # again when g0 ends.
             rest = free_now - set(s.gpus)
             return tuple(-self.topo.capacity(rest, k) for k in bigger)
         return min(ok, key=lambda s: (free_after(s), kept(s), not s.aligned, s.gpus[0])), why, cands
 
     def target(self, cands, holders, drained_gpus, reserved):
         return min([s for s in cands if not set(s.gpus) & drained_gpus] or cands,
-                   key=lambda s: (sum(1 for g in s.gpus if g in holders or g in self.foreign or g in reserved),
+                   key=lambda s: (sum(1 for g in s.gpus if holders.get(g) or g in self.foreign or g in reserved),
                                   not s.aligned, s.gpus[0]))
 
-    def slot_problem(self, s, holders, drained_gpus, reserved, watch, t):
-        for g in s.gpus:
-            if g in holders:
-                return 'GPU %d held by j%d' % (g, holders[g]['id'])
+    def slot_problem(self, s, holders, drained_gpus, reserved, watch, t, spec=None):
+        mode = job_slot_mode(spec) if spec is not None else 'EXCLUSIVE'
+        touch = {r['id']: r for g in s.gpus for r in holders.get(g, ())}
+        if mode != 'OVERSUB':
+            for g in s.gpus:
+                if holders.get(g):
+                    return 'GPU %d held by j%d' % (g, holders[g][0]['id'])
+        else:
+            for g in s.gpus:
+                for r in holders.get(g, ()):
+                    if job_slot_mode(r['spec']) != 'OVERSUB' or r['slot'] != s.name:
+                        return 'GPU %d held by j%d (exclusive)' % (g, r['id'])
         for g in s.gpus:
             if g in drained_gpus:
                 return 'drained'
@@ -1330,6 +1405,17 @@ class Daemon:
         for g in s.gpus:
             if g in reserved:
                 return 'held for an earlier job'
+        if mode == 'OVERSUB' and touch:
+            req_units = job_oversub_gpus(spec)
+            factor = min([job_oversub_max(spec)] + [job_oversub_max(r['spec']) for r in touch.values()])
+            used_units = sum(job_oversub_gpus(r['spec']) for r in touch.values())
+            max_units = s.size * factor
+            max_jobs = self.cfg.get('oversub_max_jobs_per_half', 4)
+            if used_units + req_units > max_units:
+                return 'oversub full (%d+%d/%d units)' % (used_units, req_units, max_units)
+            if len(touch) >= max_jobs:
+                return 'oversub full (%d/%d jobs)' % (len(touch), max_jobs)
+            return None
         if self.cfg.get('gpu_watch') == 'held':
             return None         # the keepalive keeps idle GPUs busy; the job's runner waits for them after taking them
         idle = min(t - self.gpu_last_busy[g] for g in s.gpus)
@@ -1440,7 +1526,11 @@ class Daemon:
         out = []
         for s in self.topo.slots:
             st = s.to_json()
-            held = sorted({holders[g]['id'] for g in s.gpus if g in holders})
+            touch = {r['id']: r for g in s.gpus for r in holders.get(g, ())}
+            held = sorted(touch)
+            st['oversub_units'] = sum(job_oversub_gpus(r['spec']) for r in touch.values()) if touch else 0
+            st['slot_mode'] = ('OVERSUB' if touch and all(job_slot_mode(r['spec']) == 'OVERSUB' and r['slot'] == s.name for r in touch.values())
+                               else ('EXCLUSIVE' if touch else 'FREE'))
             fg = sorted(g for g in s.gpus if g in self.foreign)
             st['held_by'] = held
             st['foreign_gpus'] = fg

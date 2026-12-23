@@ -1,36 +1,70 @@
-# GPU Slot Scheduling & Oversubscription (`slotd` + Lease Broker)
+# GPU Slot Scheduling & Transparent Oversubscription (`slotd` + `oversub-v2`)
 
 [← Back to README](../README.md#how-to-run) · [How To Run](how-to-run.md)
 
-Running one trial per host wastes GPUs while agents read code, think, or compile. `infra/` bundles two pure-Python (stdlib-only) tools to run isolated or oversubscribed trials on a multi-GPU Docker host:
+Coding agents spend most of a 10-hour trial reading code, thinking, or compiling on CPU, and only burst onto GPUs
+during `bench.py` profiling, timing, or verification. `infra/` ships our two-layer GPU scheduler so multiple trials
+can share a multi-GPU host safely **with zero modifications to `tasks/*`**:
 
-- **`infra/slotd/`** — per-host GPU slot daemon (`slotd` + `slotctl`). Partitions the host by NUMA topology (`1/2/4/8` GPUs), pins CPUs/memory nodes, queues jobs, and audits GPU usage.
-- **`infra/oversub/`** — dynamic GPU lease broker (`lease_broker.py`, `gpu_claim.py`, `oversub_run.py`). Shares one GPU slot across multiple concurrent Harbor trials: agents keep `CUDA_VISIBLE_DEVICES=""` while thinking/editing on disjoint CPU slices, and acquire an exclusive GPU lease automatically whenever `bench.py` (or `bootstrap.py`) runs. Final verification (`--final`) drains the entire slot before timing.
+- **`infra/slotd/`** — L1 per-host NUMA slot daemon (`slotd` + `slotctl`). Partitions the host into NUMA-aligned
+  `1/2/4/8`-GPU slots, isolates CPUs/cgroups (auto-detecting cgroup v1 vs. cgroup v2), queues jobs by priority,
+  supports both **`EXCLUSIVE`** (`1:1`, with HMAC-SHA256 signed `exclusive_receipt.json` for final verification) and
+  **`OVERSUB`** (`2:1` concurrent slot sharing), and resets locked Nsight Compute clocks between runs.
+- **`infra/oversub/` (`oversub-v2` v2.3)** — L2 dynamic GPU lease broker (`lease_broker_v2.py`) + transparent
+  `LD_PRELOAD` CUDA/NVML/flock shim (`shim/`) + explicit Python/CLI SDK (`sdk/svc_gpu_acquire.py`, `gpu_claim.py`,
+  `oversub_run.py`).
 
-Prerequisites: Linux, Docker + NVIDIA Container Toolkit, Python ≥ 3.10, and `harbor==0.24.0`.
+## How `oversub-v2` works (100% task-transparent)
 
-## 1. Install `slotd`
+Unlike v1 (which patched `bench.py`), `oversub-v2` intercepts GPU usage transparently at the driver boundary:
+
+1. **Zero-lease metadata queries**: `shim/install_container_shims.sh` installs lightweight `libcuda.so.1`,
+   `libnvidia-ml.so.1` (compatible with NVIDIA Driver 550–580+, NVML refcounting, and `NCCL_LAZY_NVML_UPGRADE`), and
+   `liboversub_flock.so` wrappers. Queries such as `nvidia-smi`, `torch.cuda.device_count()`, and
+   `torch.cuda.get_device_properties()` answer directly from a static `gpu_profile.json` (`sdk/gpu_profile_gen.py`)
+   **without acquiring a GPU lease**.
+2. **On-demand exclusive VRAM leases**: the instant a subprocess creates a CUDA context (`cuCtxCreate` /
+   `cuDevicePrimaryCtxRetain`) or acquires the judge's GPU `flock`, the shim opens a persistent Unix Domain Socket
+   `SESSION` to `lease_broker_v2.py`, receives `world_size` physical GPUs with unshared VRAM, and remaps them to
+   logical `0..world_size-1`.
+3. **Crash-proof `EPOLLHUP` reclaim & `auto_unquarantine`**: when the GPU subprocess exits (or crashes with `SIGKILL`),
+   the kernel closes its socket FD; `lease_broker_v2.py` detects `EPOLLHUP` immediately, verifies `< 256 MiB` VRAM and
+   `0` compute processes across consecutive samples before handing the GPUs to the next waiter, and automatically
+   unquarantines any transiently delayed GPU once hardware drains clean for ≥ 5 s.
+4. **Decoupled GPU-wait pause credit**: `lease_broker_v2.py` records a 1-second monotonic wait ledger per trial
+   (`/v1/owner/<owner>/state`). `agents/rba_harness.py` and `scripts/run_trials.py` compute the exact interval union
+   `|P_api ∪ C_gpu_wait|` (up to 4 hours of GPU queue wait, decoupled from API-retry pauses) so waiting for a peer
+   trial's GPU run never eats into an agent's 10-hour working budget.
+
+> **Final-verification rule**: always run final leaderboard scoring (`--final` / Harbor verifier) in **1:1 exclusive
+> mode** on a quiet NUMA slot (`slotctl submit --timing ...`), never oversubscribed.
+
+---
+
+## 1. Install `slotd` & build the `oversub-v2` C shims
 
 ```bash
 sudo bash infra/slotd/install.sh infra/slotd/config.example.json
+make -C infra/oversub/shim
 slotctl slots
 ```
 
-This installs `/opt/slotd`, links `/usr/local/bin/slotctl`, starts `slotd.service` (auto-detecting cgroup v1 vs. v2), and prints the discovered NUMA-aligned GPU slots (e.g. `g0-3`, `g4-7`, `g0-7`).
+*(If `make -C infra/oversub/shim` is skipped beforehand, `oversub_run.py` builds `shim/build/*.so*` automatically on
+first launch using `gcc` or a throwaway `ubuntu:22.04` container.)*
 
-## 2. Run an isolated Harbor trial via `slotd`
-
-Submit any single task through `slotd` so it gets dedicated GPUs, NUMA-pinned CPUs (`$SLOTD_COMPOSE`), and automatic queuing:
+## 2. Run an isolated Harbor trial via `slotd` (1:1 exclusive)
 
 ```bash
 slotctl submit --name llava-run --gpus 2 --timing -- \
-  bash -lc 'harbor run -p tasks -i llava --env-file researchboost.env \
-    --extra-docker-compose "$SLOTD_COMPOSE" -a <agent> -m <model> -n 1'
+  bash -lc 'python3 scripts/run_trials.py --env-file researchboost.env --secrets-env-file keys.env \
+    --extra-docker-compose "$SLOTD_COMPOSE" --harness rba \
+    --trial llava:agents.codex_rba:CodexRBA:openai/<model> -- --ak reasoning_effort=max'
 ```
 
-## 3. Run an oversubscribed multi-trial pool (`slotd` + `oversub`)
+## 3. Run an oversubscribed multi-trial pool (`oversub_run.py`)
 
-Share a 4-GPU (or 8-GPU) slot across `--workers N` concurrent Harbor trials (each with its own CPU slice and scratch directory; `tasks/*` stays unmodified):
+Share a 4-GPU (or 8-GPU) slot across `--workers 2` (or more) concurrent RBA trials — each trial gets its own CPU slice
+and isolated `/tmp` scratch directory, while `tasks/*` stays untouched:
 
 ```bash
 slotctl submit --name oversub-4g --gpus 4 -- \
@@ -38,27 +72,40 @@ slotctl submit --name oversub-4g --gpus 4 -- \
     --tasks llava,yoco,nanochat,gaussian_splatting \
     --workers 2 \
     --env-file researchboost.env \
-    -a <agent> -m <model>
+    --secrets-env-file keys.env \
+    -a agents.codex_rba:CodexRBA -m openai/<model> \
+    -- --ak reasoning_effort=max --disable-verification
 ```
 
 Standalone without `slotd`: pass `--gpus 0,1,2,3` directly to `oversub_run.py`.
 
-## 4. Borrow GPUs cleanly for ad-hoc tests
+You can also run a persistent per-half broker daemon (`lease_broker_v2.py --socket /run/oversub-v2/g0-3/broker.sock --gpus 0,1,2,3`)
+and submit individual oversubscribed jobs directly through `slotd` with `slotctl submit --oversub --gpus 4 ...`
+passing `--broker-socket /run/oversub-v2/g0-3/broker.sock` to `oversub_run.py`.
 
-While an oversubscribed pool is running, you can run a high-priority command without killing active trials — `gpu-claim` waits for the current `bench.py` step to finish, grants exclusive GPUs, and releases them on exit:
+## 4. Explicit SDK / CLI GPU borrowing (`svc_gpu_acquire.py` & `gpu_claim.py`)
+
+To borrow GPUs cleanly from an active `lease_broker_v2.py` pool for ad-hoc commands or external workers without
+interrupting running trials:
 
 ```bash
+# CLI one-liner (acquires 2 GPUs, sets CUDA_VISIBLE_DEVICES, releases on exit)
 python3 infra/oversub/gpu_claim.py run \
-  --socket <run_dir>/sock/broker.sock \
-  --gpus 4 --kind final -- <your command>
+  --socket <work_dir>/sock/broker.sock \
+  --gpus 2 --kind eval -- bash -c 'echo "Assigned GPUs: $CUDA_VISIBLE_DEVICES"; nvidia-smi -L'
+
+# Or in Python:
+# from infra.oversub.sdk.svc_gpu_acquire import svc_gpu_acquire
+# with svc_gpu_acquire(gpus=1, kind="eval", task="my_job") as lease: ...
 ```
 
-## 5. Common commands
+## 5. Broker & `slotd` inspection commands
 
 ```bash
-slotctl slots                 # slot topology and live occupancy
+slotctl slots                 # NUMA slot topology and live occupancy (EXCLUSIVE vs OVERSUB)
 slotctl ls                    # queued / running / finished jobs
 slotctl logs <id> -f          # stream job output
 slotctl cancel <id>           # cancel a job
-python3 infra/oversub/gpu_claim.py status --socket <run_dir>/sock/broker.sock
+python3 infra/oversub/gpu_claim.py health --socket <work_dir>/sock/broker.sock
+python3 infra/oversub/gpu_claim.py status --socket <work_dir>/sock/broker.sock
 ```

@@ -11,13 +11,71 @@ git clone --branch bench --single-branch https://github.com/DAGroup-PKU/Research
 cd RSI-Infra-Bench
 pip install harbor==0.24.0
 cp researchboost.env.example researchboost.env      # set RESEARCHBOOST_ASSETS_ROOT and RESEARCHBOOST_SCRATCH_ROOT
-# provision the task's assets (see Assets below), then:
-harbor run -p tasks -i llava --env-file researchboost.env -a <agent> -m <model> -n 1
+# put your model API key(s) in keys.env, provision the task's assets (see Assets below), then:
+python3 scripts/run_trials.py --env-file researchboost.env --secrets-env-file keys.env \
+  --harness rba --trial llava:agents.codex_rba:CodexRBA:openai/<model> \
+  -- --ak reasoning_effort=max
 harbor view ./jobs
 ```
 
-`-i` selects tasks by directory name (`llava`, `yoco`, `nanochat`, `bagel_sft`, `r3`, `gaussian_splatting`,
-`slime_grpo`, `slime_opd`, or a glob). `-a` is any Harbor agent; the task statement is the agent's whole prompt.
+`-i` (or `--trial <task>:<agent>:<model>`) selects tasks by directory name (`llava`, `yoco`, `nanochat`, `bagel_sft`,
+`r3`, `gaussian_splatting`, `slime_grpo`, `slime_opd`).
+
+## The RBA evaluation harness (`agents/`)
+
+Running a bare single-turn Harbor CLI agent (`-a codex` or `-a claude-code`) passes only `tasks/<task>/instruction.md`
+for one CLI invocation: most coding agents either stop early after one or two edits, or edit `/submission/<task>` in
+place and get caught mid-edit when the 10-hour hidden deadline expires (resulting in `INCORRECT` / `ERROR` and 0 score).
+
+All official leaderboard evaluations use the **RBA harness layer** (`agents/rba_harness.py` + `agents/rba_agent.py`,
+enabled by default via `--harness rba` / `--ak harness=rba`), which adds four identical mechanisms across every agent
+wrapper while keeping each agent's own native tool loop:
+
+1. **Round Protocol Addendum (`render_addendum`)** — appended to `tasks/<task>/instruction.md`:
+   - Informs the agent that working time is limited and hidden (processes are terminated without warning at the
+     deadline and the final check runs immediately on `/submission`).
+   - Enforces **`Keep the submission passing`**: keep `/submission/<task>` and `/submission/switches.json` at the best
+     verified commit at all times and experiment on branches or `/tmp` copies so an unannounced stop never leaves a
+     broken tree.
+   - Enforces 30-minute evidence-driven rounds (`profile` → single hotspot behind a switch → `time` / `check --quick` →
+     append to `/submission/WORK_LOG.md` → separate git commit) and **`Use all of your working time`** (moving from
+     switches/config down the action ladder to custom fused Triton/CUDA kernels rather than stopping early).
+2. **Five read-only optimization skill cards (`/opt/researchboost/skills/*/SKILL.md`)** — uploaded read-only from
+   `agents/rba_skills/` into the container before Turn 1:
+   - `train-opt-tiered-profiling`, `train-opt-measurement`, `train-opt-action-ladder`,
+     `train-opt-numerics-validation`, and `train-opt-fusion-patterns`.
+3. **10-hour goal-mode session continuation (`rba_harness.drive`)**:
+   - Whenever an agent invocation exits while more than `continue_threshold_min` (default `20` min) of the 10-hour
+     budget remains, the harness automatically resumes **the same agent session** (`claude --continue`,
+     `codex exec resume --last`, `kimi -S <id>`, `agy --conversation <id>`, `dsh --session-id <id>`) with a fixed
+     continuation prompt (`no_headroom_stop=0`, up to 500 continuations).
+   - For Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`), `--ak goal=true` (default, requires Claude Code ≥ 2.1.274)
+     also places the full task + addendum into `$CLAUDE_CONFIG_DIR/CLAUDE.md` and drives Claude Code's native `/goal`
+     loop with outer `--continue` fallback.
+4. **Long-context compaction, API-error pause credit & credential isolation**:
+   - **OpenAI-compatible endpoints in Codex** (`OPENAI_BASE_URL` not pointing to `api.openai.com`, e.g. DeepSeek,
+     MiniMax, Hunyuan, StepFun): `CodexRBA` automatically routes the model through a custom `openai-compatible`
+     provider so Codex compacts long contexts locally instead of calling OpenAI's remote compaction endpoint; pass
+     `--ak model_id=<full/id>` if your endpoint requires slashes in the model name.
+   - **Pause credit**: transient API-retry / 5xx / 429 downtime (up to `--api-pause-max-min`, default `360` min in
+     `run_trials.py`) and `oversub-v2` GPU queue-wait time (exact interval union `|P_api ∪ C_gpu_wait|`, up to `240`
+     min) are added to the work deadline so infrastructure waits never consume the agent's 10-hour budget.
+   - **Secret staging**: sensitive keys (`*KEY*`, `*TOKEN*`, `*SECRET*`) are staged into a `0600` file inside the
+     container (`/run/researchboost/agent-secrets.sh`) and removed before offline verification, never appearing in
+     host `ps` command lines.
+
+### Official agent wrappers
+
+| Agent CLI / Ecosystem | `-a` Import Path (`PYTHONPATH=.`) | Typical Credentials (`--secrets-env-file`) & Common `--ak` Flags |
+| --- | --- | --- |
+| **Codex CLI** (OpenAI & OpenAI-compatible APIs) | `agents.codex_rba:CodexRBA`<br>*(or `agents.codex_npm:CodexNpm` without nvm/GitHub raw)* | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL`; `--ak reasoning_effort=max`, optional `--ak model_id=...`, `--ak config=<toml>` |
+| **Claude Code** (Anthropic & Anthropic-compatible APIs) | `agents.claude_code_rba:ClaudeCodeRBA`<br>*(or `agents.claude_code_npm:ClaudeCodeNpm` via npm)* | `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`), optional `ANTHROPIC_BASE_URL`; `--ak goal=true` (default) |
+| **Antigravity CLI** (Gemini models) | `agents.antigravity_rba:AntigravityRBA` | `GEMINI_API_KEY`, optional `GOOGLE_GEMINI_BASE_URL`; optional `--ak binary_path=/path/to/agy` |
+| **Kimi Code CLI** (`kimi`) | `agents.kimi_code_rba:KimiCodeRBA` | `KIMI_API_KEY` (or `MOONSHOT_API_KEY`), optional `KIMI_BASE_URL`; `--ak thinking_effort=max` |
+| **DeepSeek Harness** (`dsh`) | `agents.dsh:DeepSeekHarness` | `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`; `--ak reasoning_effort=max` |
+
+To run a single-turn bare-prompt baseline without the RBA addendum, skill cards, or continuation, pass
+`--harness none` (or `--ak harness=none`).
 
 ## Hardware
 
@@ -30,7 +88,7 @@ the verdict INVALID (to be judged again), and a task's scratch directory is shar
 the same host (other trials, builds, large file walks) shifts timings by several percent.
 
 To queue isolated trials by NUMA slot or share a GPU slot across multiple concurrent trials via dynamic GPU leases,
-see the [`slotd` & oversubscription guide](slotd-oversub.md).
+see the [`slotd` & transparent `oversub-v2` guide](slotd-oversub.md).
 
 ## Images
 

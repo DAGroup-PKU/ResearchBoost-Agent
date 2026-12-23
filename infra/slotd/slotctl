@@ -3,7 +3,7 @@
 ssh, e.g. `ssh host slotctl ls`).
 
   slotctl submit -f spec.json                 submit a job spec (JSON); prints the job id
-  slotctl submit --name N --gpus 4 [--slot g4-7] [--gang G [--gang-size N]] [--timing] [--exclusive] [--timeout S] [--idle-watch S] [--key K]
+  slotctl submit --name N --gpus 4 [--slot g4-7] [--gang G [--gang-size N]] [--timing] [--exclusive] [--oversub [--oversub-gpus K] [--oversub-max M]] [--timeout S] [--idle-watch S] [--key K]
                  [--priority P] [--after ID ...] [--retry-on CODE ... --retries N --backoff S]
                  [--archive DEST] [--output PATH ...] [--env K=V ...] [--cwd DIR]
                  (--image IMG [--docker-arg ARG ...] [-- ARGS...] | -- CMD ARGS...)
@@ -79,6 +79,9 @@ def main():
     s.add_argument('--gpus', type=int, default=0)
     s.add_argument('--timing', action='store_true')
     s.add_argument('--exclusive', action='store_true')
+    s.add_argument('--oversub', action='store_true', help='share a NUMA slot across concurrent oversub-v2 jobs')
+    s.add_argument('--oversub-gpus', type=int, help='logical GPUs requested inside an OVERSUB slot (default: --gpus)')
+    s.add_argument('--oversub-max', type=int, help='maximum oversubscription factor on the slot (default: 2)')
     s.add_argument('--timeout', type=int)
     s.add_argument('--idle-watch', type=int)
     s.add_argument('--key')
@@ -150,6 +153,12 @@ def main():
                 spec['timing'] = True
             if a.exclusive:
                 spec['exclusive'] = True
+            if a.oversub:
+                spec['slot_mode'] = 'OVERSUB'
+            if a.oversub_gpus is not None:
+                spec['oversub_gpus'] = a.oversub_gpus
+            if a.oversub_max is not None:
+                spec['oversub_max'] = a.oversub_max
             if a.after:
                 spec['after'] = a.after
             if a.retry_on:
