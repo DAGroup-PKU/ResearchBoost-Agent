@@ -18,13 +18,19 @@ REJECTED = {"accepted": 0.0, "speedup": 0.0}
 
 def candidate_error(result):
     """ERROR verdicts the candidate caused, scored as a rejection instead of being left unscored: a changed setup
-    (the judge's setup guard) or a candidate timing run that failed after the reference run succeeded."""
+    (the judge's setup guard), a candidate timing run that failed after the reference run succeeded, or a candidate
+    record/trajectory run that failed."""
     correctness = result.get("correctness") or {}
     runs = (result.get("performance") or {}).get("runs") or {}
-    if correctness.get("stage") == "setup_guard":
+    stage = correctness.get("stage")
+    if stage in ("setup_guard", "structure", "bitwise"):
         return True
-    return (correctness.get("stage") == "benefit" and (runs.get("ref_a") or {}).get("status") == "ok"
-            and (runs.get("cand") or {}).get("status") == "ERROR")
+    if stage == "statistical" and (
+        correctness.get("verdict") == "error" or (correctness.get("trajectory") or {}).get("status") == "ERROR"
+    ):
+        return True
+    return (stage == "benefit" and (runs.get("ref_a") or {}).get("status") == "ok"
+            and (runs.get("cand") or {}).get("status") in ("ERROR", "TIMEOUT"))
 
 
 FINAL_MARKER = Path("/run/researchboost/final-evaluation")
@@ -95,12 +101,29 @@ def switches_problem(path, reserved):
     return "managed by the bench: %s" % bad if bad else None
 
 
+def _live_agent_pids():
+    out = subprocess.run(["pgrep", "-u", AGENT], stdout=subprocess.PIPE, text=True).stdout.split()
+    live = []
+    for s in out:
+        try:
+            st = Path("/proc/%s/stat" % s).read_text()
+            if st[st.rindex(")") + 2:].split()[0] not in ("Z", "X", "x"):
+                live.append(s)
+        except (OSError, ValueError, IndexError):
+            pass
+    return live
+
+
 def stop_agent_processes(timeout=60):
     """Leftover agent processes would hold the GPU lock or GPU memory (INVALID) or disturb timing windows.
-    Returns the leftover processes found."""
-    found = subprocess.run(["pgrep", "-a", "-u", AGENT], stdout=subprocess.PIPE, text=True).stdout.splitlines()
+    Returns the leftover non-zombie processes found."""
+    live_set = set(_live_agent_pids())
+    found = [
+        ln for ln in subprocess.run(["pgrep", "-a", "-u", AGENT], stdout=subprocess.PIPE, text=True).stdout.splitlines()
+        if ln.split(None, 1)[0] in live_set
+    ]
     deadline = time.time() + timeout
-    while subprocess.run(["pgrep", "-u", AGENT], stdout=subprocess.DEVNULL).returncode == 0:
+    while _live_agent_pids():
         if time.time() > deadline:
             raise RuntimeError("Agent processes survive SIGKILL")
         subprocess.run(["pkill", "-KILL", "-u", AGENT])
@@ -149,7 +172,7 @@ def main():
     final_fallback.sanitize_root_path()
     logs = Path("/logs/verifier")
     logs.mkdir(parents=True, exist_ok=True)
-    for name in ("reward.json", "reward.txt"):
+    for name in ("reward.json", "reward.txt", "check.json", "stopped_check.json", "fallback.json", "stable.json"):
         (logs / name).unlink(missing_ok=True)
     workspace = Path("/opt/researchboost/ws")
     ready = json.loads((workspace / "task/ready.json").read_text())
@@ -204,7 +227,8 @@ def main():
     elif problem:
         with (logs / "harness.log").open("a") as log:
             log.write("switches.json rejected before the check: %s\n" % problem)
-        result = {"status": "INCORRECT"}
+        result = {"status": "INCORRECT", "switches_problem": problem}
+        (logs / "check.json").write_text(json.dumps(result, indent=1) + "\n")
         converted = {"smoke_quick_pass": 0.0, "smoke_bitwise": 0.0} if smoke else dict(REJECTED)
     else:
         output = tempfile.mkdtemp(prefix="yoco-final-", dir=str(logs))
@@ -231,7 +255,7 @@ def main():
             stopped_check=result,
             switch_problem=problem,
             reserved_env=reserved,
-            forbidden_prefixes=(),
+            forbidden_prefixes=("YOCO_BENCH",),
             reference_commit=bench_cfg.get("reference_commit"),
             policy=policy,
         )

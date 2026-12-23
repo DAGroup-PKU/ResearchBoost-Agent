@@ -66,7 +66,8 @@ def link_script() -> str:
 class CodexNpm(CodexRBA):
     @override
     async def install(self, environment: BaseEnvironment) -> None:
-        if await self._installed_codex_satisfies_version(environment):
+        chk = getattr(self, "_installed_codex_satisfies_version", None)
+        if callable(chk) and await chk(environment):
             return
         await self.ensure_system_dependencies(environment, ("curl", "tar", "coreutils", "ripgrep"))
         await self.exec_as_agent(environment, command=install_script(self._version))

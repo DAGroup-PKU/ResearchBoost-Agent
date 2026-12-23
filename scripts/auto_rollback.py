@@ -35,14 +35,18 @@ def run_in_container(task: str, policy: str, apply_submission: bool) -> int:
     if not verify_py.is_file():
         sys.exit(f"auto_rollback: verifier not found at {verify_py}")
 
+    logs = Path("/logs/verifier")
+    for stale in ("reward.json", "reward.txt", "check.json", "stopped_check.json", "fallback.json", "stable.json"):
+        (logs / stale).unlink(missing_ok=True)
     env = dict(os.environ, RESEARCHBOOST_AUTO_ROLLBACK=policy)
     rc = subprocess.call([sys.executable, "-I", str(verify_py)], env=env)
-    logs = Path("/logs/verifier")
     reward = json.loads((logs / "reward.json").read_text()) if (logs / "reward.json").is_file() else {}
     fb = json.loads((logs / "fallback.json").read_text()) if (logs / "fallback.json").is_file() else None
+    st_rep = json.loads((logs / "stable.json").read_text()) if (logs / "stable.json").is_file() else None
+    rescued = reward.get("final_fallback") == 1.0 or reward.get("final_stable") == 1.0
 
-    if apply_submission and reward.get("accepted") == 1.0 and fb:
-        ar = fb.get("auto_rollback") or fb.get("fallback") or {}
+    if apply_submission and reward.get("accepted") == 1.0 and rescued and (fb or st_rep):
+        ar = ((fb or {}).get("auto_rollback") or (fb or {}).get("fallback") or (st_rep or {}).get("judged") or {})
         if "environment" in ar:
             sw_p = Path("/submission/switches.json")
             st = sw_p.stat() if sw_p.exists() else None
@@ -50,20 +54,58 @@ def run_in_container(task: str, policy: str, apply_submission: bool) -> int:
             if st is not None:
                 os.chown(sw_p, st.st_uid, st.st_gid)
         from_spec = str(ar.get("from") or "")
+        snap_dir = ar.get("snapshot")
         tree_p = Path("/submission") / task
         if not tree_p.is_dir():
             tree_p = Path("/submission") / task.replace("_", "-")
-        if tree_p.is_dir() and (tree_p / ".git").exists():
-            sha = None
-            if from_spec.startswith("commit "):
-                sha = from_spec.split()[1]
-            elif from_spec.startswith("clean HEAD "):
-                sha = from_spec.split()[2]
-            if sha:
-                subprocess.run(
-                    ["runuser", "-u", "agent", "--", "git", "-C", str(tree_p), "reset", "--hard", sha],
-                    check=False,
-                )
+        if tree_p.is_dir():
+            own_st = tree_p.stat()
+            if snap_dir and (Path(snap_dir) / "tree").is_dir():
+                for e in list(tree_p.iterdir()):
+                    if e.name == ".git":
+                        continue
+                    if e.is_dir() and not e.is_symlink():
+                        shutil.rmtree(e, ignore_errors=True)
+                    else:
+                        e.unlink(missing_ok=True)
+                for e in (Path(snap_dir) / "tree").iterdir():
+                    if e.is_dir() and not e.is_symlink():
+                        shutil.copytree(e, tree_p / e.name, symlinks=True, dirs_exist_ok=True)
+                    else:
+                        shutil.copy2(e, tree_p / e.name, follow_symlinks=False)
+                for p in [tree_p, *tree_p.rglob("*")]:
+                    try:
+                        os.lchown(p, own_st.st_uid, own_st.st_gid)
+                    except OSError:
+                        pass
+            elif (tree_p / ".git").exists():
+                sha = None
+                if from_spec.startswith("commit "):
+                    sha = from_spec.split()[1]
+                elif from_spec.startswith("clean HEAD "):
+                    sha = from_spec.split()[2]
+                if sha:
+                    subprocess.run(
+                        ["runuser", "-u", "agent", "--", "git", "-C", str(tree_p), "reset", "--hard", sha],
+                        check=False,
+                    )
+                    subprocess.run(
+                        ["runuser", "-u", "agent", "--", "git", "-C", str(tree_p), "clean", "-fd"],
+                        check=False,
+                    )
+            else:
+                sub_repos = [p for p in sorted(tree_p.iterdir()) if p.is_dir() and (p / ".git").exists()]
+                if sub_repos:
+                    if from_spec.startswith("clean HEAD across sub-repos"):
+                        for sr in sub_repos:
+                            subprocess.run(["runuser", "-u", "agent", "--", "git", "-C", str(sr), "reset", "--hard", "HEAD"], check=False)
+                            subprocess.run(["runuser", "-u", "agent", "--", "git", "-C", str(sr), "clean", "-fd"], check=False)
+                    elif from_spec.startswith("sub-repo ") and " rolled back to " in from_spec:
+                        parts = from_spec.split()
+                        sr_name, sr_sha = parts[1], parts[-1]
+                        for sr in sub_repos:
+                            subprocess.run(["runuser", "-u", "agent", "--", "git", "-C", str(sr), "reset", "--hard", sr_sha if sr.name == sr_name else "HEAD"], check=False)
+                            subprocess.run(["runuser", "-u", "agent", "--", "git", "-C", str(sr), "clean", "-fd"], check=False)
         print(json.dumps({"ok": True, "reward": reward, "applied_switches": ar.get("environment"), "rollback": ar}, indent=2))
     else:
         print(json.dumps({"ok": reward.get("accepted") == 1.0, "reward": reward, "fallback_report": fb}, indent=2))

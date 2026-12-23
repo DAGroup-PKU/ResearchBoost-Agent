@@ -51,15 +51,19 @@ MAX_FINAL_ATTEMPTS = 2
 DIGEST_PROBE = r"""
 import importlib.util, json, sys, tempfile
 from pathlib import Path
-s = importlib.util.spec_from_file_location('judge_bench', sys.argv[1])
+bench_p = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(bench_p.parent))
+s = importlib.util.spec_from_file_location('judge_bench', bench_p)
 m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 out = {}
 for src in sys.argv[2:]:
     with tempfile.TemporaryDirectory(prefix='fallback-digest-') as tmp:
         try:
-            out[src] = m.tree_digest(m.materialize(src, Path(tmp) / 'tree'))
+            arg = m.trees_of(src) if hasattr(m, 'trees_of') else src
+            out[src] = m.tree_digest(m.materialize(arg, Path(tmp) / 'tree'))
         except Exception as e:
-            out[src] = 'error: %r' % e
+            out[src] = None
+            sys.stderr.write('digest_error(%s): %r\n' % (src, e))
 print(json.dumps(out))
 """
 
@@ -334,6 +338,14 @@ def _list_historical_trees(
     return out
 
 
+def record_env(rec: dict) -> dict:
+    """Return recorded switches dict across both `environment` and LLaVA's `candidate_environment` keys."""
+    env = rec.get("environment")
+    if env is None:
+        env = rec.get("candidate_environment")
+    return env if isinstance(env, dict) else {}
+
+
 def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Path, records, scratch: Path, log: list):
     """Find the newest record whose tree can be rebuilt: (record path, record, tree dir, how) or None."""
     repos = _git_repos(task_tree)
@@ -351,6 +363,7 @@ def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Pat
     )
     commit_digest: dict[str, str | None] = {}
     exported: dict[str, Path] = {}
+    multi_hist: list[tuple[str, Path, str | None]] | None = None
 
     def export(c: str) -> Path | None:
         assert single_repo is not None
@@ -365,14 +378,24 @@ def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Pat
         named = rec.get("tree")
         if named and Path(named).is_dir():
             got = digests(agent, python, bench_py, [named]).get(named)
-            if got == want:
+            if got and got == want:
                 return path, rec, Path(named), "tree %s as recorded" % named
-        for c in commits:
-            if c not in commit_digest:
-                d = export(c)
-                commit_digest[c] = digests(agent, python, bench_py, [d]).get(str(d)) if d else None
-            if commit_digest[c] == want:
-                return path, rec, exported[c], "commit %s" % c
+        if single_repo:
+            for c in commits:
+                if c not in commit_digest:
+                    d = export(c)
+                    commit_digest[c] = digests(agent, python, bench_py, [d]).get(str(d)) if d else None
+                if commit_digest[c] and commit_digest[c] == want:
+                    return path, rec, exported[c], "commit %s" % c
+        else:
+            if multi_hist is None:
+                raw_hist = _list_historical_trees(agent, task_tree, Path(scratch) / "multi-rebuild")
+                h_dirs = [str(d) for _, d in raw_hist]
+                h_digs = digests(agent, python, bench_py, h_dirs) if h_dirs else {}
+                multi_hist = [(lbl, d, h_digs.get(str(d))) for lbl, d in raw_hist]
+            for lbl, d, h_dig in multi_hist:
+                if h_dig and h_dig == want:
+                    return path, rec, d, lbl
         log.append({"record": path, "finished": finished, "skipped": "no commit or tree with digest %s" % want[:16]})
     return None
 
@@ -415,6 +438,24 @@ def restore_env(src: Path, dest: Path, report: dict) -> None:
         except OSError:
             pass
     report["env_restored"] = {"from": str(src), "stopped_kept_in": str(aside), "digest_after": env_digest(dest)}
+
+
+def restore_stopped_env(dest: Path, report: dict) -> None:
+    """Restore `/opt/candidate-env.stopped` back onto `/opt/candidate-env` if a Stage-1 snapshot failed `--final`."""
+    dest = Path(dest)
+    aside = dest.with_name(dest.name + ".stopped")
+    if not aside.is_dir() or not dest.is_dir():
+        return
+    for e in list(dest.iterdir()):
+        if e.is_dir() and not e.is_symlink():
+            shutil.rmtree(e, ignore_errors=True)
+        else:
+            e.unlink(missing_ok=True)
+    for e in list(aside.iterdir()):
+        shutil.move(str(e), str(dest / e.name))
+    shutil.rmtree(aside, ignore_errors=True)
+    if isinstance(report.get("env_restored"), dict):
+        report["env_restored"]["reverted_to_stopped"] = True
 
 
 def _stage_candidate(
@@ -640,9 +681,9 @@ def try_fallback(
     scratch = Path(tempfile.mkdtemp(prefix="final-fallback-", dir=SCRATCH_BASE))
     os.chown(scratch, *agent_ids(agent))
     final_runs = 0
-    judged_identities: set[tuple[str | None, str]] = set()
+    judged_identities: set[tuple[str | None, str, str | None]] = set()
     if stopped_digest and not switch_problem:
-        judged_identities.add((stopped_digest, json.dumps(stopped_env or {}, sort_keys=True)))
+        judged_identities.add((stopped_digest, json.dumps(stopped_env or {}, sort_keys=True), stopped_env_digest))
 
     try:
         # ------------------------------------------------------------------
@@ -681,32 +722,44 @@ def try_fallback(
                     ],
                 }
                 final_runs += 1
-                check, rc = judge_snapshot(
-                    snap,
-                    meta,
-                    agent=agent,
-                    task=task,
-                    logs=logs,
-                    scratch=scratch,
-                    judge=judge,
-                    candidate_env=candidate_env_p,
-                    report=fb,
-                )
-                judged_identities.add((check.get("source_digest"), json.dumps(meta.get("environment") or {}, sort_keys=True)))
+                snap_accepted = False
                 try:
-                    converted = convert(check, rc)
-                except ValueError as exc:
-                    fb["convert_error"] = str(exc)
-                    converted = {"accepted": 0.0}
-                if converted.get("accepted") == 1.0:
-                    result = dict(converted, final_fallback=1.0)
-                    report["outcome"] = "fallback accepted"
-                    return result
+                    check, rc = judge_snapshot(
+                        snap,
+                        meta,
+                        agent=agent,
+                        task=task,
+                        logs=logs,
+                        scratch=scratch,
+                        judge=judge,
+                        candidate_env=candidate_env_p,
+                        report=fb,
+                    )
+                    judged_identities.add(
+                        (
+                            check.get("source_digest"),
+                            json.dumps(meta.get("environment") or {}, sort_keys=True),
+                            meta.get("env_digest") or env_digest(candidate_env_p),
+                        )
+                    )
+                    try:
+                        converted = convert(check, rc)
+                    except ValueError as exc:
+                        fb["convert_error"] = str(exc)
+                        converted = {"accepted": 0.0}
+                    if converted.get("accepted") == 1.0:
+                        snap_accepted = True
+                        result = dict(converted, final_fallback=1.0)
+                        report["outcome"] = "fallback accepted"
+                        return result
+                finally:
+                    if not snap_accepted:
+                        restore_stopped_env(candidate_env_p, fb)
                 report["outcome"] = "fallback rejected too; the original rejection stands"
         else:
             records = self_check_records(home=home, include_quick=False)
             report["records"] = [
-                {"path": p, "finished": f, "digest": r["source_digest"], "tree": r.get("tree"), "environment": r.get("environment")}
+                {"path": p, "finished": f, "digest": r["source_digest"], "tree": r.get("tree"), "environment": record_env(r)}
                 for f, p, r in records[:20]
             ]
             report["note"] = "no stable snapshots: versions are tree + switches; the candidate environment is not covered"
@@ -715,7 +768,7 @@ def try_fallback(
                 for f, p, r in records
                 if not switch_problem
                 and stopped_digest
-                and (r["source_digest"], r.get("environment") or {}) == (stopped_digest, stopped_env or {})
+                and (r["source_digest"], record_env(r)) == (stopped_digest, stopped_env or {})
             ]
             if tested:
                 report["outcome"] = "the stopped version was self-checked (%s): its final verdict stands" % tested[0]
@@ -726,15 +779,16 @@ def try_fallback(
                     report["outcome"] = "no fallback version (no rebuildable PASS record)"
                 else:
                     path, rec, tree, how = found
+                    rec_env = record_env(rec)
                     fb = report["fallback"] = {
                         "kind": "self_check",
                         "record": path,
                         "finished": rec.get("finished"),
                         "digest": rec["source_digest"],
                         "from": how,
-                        "environment": rec.get("environment") or {},
+                        "environment": rec_env,
                     }
-                    cand, sw_path = _stage_candidate(agent, task, tree, rec.get("environment") or {}, scratch, "stage1-selfcheck")
+                    cand, sw_path = _stage_candidate(agent, task, tree, rec_env, scratch, "stage1-selfcheck")
                     out = Path(tempfile.mkdtemp(prefix="fallback-final-", dir=str(logs)))
                     os.chown(out, *agent_ids(agent))
                     final_runs += 1
@@ -742,7 +796,8 @@ def try_fallback(
                     fb["status"] = check.get("status")
                     fb["check"] = str(out / "check.json")
                     fb["judged_digest"] = check.get("source_digest")
-                    judged_identities.add((check.get("source_digest"), json.dumps(rec.get("environment") or {}, sort_keys=True)))
+                    if check.get("source_digest"):
+                        judged_identities.add((check.get("source_digest"), json.dumps(rec_env, sort_keys=True), stopped_env_digest))
                     try:
                         converted = convert(check, rc)
                     except ValueError as exc:
@@ -874,7 +929,8 @@ def try_fallback(
             if final_runs >= MAX_FINAL_ATTEMPTS:
                 return None
             dig = digests(agent, python, bench_py, [tree_dir]).get(str(tree_dir))
-            ident = (dig, json.dumps(env_map or {}, sort_keys=True))
+            cur_env_dig = env_digest(candidate_env_p) if candidate_env_p.exists() else stopped_env_digest
+            ident = (dig or f"dir:{tree_dir}", json.dumps(env_map or {}, sort_keys=True), cur_env_dig)
             if ident in judged_identities:
                 return None
             judged_identities.add(ident)
@@ -1002,7 +1058,7 @@ def try_fallback(
                 found_q = rebuild(agent, python, bench_py, task_tree, q_records, scratch, report["log"])
                 if found_q:
                     q_path, q_rec, q_tree, q_how = found_q
-                    q_env = sanitize_switches_dict_obj(q_rec.get("environment") or {}, reserved_env, forbidden_prefixes)
+                    q_env = sanitize_switches_dict_obj(record_env(q_rec), reserved_env, forbidden_prefixes)
                     if run_stage_probe(q_tree, q_env, f"record:{q_how}"):
                         rescued = run_final_candidate(
                             q_tree,
@@ -1075,9 +1131,12 @@ def sanitize_switches_dict_obj(env_obj: dict, reserved: set[str] | None = None, 
         return {}
     res = reserved or set()
     return {
-        k: v
+        k: str(v)
         for k, v in env_obj.items()
-        if isinstance(k, str) and isinstance(v, str) and k not in res and not any(k.startswith(p) for p in forbidden_prefixes)
+        if isinstance(k, str)
+        and isinstance(v, (str, int, float, bool))
+        and k not in res
+        and not any(k.startswith(p) for p in forbidden_prefixes)
     }
 
 

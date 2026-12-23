@@ -82,7 +82,7 @@ Unlike v1 approaches that patch benchmark scripts, `oversub-v2` operates transpa
 3. **Driver 550–580+, CUDA 12–13 & NCCL compatibility**:
    - **NVML reference counting**: `nvmlInit*` / `nvmlShutdown` are reference-counted so nested library teardown inside
      PyTorch/vLLM/SGLang never drops active virtual device handles prematurely.
-   - **`NCCL_LAZY_NVML_UPGRADE`**: when NCCL initializes NVML topology discovery before CUDA context creation and later
+   - **Lazy NVML handle upgrade**: when NCCL initializes NVML topology discovery before CUDA context creation and later
      creates a CUDA context in the same process, the NVML wrapper transparently upgrades virtual device handles to the
      leased physical GPUs.
    - **Driver 580 MIG/ECC/Virtualization stubs**: virtual NVML handles implement `nvmlDeviceIsMigDeviceHandle`,

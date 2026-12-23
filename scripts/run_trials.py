@@ -499,7 +499,9 @@ def completion_error(args, trial, result):
         import tomllib
         config = tomllib.loads((TASKS / trial['task'] / 'task.toml').read_text())
         checkout = config['environment']['workdir'].lstrip('/')
+        repos = ('slime', 'sglang', 'Megatron-LM') if trial['task'] in ('slime_grpo', 'slime_opd') else ('.',)
         if not ((artifacts / checkout).is_dir()
+                and all((artifacts / checkout / repo / '.git').is_dir() for repo in repos)
                 and (artifacts / 'submission/switches.json').is_file()
                 and (artifacts / 'opt/candidate-env/bin').is_dir()):
             return 'MissingReplayArtifacts'
@@ -677,7 +679,7 @@ def parse_args(argv=None):
     parser.add_argument('--agent-timeout-min', type=float, help="agent budget in minutes instead of the task's")
     parser.add_argument('--test-world-size', type=int, choices=[2], help='test-only world size (not a score)')
     parser.add_argument('--trust-pack', action='store_true',
-                        help='test-only: skip re-recording the reference against a matching pack (llava, yoco)')
+                        help='test-only: skip re-recording the reference against a matching pack (llava)')
     parser.add_argument('--harness', choices=HARNESS_MODES, default='rba',
                         help="the bench's agent harness for the agents that have it (default %(default)s)")
     parser.add_argument('--api-pause-max-min', type=float, default=API_PAUSE_MAX_MIN,
@@ -727,6 +729,12 @@ def parse_args(argv=None):
     if len(set(args.gpu_ids)) != len(args.gpu_ids) or any(not g.isdecimal() for g in args.gpu_ids):
         parser.error('--gpu-ids must list distinct non-negative GPU indices')
     for trial in args.trials:
+        native_world = task_world_size(trial['task'])
+        if args.test_world_size and args.test_world_size != native_world:
+            parser.error('--test-world-size %d is not supported by %s (runs on %d GPUs only)'
+                         % (args.test_world_size, trial['task'], native_world))
+        if args.trust_pack and trial['task'] != 'llava':
+            parser.error('--trust-pack is only supported by llava (got %s)' % trial['task'])
         world = trial_world(args, trial)[0]
         if args.gpu_ids and len(args.gpu_ids) != world:
             parser.error('--gpu-ids names %d GPUs, trial %s:%s needs %d'
@@ -778,8 +786,21 @@ def main(argv=None):
     env['PYTHONPATH'] = os.pathsep.join(filter(None, [str(ROOT), env.get('PYTHONPATH')]))
     env.setdefault('LITELLM_LOCAL_MODEL_COST_MAP', 'True')
     args.jobs_dir.mkdir(parents=True, exist_ok=True)
-    cpuset = (gpu_cpuset(args.gpu_ids, host_gpu_cpulists()) if args.cpus == 'auto'
-              else None if args.cpus == 'none' else args.cpus)
+    raw_cpus = (os.environ.get('SLOTD_CPUS') or '') if args.cpus == 'auto' else ''
+    if args.cpus == 'auto':
+        cpuset = raw_cpus.strip() or gpu_cpuset(args.gpu_ids, host_gpu_cpulists())
+        if cpuset and hasattr(os, 'sched_getaffinity') and not args.dry_run:
+            try:
+                allowed = set(os.sched_getaffinity(0))
+                picked = [c for a, b in parse_cpulist(cpuset) for c in range(a, b + 1) if c in allowed]
+                if picked:
+                    cpuset = format_cpulist(picked)
+            except (OSError, ValueError):
+                pass
+    elif args.cpus == 'none':
+        cpuset = None
+    else:
+        cpuset = args.cpus
     if cpuset:
         print('CPUs of GPUs %s: %s' % (','.join(args.gpu_ids), cpuset), flush=True)
     # Harbor loads the env file over the process environment (python-dotenv, override=True).

@@ -11,6 +11,8 @@ Provides:
   - CLI entrypoint for `entry.sh`, `nsys`, `ncu`, and shell scripts:
       `python3 svc_gpu_acquire.py --gpus 1 --kind profile -- ncu ...`
 """
+from __future__ import annotations
+
 import argparse
 import contextlib
 import json
@@ -103,11 +105,13 @@ class LeaseHandle:
         cur = self.query_epoch()
         ep1 = int(cur.get("lease_epoch", -1))
         w1 = float(cur.get("owner_wait_total_s", -1.0))
+        active_ok = bool(cur.get("active", True))
         delta_w = round(w1 - self.wait_total_t0, 6)
-        ok = (ep1 == self.lease_epoch_t0) and (abs(delta_w) < 1e-6)
+        ok = (ep1 == self.lease_epoch_t0) and active_ok and (abs(delta_w) < 1e-6)
         receipt = {
             "ok": ok,
             "lease_id": self.lease_id,
+            "active": active_ok,
             "epoch_t0": self.lease_epoch_t0,
             "epoch_t1": ep1,
             "wait_t0": self.wait_total_t0,
@@ -117,7 +121,7 @@ class LeaseHandle:
         if not ok:
             raise TimingInvariantViolation(
                 f"Timing invariant violated across [t0, t1]: epoch {self.lease_epoch_t0}->{ep1}, "
-                f"wait_delta={delta_w}s"
+                f"active={active_ok}, wait_delta={delta_w}s"
             )
         return receipt
 
@@ -201,17 +205,24 @@ def svc_gpu_acquire(
         raise RuntimeError(f"lease acquire failed: {grant}")
 
     handle = LeaseHandle(s, grant, sp, owner=ow or None)
+    if len(handle.gpus) < w:
+        handle.release()
+        raise RuntimeError(f"broker granted {len(handle.gpus)} GPUs ({handle.gpus}), requested {w}")
     prev_cvd = os.environ.get("CUDA_VISIBLE_DEVICES")
-    in_container = (
-        os.path.exists("/.dockerenv")
-        or os.path.exists("/run/.containerenv")
+    shimmed = (
+        os.path.exists("/etc/oversub-real-libs.conf")
         or bool(os.environ.get("OVERSUB_SHIM_DIR"))
     )
-    eff_cvd = (
-        handle.cuda_visible_devices
-        if in_container or not handle.host_gpus
-        else ",".join(str(g) for g in handle.host_gpus)
-    )
+    if shimmed:
+        # Inside an oversub-shimmed container, libcuda_wrapper.c already maps virtual ordinals 0..W-1 onto g_lease.gpus.
+        # Exporting pool-local ordinals >= W (e.g. "2,3" for a 2-GPU container) would be filtered out by idx < W!
+        eff_cvd = ",".join(str(i) for i in range(len(handle.gpus))) if handle.gpus else ""
+    else:
+        eff_cvd = (
+            ",".join(str(g) for g in handle.host_gpus)
+            if handle.host_gpus
+            else handle.cuda_visible_devices
+        )
     if set_cuda_visible_devices and eff_cvd:
         os.environ["CUDA_VISIBLE_DEVICES"] = eff_cvd
 

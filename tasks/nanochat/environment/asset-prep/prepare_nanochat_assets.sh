@@ -7,7 +7,8 @@
 # Usage: prepare_nanochat_assets.sh <image> <assets root>
 set -euo pipefail
 image=$1
-root=$2
+mkdir -p "$2"
+root=$(cd "$2" && pwd)
 mkdir -p "$root/nanochat/data"
 docker run --rm --network host --entrypoint bash -e NANOCHAT_BASE_DIR=/out/data -e HF_HUB_OFFLINE=0 \
     -v "$root/nanochat:/out" "$image" -c '

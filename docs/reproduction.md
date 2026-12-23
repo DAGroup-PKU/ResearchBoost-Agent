@@ -140,8 +140,9 @@ python3 scripts/run_trials.py \
 
 For mixed GPU counts, omit `--gpu-ids` and `--cpus auto` on a dedicated host, or group tasks by GPU count. Pass `--trials-file trials.txt` (one `<task>:<agent>:<model>` per line).
 After your first full run of a task on a given GPU type, you can package its validated startup reference measurements
-with `python3 scripts/make_prep_pack.py` (see [Startup preparation](eval-protocol.md#startup-preparation)) to save
-1.5–5 hours of reference preparation on subsequent runs on identical hardware.
+(`python3 scripts/make_prep_pack.py` for `llava` / `yoco`, or `bootstrap.py --make-pack` inside the container for the
+remaining tasks; see [Startup preparation](eval-protocol.md#startup-preparation)) to save 1.5–5 hours of reference
+preparation on subsequent runs on identical hardware.
 
 ---
 
@@ -197,8 +198,8 @@ Codex caps unknown models' `model_context_window` at 272k unless a Rust `ModelIn
 `model_auto_compact_token_limit = 950000`):
 
 ```bash
-# If your model slug differs from "step-5", duplicate or rename the "slug" field in
-# agents/configs/codex-1m-catalog.json to match your model's slug.
+# CodexRBA automatically registers your active model slug in the uploaded 1M catalog
+# based on `-m <provider>/<slug>` (or `--ak model_id=<slug>`).
 
 python3 scripts/run_trials.py \
   --env-file researchboost.env --secrets-env-file keys.env \
@@ -355,7 +356,7 @@ rejected solely for insufficient speedup (`status == "UNAVAILABLE", verdict == "
 Stopped /submission fails check --final (INCORRECT, candidate ERROR, or bad switches.json)
  │
  ├─► Stage 1: Root-Only Stable Snapshot & Self-Check Record Restore
- │     • During the trial, `scripts/run_trials.py` runs `scripts/stable_snapshot.py` as root every 60 s.
+ │     • During the trial, `scripts/run_trials.py` runs `scripts/stable_snapshot.py` as root every 30 s.
  │       Whenever a new full `bench.py check` PASS record matches `/submission`, it archives `/submission/<task>`,
  │       `switches.json`, and `/opt/candidate-env` into `0700 root:root` `/var/lib/researchboost/stable/sNNN`.
  │     • If `/submission` (or `/opt/candidate-env`) changed after `sNNN` (e.g. 10h mid-edit crash), Stage 1

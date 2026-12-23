@@ -2,9 +2,21 @@
 # Thin ncu profiler wrapper for Bench-Service v2 transparent oversubscription.
 # Pre-acquires a `kind=profile` container-cgroup lease; broker resets GPU clocks on release.
 set -euo pipefail
-REAL_NCU="${OVERSUB_REAL_NCU:-/usr/local/cuda/bin/ncu}"
-if [ ! -x "$REAL_NCU" ]; then
-  REAL_NCU="$(which -a ncu 2>/dev/null | grep -v "^$0$" | head -n 1 || true)"
+REAL_NCU="${OVERSUB_REAL_NCU:-}"
+if [ -z "$REAL_NCU" ] && [ -x /usr/local/cuda/bin/ncu.real ]; then
+  REAL_NCU=/usr/local/cuda/bin/ncu.real
+elif [ -z "$REAL_NCU" ] && [ -x /usr/local/cuda/bin/ncu ] && [ ! -L /usr/local/cuda/bin/ncu ]; then
+  REAL_NCU=/usr/local/cuda/bin/ncu
+fi
+if [ -z "$REAL_NCU" ] || [ ! -x "$REAL_NCU" ]; then
+  self_rp="$(readlink -f "$0" 2>/dev/null || echo "$0")"
+  for cand in $(which -a ncu 2>/dev/null || true); do
+    cand_rp="$(readlink -f "$cand" 2>/dev/null || echo "$cand")"
+    if [ "$cand_rp" != "$self_rp" ] && [ -x "$cand" ]; then
+      REAL_NCU="$cand"
+      break
+    fi
+  done
 fi
 if [ -z "$REAL_NCU" ] || [ ! -x "$REAL_NCU" ]; then
   echo "ncu wrapper: real ncu binary not found" >&2

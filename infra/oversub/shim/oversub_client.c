@@ -217,7 +217,7 @@ static void load_profile_once(void) {
             while (fgets(ln, sizeof(ln), rf)) {
                 size_t l = strlen(ln);
                 while (l > 0 && (ln[l - 1] == '\n' || ln[l - 1] == '\r')) ln[--l] = '\0';
-                if (strncmp(ln, "real_libcuda=", 13) == 0 && ln[13]) {
+                if (strncmp(ln, "real_libcuda=", 13) == 0 && ln[13] && (!env_cuda || !*env_cuda)) {
                     snprintf(g_profile.real_libcuda_path, sizeof(g_profile.real_libcuda_path), "%s", ln + 13);
                 } else if (strncmp(ln, "real_libnvml=", 13) == 0 && ln[13] && (!env_nvml || !*env_nvml)) {
                     snprintf(g_profile.real_libnvml_path, sizeof(g_profile.real_libnvml_path), "%s", ln + 13);
@@ -341,6 +341,19 @@ static void parse_state_json(const char *line, oversub_lease_state_t *out) {
     json_get_str(line, "cuda_visible_devices", out->cuda_visible_devices, sizeof(out->cuda_visible_devices));
 }
 
+static void json_sanitize_token(const char *src, char *dst, size_t dstsz) {
+    size_t j = 0;
+    if (!dstsz) return;
+    if (src) {
+        for (size_t i = 0; src[i] && j + 2 < dstsz; i++) {
+            unsigned char c = (unsigned char)src[i];
+            if (c < 0x20 || c == '"' || c == '\\') continue;
+            dst[j++] = (char)c;
+        }
+    }
+    dst[j] = '\0';
+}
+
 int oversub_peek_state(oversub_lease_state_t *out) {
     memset(out, 0, sizeof(*out));
     out->fd = -1;
@@ -348,10 +361,11 @@ int oversub_peek_state(oversub_lease_state_t *out) {
     int fd = connect_uds_cloexec(sp);
     if (fd < 0) return -1;
 
-    char req[512];
+    char req[512], safe_owner[192];
     const char *owner = getenv("GPU_CLAIM_OWNER");
-    if (owner && *owner)
-        snprintf(req, sizeof(req), "SESSION {\"action\":\"peek\",\"owner\":\"%s\"}\n", owner);
+    json_sanitize_token(owner, safe_owner, sizeof(safe_owner));
+    if (safe_owner[0])
+        snprintf(req, sizeof(req), "SESSION {\"action\":\"peek\",\"owner\":\"%s\"}\n", safe_owner);
     else
         snprintf(req, sizeof(req), "SESSION {\"action\":\"peek\"}\n");
 
@@ -379,12 +393,15 @@ int oversub_session_acquire(int gpus, const char *kind, int wait_if_busy, oversu
     if (!kind || !*kind) kind = "auto";
     if (gpus <= 0) gpus = oversub_get_profile()->logical_gpu_count;
 
-    char req[1024];
+    char req[1024], safe_kind[64], safe_task[128], safe_owner[192];
+    json_sanitize_token(kind, safe_kind, sizeof(safe_kind));
+    json_sanitize_token((task && *task) ? task : "default", safe_task, sizeof(safe_task));
+    json_sanitize_token(owner, safe_owner, sizeof(safe_owner));
     snprintf(req, sizeof(req),
              "SESSION {\"action\":\"acquire\",\"gpus\":%d,\"kind\":\"%s\",\"task\":\"%s\","
              "\"owner\":\"%s\",\"wait\":%s}\n",
-             gpus, kind, (task && *task) ? task : "default",
-             (owner && *owner) ? owner : "",
+             gpus, safe_kind[0] ? safe_kind : "auto", safe_task[0] ? safe_task : "default",
+             safe_owner,
              wait_if_busy ? "true" : "false");
 
     if (write_all(fd, req, strlen(req)) != 0) {

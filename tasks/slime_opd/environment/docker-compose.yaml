@@ -7,6 +7,7 @@
 #                               emptied when a trial starts, so run one trial per host at a time
 services:
   main:
+    init: true
     shm_size: 256gb
     ulimits:
       memlock: -1

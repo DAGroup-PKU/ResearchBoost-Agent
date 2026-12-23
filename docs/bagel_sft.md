@@ -167,4 +167,4 @@ about 50 minutes.
 
 As for the other tasks (`tests/verify.py`): an invalid `switches.json` is a rejection, every `agent` process is
 stopped, `bench.py check --final` runs as `agent` with the training environment's Python, the judge's output is kept
-under `/logs/verifier`, and `check.json` becomes the reward as in the [README](../README.md#scoring).
+under `/logs/verifier`, and `check.json` becomes the reward as in [Eval Protocol](eval-protocol.md#overall-score).

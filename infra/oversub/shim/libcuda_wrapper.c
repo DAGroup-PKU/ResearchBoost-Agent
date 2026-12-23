@@ -52,7 +52,11 @@ typedef CUresult (*fn_cuGetProcAddress_t)(const char *, void **, int, uint64_t);
 typedef CUresult (*fn_cuGetProcAddress_v2_t)(const char *, void **, int, uint64_t, int *);
 
 static void atfork_child_reset(void) {
-    /* Child after fork() must NOT assume parent's lease FD or initialized CUDA state. */
+    /* Child after fork() must close its inherited copy of parent's lease FD (so parent crash still triggers EPOLLHUP)
+     * and must NOT assume parent's initialized CUDA state. */
+    if (g_lease.fd >= 0) {
+        close(g_lease.fd);
+    }
     g_lease.leased = 0;
     g_lease.fd = -1;
     g_real_inited = 0;
@@ -141,20 +145,22 @@ static CUresult ensure_real_driver_and_lease(void) {
     if (had_orig_cvd) snprintf(saved_cvd, sizeof(saved_cvd), "%s", orig_cvd_env);
     int did_set_cvd = 0;
 
-    /* Acquire container-cgroup W-GPU lease if broker socket exists */
+    /* Acquire container-cgroup W-GPU lease if broker socket exists (fail-closed if broker acquisition fails!) */
     const char *sp = oversub_socket_path();
     if (access(sp, F_OK) == 0) {
         const oversub_gpu_profile_t *prof = oversub_get_profile();
         const char *kind = getenv("OVERSUB_LEASE_KIND");
         if (!kind || !*kind) kind = "auto";
-        if (oversub_session_acquire(prof->logical_gpu_count, kind, 1, &g_lease) == 0) {
-            char composed[128] = {0};
-            const char *use_host = getenv("OVERSUB_USE_HOST_GPUS");
-            const int *src_gpus = (use_host && strcmp(use_host, "1") == 0) ? g_lease.host_gpus : g_lease.gpus;
-            if (oversub_compose_cvd(src_gpus, g_lease.num_gpus, composed, sizeof(composed)) > 0) {
-                setenv("CUDA_VISIBLE_DEVICES", composed, 1);
-                did_set_cvd = 1;
-            }
+        if (oversub_session_acquire(prof->logical_gpu_count, kind, 1, &g_lease) != 0) {
+            pthread_mutex_unlock(&g_cuda_mu);
+            return CUDA_ERROR_NO_DEVICE;
+        }
+        char composed[128] = {0};
+        const char *use_host = getenv("OVERSUB_USE_HOST_GPUS");
+        const int *src_gpus = (use_host && strcmp(use_host, "1") == 0) ? g_lease.host_gpus : g_lease.gpus;
+        if (oversub_compose_cvd(src_gpus, g_lease.num_gpus, composed, sizeof(composed)) > 0) {
+            setenv("CUDA_VISIBLE_DEVICES", composed, 1);
+            did_set_cvd = 1;
         }
     }
 
@@ -318,20 +324,21 @@ CUresult cuDeviceGetAttribute(int *pi, int attrib, CUdevice dev) {
         case 36: *pi = prof->mem_clock_rate_khz; return CUDA_SUCCESS;      /* MEMORY_CLOCK_RATE */
         case 37: *pi = prof->bus_width_bits; return CUDA_SUCCESS;          /* GLOBAL_MEMORY_BUS_WIDTH */
         case 38: *pi = prof->l2_cache_bytes; return CUDA_SUCCESS;          /* L2_CACHE_SIZE */
-        case 39: *pi = 1536; return CUDA_SUCCESS;                          /* MAX_THREADS_PER_MULTIPROCESSOR */
+        case 39: *pi = (prof->compute_major >= 9) ? 2048 : 1536; return CUDA_SUCCESS; /* MAX_THREADS_PER_MULTIPROCESSOR */
         case 40: *pi = 2; return CUDA_SUCCESS;                             /* ASYNC_ENGINE_COUNT */
         case 41: *pi = 1; return CUDA_SUCCESS;                             /* UNIFIED_ADDRESSING */
         case 50: *pi = 0; return CUDA_SUCCESS;                             /* PCI_DOMAIN_ID */
         case 75: *pi = prof->compute_major; return CUDA_SUCCESS;           /* COMPUTE_CAPABILITY_MAJOR */
         case 76: *pi = prof->compute_minor; return CUDA_SUCCESS;           /* COMPUTE_CAPABILITY_MINOR */
-        case 81: *pi = 101376; return CUDA_SUCCESS;                        /* MAX_SHARED_MEMORY_PER_MULTIPROCESSOR */
+        case 81: *pi = (prof->compute_major >= 9) ? 233472 : 101376; return CUDA_SUCCESS; /* MAX_SHARED_MEMORY_PER_MULTIPROCESSOR */
         case 82: *pi = 65536; return CUDA_SUCCESS;                         /* MAX_REGISTERS_PER_MULTIPROCESSOR */
         case 83: *pi = 1; return CUDA_SUCCESS;                             /* MANAGED_MEMORY */
         case 84: *pi = 0; return CUDA_SUCCESS;                             /* MULTI_GPU_BOARD */
         case 95: *pi = 1; return CUDA_SUCCESS;                             /* COOPERATIVE_LAUNCH */
-        case 97: *pi = 101376; return CUDA_SUCCESS;                        /* MAX_SHARED_MEMORY_PER_BLOCK_OPTIN */
+        case 97: *pi = (prof->compute_major >= 9) ? 232448 : 101376; return CUDA_SUCCESS; /* MAX_SHARED_MEMORY_PER_BLOCK_OPTIN */
         case 102: *pi = 1; return CUDA_SUCCESS;                            /* VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED */
         case 115: *pi = 1; return CUDA_SUCCESS;                            /* MEMORY_POOLS_SUPPORTED */
+        case 120: *pi = (prof->compute_major >= 9) ? 1 : 0; return CUDA_SUCCESS; /* CLUSTER_LAUNCH */
         default:
             /* Serve conservative 0 for unknown attributes during unleased discovery (no lease!) */
             *pi = 0;
@@ -537,6 +544,28 @@ static void *resolve_self_versioned(const char *symbol, int cudaVersion, uint64_
         snprintf(cand, sizeof(cand), "%s_ptds", symbol);
         p = dlsym_self_checked(self, cand, allow_cuda13);
         if (p) return p;
+    }
+
+    /* Explicit ABI-changing symbols whose _v2/_v3/_v4 mappings differ from generic version cutoffs */
+    if (strcmp(symbol, "cuCtxCreate") == 0) {
+        if (cudaVersion >= 12050) return dlsym_self_checked(self, "cuCtxCreate_v4", allow_cuda13);
+        if (cudaVersion >= 3020) return dlsym_self_checked(self, "cuCtxCreate_v2", allow_cuda13);
+        return dlsym_self_checked(self, "cuCtxCreate", allow_cuda13);
+    }
+    if (strcmp(symbol, "cuGraphInstantiate") == 0) {
+        if (cudaVersion >= 12000) {
+            void *p = dlsym_self_checked(self, (flags & 2ULL) ? "cuGraphInstantiateWithFlags_ptsz" : "cuGraphInstantiateWithFlags", allow_cuda13);
+            if (p) return p;
+        }
+        if (cudaVersion >= 11000) return dlsym_self_checked(self, "cuGraphInstantiate_v2", allow_cuda13);
+        return dlsym_self_checked(self, "cuGraphInstantiate", allow_cuda13);
+    }
+    if (strcmp(symbol, "cuStreamGetCtx") == 0) {
+        if (cudaVersion >= 12050) {
+            void *p = dlsym_self_checked(self, (flags & 2ULL) ? "cuStreamGetCtx_v2_ptsz" : "cuStreamGetCtx_v2", allow_cuda13);
+            if (p) return p;
+        }
+        return dlsym_self_checked(self, (flags & 2ULL) ? "cuStreamGetCtx_ptsz" : "cuStreamGetCtx", allow_cuda13);
     }
 
     if (cudaVersion >= 12050) {

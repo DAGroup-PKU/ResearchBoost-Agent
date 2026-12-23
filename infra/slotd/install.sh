@@ -19,6 +19,13 @@ mkdir -p /opt/slotd
 install -m 755 "$src/slotd.py" "$src/runner.py" "$src/slotctl" /opt/slotd/
 sed -i "1s|^#!.*|#!$PY|" /opt/slotd/slotctl
 install -m 644 "$cfg" /opt/slotd/config.json
+"$PY" - "$PY" <<'PY'
+import json, sys
+p = "/opt/slotd/config.json"
+d = json.load(open(p))
+d.setdefault("python", sys.argv[1])
+json.dump(d, open(p, "w"), indent=2)
+PY
 
 # Auto-switch to cgroup_mode=none on cgroup v2 hosts (where /sys/fs/cgroup/cpuset does not exist)
 if [ ! -d /sys/fs/cgroup/cpuset ]; then

@@ -463,6 +463,9 @@ def versions(python):
 
 # ---------------------------------------------------------------- the CUDA extensions
 
+FINAL_RUN_NONCE = ""
+
+
 def build_extensions(tree, cand_env=None, candidate=True):
     """The tree's CUDA extensions, built with the run's interpreter into a cache directory named after their source
     digest (and the interpreter and switches). Returns (directory, None) or (None, failure reason)."""
@@ -472,8 +475,8 @@ def build_extensions(tree, cand_env=None, candidate=True):
     missing = [e for e in exts if not (Path(tree) / e / 'setup.py').is_file()]
     if missing:
         return None, f'extension directories without setup.py: {missing}'
-    key = hashlib.sha256((tree_digest(tree, exts) + str(CAND_PY) + json.dumps(cand_env or {}, sort_keys=True))
-                         .encode()).hexdigest()[:24]
+    key = hashlib.sha256((tree_digest(tree, exts) + str(CAND_PY) + json.dumps(cand_env or {}, sort_keys=True)
+                          + FINAL_RUN_NONCE).encode()).hexdigest()[:24]
     cache = Path(CFG['ext_cache'])
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / key
@@ -932,6 +935,8 @@ def cmd_check(a):
     if a.n1 and (a.final or a.quick or a.skip_timing):
         raise SystemExit('check --n1 runs gates 0 and 3 only; it does not combine with --final, --quick or '
                          '--skip-timing')
+    global FINAL_RUN_NONCE
+    FINAL_RUN_NONCE = f':final:{os.getpid()}:{time.time_ns()}' if a.final else ''
     out = Path(a.out).resolve()
     cand_env = candidate_environment(a.config)
 

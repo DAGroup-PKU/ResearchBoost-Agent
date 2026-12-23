@@ -7,7 +7,7 @@ model_auto_compact_token_limit = 950000
 
 [model_providers.openai-compatible-1m]
 name = "OpenAI-compatible 1M Responses API"
-base_url = "https://api.stepfun.com/v1"
+base_url = "https://api.openai.com/v1"
 wire_api = "responses"
 requires_openai_auth = true
 supports_websockets = false

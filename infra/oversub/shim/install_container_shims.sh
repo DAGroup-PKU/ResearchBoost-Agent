@@ -34,10 +34,19 @@ for p in /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.[0-9]*.* /lib64/libnvidia-ml.
   break
 done
 
-CUDA_DRV_VER=12080
-case "$BEST_VER" in
-  580.*|585.*|590.*) CUDA_DRV_VER=13000 ;;
-esac
+CUDA_DRV_VER=""
+if [ -f "$PROFILE_JSON" ]; then
+  PY_PROBE="$(command -v python3 || command -v python || true)"
+  if [ -n "$PY_PROBE" ]; then
+    CUDA_DRV_VER=$("$PY_PROBE" -c 'import json,sys; d=json.load(open(sys.argv[1])); v=int(d.get("cuda_driver_version") or 0); print(v if v>0 else "")' "$PROFILE_JSON" 2>/dev/null || true)
+  fi
+fi
+if [ -z "$CUDA_DRV_VER" ]; then
+  CUDA_DRV_VER=12080
+  case "$BEST_VER" in
+    580.*|585.*|590.*) CUDA_DRV_VER=13000 ;;
+  esac
+fi
 
 # Persist resolved private versioned driver paths for oversub_client.c (survives env -i!)
 {
@@ -90,10 +99,14 @@ if ! grep -qxF "$SHIM_DIR/liboversub_flock.so" /etc/ld.so.preload; then
   echo "$SHIM_DIR/liboversub_flock.so" >> /etc/ld.so.preload
 fi
 
-# 5. Install thin nsys / ncu profiler wrappers into /usr/local/bin (ahead of /usr/local/cuda/bin)
+# 5. Install thin nsys / ncu profiler wrappers into /usr/local/bin AND wrap /usr/local/cuda/bin/{ncu,nsys}
 for prof in nsys ncu; do
   if [ -x "$SDK_DIR/wrappers/$prof" ]; then
     ln -sf "$SDK_DIR/wrappers/$prof" "/usr/local/bin/$prof"
+    if [ -x "/usr/local/cuda/bin/$prof" ] && [ ! -L "/usr/local/cuda/bin/$prof" ] && [ ! -e "/usr/local/cuda/bin/${prof}.real" ]; then
+      mv "/usr/local/cuda/bin/$prof" "/usr/local/cuda/bin/${prof}.real"
+      ln -sf "$SDK_DIR/wrappers/$prof" "/usr/local/cuda/bin/$prof"
+    fi
   fi
 done
 

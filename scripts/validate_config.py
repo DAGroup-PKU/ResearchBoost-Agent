@@ -1,7 +1,10 @@
 """Validate tasks with the installed Harbor models (python scripts/validate_config.py tasks/llava [...])."""
 import argparse
 from pathlib import Path
-import toml
+try:
+    import tomllib
+except ImportError:  # pragma: no cover
+    import toml as tomllib  # type: ignore[no-redef]
 from harbor.models.task.config import TaskConfig
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -12,7 +15,7 @@ GPU_COUNTS = {"llava": 2, "yoco": 2, "nanochat": 2, "bagel_sft": 4,
               "r3": 4, "gaussian_splatting": 1, "slime_grpo": 4, "slime_opd": 4}
 WORKDIR = {"gaussian_splatting": "/submission/gaussian-splatting"}
 for task in args.tasks:
-    config = TaskConfig.model_validate(toml.loads((task / "task.toml").read_text()))
+    config = TaskConfig.model_validate(tomllib.loads((task / "task.toml").read_text()))
     assert config.task.name == "researchboost/" + task.name, config.task.name
     # one container: the judge runs in the agent's environment after the agent finishes
     assert config.verifier.environment_mode == "shared"

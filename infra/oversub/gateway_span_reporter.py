@@ -13,6 +13,8 @@ Owner resolution order for each proxied request:
   2. Registered container IP -> owner map (`POST /_oversub/register`)
   3. Docker bridge peer IP lookup (`docker inspect` cache)
 """
+from __future__ import annotations
+
 import argparse
 import collections
 import http.client
@@ -60,15 +62,26 @@ class SpanTracker:
             cids = [c.strip() for c in r.stdout.splitlines() if c.strip()]
             if cids:
                 r2 = subprocess.run(
-                    ["docker", "inspect", "-f", "{{.Id}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}"] + cids,
+                    [
+                        "docker", "inspect", "-f",
+                        "{{.Id}}\t{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}\t{{range .Config.Env}}{{println .}}{{end}}",
+                    ] + cids,
                     capture_output=True, text=True, timeout=3,
                 )
-                for ln in r2.stdout.splitlines():
-                    parts = ln.split()
-                    if len(parts) >= 2 and client_ip in parts[1:]:
-                        ow = f"cid:{parts[0][:12]}"
-                        self.register_ip(client_ip, ow)
-                        return ow
+                for chunk in r2.stdout.split("\n"):
+                    if "\t" in chunk:
+                        parts = chunk.split("\t")
+                        cid_full, ips = parts[0].strip(), parts[1].split()
+                        if client_ip in ips:
+                            env_owner = ""
+                            for env_ln in parts[2:]:
+                                for line in env_ln.splitlines():
+                                    if line.startswith("GPU_CLAIM_OWNER=") and line.split("=", 1)[1].strip():
+                                        env_owner = line.split("=", 1)[1].strip()
+                                        break
+                            ow = env_owner or f"cid:{cid_full[:12]}"
+                            self.register_ip(client_ip, ow)
+                            return ow
         except Exception:
             pass
         return f"ip:{client_ip}"
@@ -180,21 +193,34 @@ def make_proxy_handler(tracker: SpanTracker, upstream_url: str):
                     if k.lower() not in ("host", "connection", "proxy-connection", "x-rbb-owner")
                 }
                 conn_cls = http.client.HTTPSConnection if up_https else http.client.HTTPConnection
-                conn = conn_cls(up_host, up_port, timeout=300.0)
+                conn = conn_cls(up_host, up_port, timeout=1800.0)
                 try:
                     conn.request(self.command, self.path, body=req_body, headers=fwd_hdrs)
                     resp = conn.getresponse()
-                    data = resp.read()
+                    is_chunked = (resp.getheader("Transfer-Encoding") or "").lower() == "chunked"
+                    content_type = (resp.getheader("Content-Type") or "").lower()
+                    is_sse = "text/event-stream" in content_type
                     self.send_response(resp.status, resp.reason)
                     for k, v in resp.getheaders():
                         if k.lower() in ("transfer-encoding", "connection", "content-length"):
                             continue
                         self.send_header(k, v)
-                    self.send_header("Content-Length", str(len(data)))
-                    self.send_header("Connection", "close")
-                    self.end_headers()
-                    if data:
-                        self.wfile.write(data)
+                    if is_chunked or is_sse:
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        while True:
+                            chunk = resp.read(16384)
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                            self.wfile.flush()
+                    else:
+                        data = resp.read()
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        if data:
+                            self.wfile.write(data)
                 finally:
                     conn.close()
             except Exception as exc:

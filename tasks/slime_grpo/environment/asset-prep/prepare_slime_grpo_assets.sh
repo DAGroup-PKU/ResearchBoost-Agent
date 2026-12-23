@@ -9,7 +9,7 @@
 # Usage: prepare_slime_grpo_assets.sh <task image> <assets root> [gpu index, default 0]
 # HF_ENDPOINT selects a Hugging Face mirror (default https://huggingface.co).
 set -euo pipefail
-image=$1; root=$2; gpu=${3:-0}
+image=$1; mkdir -p "$2"; root=$(cd "$2" && pwd); gpu=${3:-0}
 here=$(cd "$(dirname "$0")" && pwd)
 D=$root/slime_grpo; E=${HF_ENDPOINT:-https://huggingface.co}
 mkdir -p "$D/Qwen3.5-9B" "$D/data"

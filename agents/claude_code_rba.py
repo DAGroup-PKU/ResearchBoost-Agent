@@ -189,9 +189,17 @@ class ClaudeCodeRBA(RBAHarnessMixin, ClaudeCode):
 
     @override
     def _resolve_auth_env(self) -> dict[str, str]:
-        # Claude Code's run environment is built from this (run() and the ACP launch); _rba_env is empty (the
-        # deadline is not shown to the agent) and kept as the hook for harness variables.
+        # Claude Code's run environment is built from this (run() and the ACP launch); preserve ANTHROPIC_AUTH_TOKEN
+        # when no ANTHROPIC_API_KEY was provided so Bearer-token gateways work as documented.
+        had_api_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
+        auth_token = os.environ.get("ANTHROPIC_AUTH_TOKEN")
         env = super()._resolve_auth_env()
+        if auth_token and not had_api_key:
+            env["ANTHROPIC_AUTH_TOKEN"] = auth_token
+            if env.get("ANTHROPIC_API_KEY") == auth_token:
+                env.pop("ANTHROPIC_API_KEY", None)
+        if os.environ.get("ANTHROPIC_BASE_URL"):
+            env.setdefault("ANTHROPIC_BASE_URL", os.environ["ANTHROPIC_BASE_URL"])
         env.update(self._rba_env or {})
         return env
 

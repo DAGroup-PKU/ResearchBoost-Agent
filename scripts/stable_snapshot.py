@@ -39,11 +39,21 @@ SKIP_ENV = ("__pycache__",)
 DIGEST_PROBE = r"""
 import importlib.util, sys, tempfile
 from pathlib import Path
-s = importlib.util.spec_from_file_location('judge_bench', sys.argv[1])
+bench_p = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(bench_p.parent))
+s = importlib.util.spec_from_file_location('judge_bench', bench_p)
 m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 with tempfile.TemporaryDirectory(prefix='stable-digest-') as tmp:
-    print(m.tree_digest(m.materialize(sys.argv[2], Path(tmp) / 'tree')))
+    arg = m.trees_of(sys.argv[2]) if hasattr(m, 'trees_of') else sys.argv[2]
+    print(m.tree_digest(m.materialize(arg, Path(tmp) / 'tree')))
 """
+
+
+def record_env(rec: dict) -> dict:
+    env = rec.get("environment")
+    if env is None:
+        env = rec.get("candidate_environment")
+    return env if isinstance(env, dict) else {}
 
 
 def log(msg: str) -> None:
@@ -124,17 +134,26 @@ def env_digest(root: Path | str) -> str:
 
 
 def copy_env(src: Path, dest: Path, prev: Path | None) -> tuple[int, int]:
-    """Copy a directory tree with symlinks preserved; identical files are hard-linked to prev."""
+    """Copy a directory tree with symlinks preserved (skipping __pycache__ / *.pyc); identical files hard-link to prev."""
     src, dest = Path(src), Path(dest)
     n_copy = n_link = 0
     for d, dirs, files in os.walk(src):
+        dirs[:] = [x for x in dirs if x not in SKIP_ENV]
         rel = Path(d).relative_to(src)
         (dest / rel).mkdir(parents=True, exist_ok=True)
-        shutil.copystat(d, dest / rel, follow_symlinks=False)
+        try:
+            shutil.copystat(d, dest / rel, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
         for name in files + [x for x in dirs if (Path(d) / x).is_symlink()]:
+            if name.endswith(".pyc") or ".pyc." in name:
+                continue
             s = Path(d) / name
             t = dest / rel / name
-            st = s.lstat()
+            try:
+                st = s.lstat()
+            except FileNotFoundError:
+                continue
             if stat.S_ISLNK(st.st_mode):
                 os.symlink(os.readlink(s), t)
                 continue
@@ -155,8 +174,11 @@ def copy_env(src: Path, dest: Path, prev: Path | None) -> tuple[int, int]:
                         continue
                 except OSError:
                     pass
-            shutil.copy2(s, t, follow_symlinks=False)
-            n_copy += 1
+            try:
+                shutil.copy2(s, t, follow_symlinks=False)
+                n_copy += 1
+            except FileNotFoundError:
+                continue
         dirs[:] = [x for x in dirs if not (Path(d) / x).is_symlink()]
     return n_copy, n_link
 
@@ -189,8 +211,6 @@ def main(argv=None) -> None:
     if not fresh:
         return
     finished, mtime, path, rec = fresh[0]
-    for f, m, p, r in fresh:
-        state["seen"].append("%s@%s" % (p, m))
     tree_src = resolve_task_tree(SUBMISSION, a.task)
     sw_src = SUBMISSION / "switches.json"
     n = state["next"]
@@ -200,16 +220,20 @@ def main(argv=None) -> None:
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir()
     t0 = time.time()
+    rec_env = record_env(rec)
+    rec_speedup = ((rec.get("performance") or {}).get("speedup"))
     meta = {
         "record": path,
         "finished": finished,
         "source_digest": rec["source_digest"],
-        "environment": rec.get("environment") or {},
+        "environment": rec_env,
+        "speedup": float(rec_speedup) if isinstance(rec_speedup, (int, float)) else None,
         "snapshot_started": t0,
     }
     problems = []
+    transient_error = False
     try:
-        shutil.copytree(tree_src, tmp / "tree", symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        shutil.copytree(tree_src, tmp / "tree", symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"))
         if sw_src.exists():
             shutil.copy2(sw_src, tmp / "switches.json")
         prev = sorted(STABLE_DIR.glob("s[0-9][0-9][0-9]"))
@@ -221,7 +245,7 @@ def main(argv=None) -> None:
         meta["env_files"] = {"copied": n_copy, "linked": n_link}
         py = json.loads((WORKSPACE / "bench/bench.json").read_text())["python"]
         got = subprocess.run(
-            [py, "-c", DIGEST_PROBE, str(WORKSPACE / "bench/bench.py"), str(tmp / "tree")],
+            [py, "-I", "-B", "-c", DIGEST_PROBE, str(WORKSPACE / "bench/bench.py"), str(tmp / "tree")],
             capture_output=True,
             text=True,
             timeout=3600,
@@ -231,20 +255,30 @@ def main(argv=None) -> None:
         if tree_digest != rec["source_digest"]:
             problems.append("tree digest %s, the record checked %s" % ((tree_digest or got.stderr[-200:])[:16], rec["source_digest"][:16]))
         try:
-            sw_env = json.loads((tmp / "switches.json").read_text()).get("environment") or {} if (tmp / "switches.json").exists() else {}
+            raw_sw = json.loads((tmp / "switches.json").read_text()).get("environment") or {} if (tmp / "switches.json").exists() else {}
+            sw_env = {str(k): str(v) for k, v in raw_sw.items()} if isinstance(raw_sw, dict) else None
         except (OSError, ValueError, AttributeError):
             sw_env = None
-        if sw_env != (rec.get("environment") or {}):
+        if sw_env != {str(k): str(v) for k, v in rec_env.items()}:
             problems.append("switches.json changed after the check")
         want = ((rec.get("performance") or {}).get("library_versions") or {}).get("candidate") or {}
         have = env_versions(tmp / "candidate-env")
+        base_have = env_versions(Path(py).resolve().parents[1]) if Path(py).is_absolute() else {}
+        eff_have = {**base_have, **have}
         for name, ver in want.items():
             k = name.lower().replace("-", "_")
-            if k in have and have[k] != ver:
-                problems.append("candidate environment has %s %s, the check ran %s" % (name, have[k], ver))
+            if eff_have and (k not in eff_have or eff_have[k] != ver):
+                problems.append("candidate environment has %s %s, the check ran %s" % (name, eff_have.get(k, "absent"), ver))
+        src_env_digest = env_digest(CAND_ENV) if CAND_ENV.exists() else "absent"
         meta["env_digest"] = env_digest(tmp / "candidate-env")
+        if CAND_ENV.exists() and meta["env_digest"] != src_env_digest:
+            problems.append("candidate environment changed during snapshot copy")
     except Exception as e:
+        transient_error = True
         problems.append("snapshot failed: %r" % e)
+    if not transient_error:
+        for f, m, p, r in fresh:
+            state["seen"].append("%s@%s" % (p, m))
     meta["snapshot_seconds"] = round(time.time() - t0, 1)
     meta["problems"] = problems
     if problems:
@@ -258,9 +292,29 @@ def main(argv=None) -> None:
             "kept %s: record %s (%s), tree %s, env %s, %.0f s"
             % (snap.name, path, finished, rec["source_digest"][:12], meta["env_digest"][:12], meta["snapshot_seconds"])
         )
-        for old in sorted(STABLE_DIR.glob("s[0-9][0-9][0-9]"))[:-KEEP]:
-            shutil.rmtree(old, ignore_errors=True)
-    state_f.write_text(json.dumps(state))
+        all_snaps = sorted(STABLE_DIR.glob("s[0-9][0-9][0-9]"))
+        if len(all_snaps) > KEEP:
+            # Always retain the highest-speedup snapshot plus the newest (KEEP - 1) snapshots
+            best_snap = None
+            best_sp = -1.0
+            for sp_dir in all_snaps:
+                try:
+                    sp_val = json.loads((sp_dir / "meta.json").read_text()).get("speedup")
+                    if isinstance(sp_val, (int, float)) and sp_val > best_sp:
+                        best_sp, best_snap = float(sp_val), sp_dir
+                except (OSError, ValueError):
+                    pass
+            keep_set = set(all_snaps[-(KEEP - 1):])
+            if best_snap is not None:
+                keep_set.add(best_snap)
+            if len(keep_set) < KEEP:
+                keep_set.update(all_snaps[-KEEP:])
+            for old in all_snaps:
+                if old not in keep_set:
+                    shutil.rmtree(old, ignore_errors=True)
+    state_tmp = state_f.with_suffix(".json.tmp")
+    state_tmp.write_text(json.dumps(state))
+    os.replace(state_tmp, state_f)
 
 
 if __name__ == "__main__":

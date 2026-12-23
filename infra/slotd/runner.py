@@ -172,8 +172,10 @@ def main():
         pass
     # containers of this job (docker run of a container job, or a Compose service with the slot override)
     try:
-        ids = subprocess.run(['docker', 'ps', '-aq', '--no-trunc', '--filter', 'label=slotd.job=%d' % L['job']],
-                             capture_output=True, text=True).stdout.split()
+        flt = ['docker', 'ps', '-aq', '--no-trunc', '--filter', 'label=slotd.job=%d' % L['job']]
+        if (L.get('env') or {}).get('SLOTD_STATE_DIR'):
+            flt += ['--filter', 'label=slotd.state_dir=%s' % L['env']['SLOTD_STATE_DIR']]
+        ids = subprocess.run(flt, capture_output=True, text=True).stdout.split()
     except OSError:
         ids = []
     if ids:

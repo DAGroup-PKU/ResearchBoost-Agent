@@ -33,6 +33,14 @@ import urllib.parse
 import urllib.request
 
 URL = os.environ.get('SLOTD_URL', 'http://127.0.0.1:18950')
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _urlopen(req, timeout=60):
+    host = urllib.parse.urlparse(req.full_url).hostname or ''
+    if host in ('127.0.0.1', 'localhost', '::1'):
+        return _DIRECT_OPENER.open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
 
 
 def call(method, path, body=None, raw=False):
@@ -40,7 +48,7 @@ def call(method, path, body=None, raw=False):
     req = urllib.request.Request(URL + path, data=data, method=method,
                                  headers={'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with _urlopen(req, timeout=60) as r:
             text = r.read().decode()
     except urllib.error.HTTPError as e:
         text = e.read().decode()
@@ -169,7 +177,7 @@ def main():
             if a.after:
                 spec['after'] = a.after
             if a.retry_on:
-                spec['retry'] = {'on_exit': a.retry_on, 'max': a.retries, 'backoff_s': a.backoff}
+                spec['retry'] = {'on_exit': a.retry_on, 'max': max(1, a.retries + 1), 'backoff_s': a.backoff}
             if a.archive:
                 spec['archive'] = a.archive
             if a.output:
@@ -197,16 +205,19 @@ def main():
             print('  %s %-9s %s' % (stamp(e['ts']), e['kind'], e['msg']))
     elif a.cmd == 'logs':
         seen = 0
+        first = True
         while True:
-            text = call('GET', '/api/jobs/%d/log?n=%d' % (a.id, 100000 if a.follow and seen else a.n), raw=True)
-            lines = text.splitlines()
+            text = call('GET', '/api/jobs/%d/log?n=1000000' % a.id if a.follow else '/api/jobs/%d/log?n=%d' % (a.id, a.n),
+                        raw=True)
             if not a.follow:
                 print(text, end='')
                 break
-            new = lines[seen:] if seen else lines
-            for line in new:
+            lines = text.splitlines()
+            start = max(0, len(lines) - a.n) if first else seen
+            for line in lines[start:]:
                 print(line, flush=True)
-            seen = len(lines) if seen else len(lines)
+            seen = len(lines)
+            first = False
             j = call('GET', '/api/jobs/%d' % a.id)
             if j['state'] not in ('QUEUED', 'RUNNING'):
                 break

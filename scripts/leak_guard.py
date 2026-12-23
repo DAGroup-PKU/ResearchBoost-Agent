@@ -169,27 +169,38 @@ def scan_image(tag, task):
     check that the candidate tree is the clean upstream checkout."""
     task = Path(task)
     config = json.loads((task / 'environment/workspace/bench/bench.json').read_text())
-    reference = config['reference']                       # relative to the workspace
+    reference = config['reference']                       # relative to the workspace (str or multi-repo dict)
     name = task.name
+    sub_name = 'gaussian-splatting' if name == 'gaussian_splatting' else name
+    ref_skips = (
+        tuple('ws/' + v for v in reference.values() if isinstance(v, str))
+        if isinstance(reference, dict)
+        else ('ws/' + reference,)
+    )
     cid = subprocess.run(['docker', 'create', tag], check=True, capture_output=True, text=True).stdout.strip()
     findings = []
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            for src in ('/opt/researchboost', '/home/agent', '/submission/%s' % name):
+            for src in ('/opt/researchboost', '/home/agent', '/submission/%s' % sub_name):
                 dest = Path(tmp) / src.strip('/').replace('/', '_')
                 subprocess.run(['docker', 'cp', '%s:%s' % (cid, src), str(dest)], check=True, capture_output=True)
             findings += [dict(f, file='/opt/researchboost/' + f['file'])
-                         for f in scan_tree(Path(tmp) / 'opt_researchboost', skip=('ws/' + reference,))]
+                         for f in scan_tree(Path(tmp) / 'opt_researchboost', skip=ref_skips)]
             findings += [dict(f, file='/home/agent/' + f['file']) for f in scan_tree(Path(tmp) / 'home_agent')]
-            tree = Path(tmp) / ('submission_' + name)
-            head = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(tree), 'rev-parse', 'HEAD'],
+            tree = Path(tmp) / ('submission_' + sub_name)
+            ref_commit = config.get('reference_commit')
+            ref_file = Path(tmp) / 'opt_researchboost' / 'ws' / 'task' / 'reference_commit'
+            if not ref_commit and ref_file.is_file():
+                ref_commit = ref_file.read_text().strip()
+            check_repo = (tree / 'slime') if isinstance(reference, dict) and (tree / 'slime' / '.git').exists() else tree
+            head = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(check_repo), 'rev-parse', 'HEAD'],
                                   capture_output=True, text=True).stdout.strip()
-            dirty = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(tree), 'status', '--porcelain'],
+            dirty = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(check_repo), 'status', '--porcelain'],
                                    capture_output=True, text=True).stdout.strip()
-            if head != config['reference_commit'] or dirty:
-                findings.append({'file': '/submission/' + name, 'line': 0, 'match': head[:12],
+            if (ref_commit and head != ref_commit) or dirty:
+                findings.append({'file': '/submission/' + sub_name, 'line': 0, 'match': head[:12],
                                  'reason': 'the candidate tree is not the clean upstream checkout at %s%s'
-                                           % (config['reference_commit'][:12], ' (changed files)' if dirty else '')})
+                                           % ((ref_commit or head)[:12], ' (changed files)' if dirty else '')})
     finally:
         subprocess.run(['docker', 'rm', cid], capture_output=True)
     return findings

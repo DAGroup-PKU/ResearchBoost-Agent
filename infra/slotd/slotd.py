@@ -69,7 +69,7 @@ DEFAULTS = {
     'kill_grace_s': 60,
     'tick_s': 3,
     'telemetry_s': 5,
-    'python': '/usr/bin/python3.12',
+    'python': sys.executable,
     'archive_default': None,              # where finished jobs are archived when the spec names no 'archive'
     'archivers': {},                      # scheme -> argv template ({file}, {dest}), e.g. "oss": ["ossutil", "cp",
                                           # "-f", "{file}", "{dest}/"]; a plain absolute path needs none
@@ -185,14 +185,17 @@ def proc_starttime(pid):
 
 
 def proc_cpuset(pid):
+    v2_fallback = None
     try:
         for line in Path('/proc/%d/cgroup' % pid).read_text().splitlines():
             _, ctrl, path = line.split(':', 2)
             if 'cpuset' in ctrl.split(','):
                 return path
+            if ctrl == '':
+                v2_fallback = path
     except (FileNotFoundError, ProcessLookupError, ValueError):
         return None
-    return None
+    return v2_fallback
 
 
 PF_EXITING = 0x00000004
@@ -731,13 +734,22 @@ class Daemon:
             if cg in ('?', '/') and proc_exiting(p['pid']):
                 continue
             if rows:
-                for row in rows:
-                    kind = 'escaped' if self.belongs(p['pid'], cg, row) else 'intruder'
-                    self.once(kind, (row['id'], row['attempt'], p['pid'], p['gpu']),
-                              ('pid %d (%s) of this job uses GPU %d outside its slot cgroup (cpuset %s)' if kind == 'escaped'
-                               else 'pid %d (%s), not of this job, uses its GPU %d (cpuset %s)') % (
-                                  p['pid'], proc_desc(p['pid']), p['gpu'], cg), row['id'])
-                    self.add_flag(row, kind)
+                owners = [r for r in rows if self.belongs(p['pid'], cg, r)]
+                if owners:
+                    if self.cfg.get('cgroup_mode') != 'none':
+                        for row in owners:
+                            want_pfx = self.pfx + (row['slot'] or '')
+                            if (cg or '').strip('/').split('/')[0] != want_pfx:
+                                self.once('escaped', (row['id'], row['attempt'], p['pid'], p['gpu']),
+                                          'pid %d (%s) of this job uses GPU %d outside its slot cgroup (cpuset %s)'
+                                          % (p['pid'], proc_desc(p['pid']), p['gpu'], cg), row['id'])
+                                self.add_flag(row, 'escaped')
+                else:
+                    for row in rows:
+                        self.once('intruder', (row['id'], row['attempt'], p['pid'], p['gpu']),
+                                  'pid %d (%s), not of this job, uses its GPU %d (cpuset %s)'
+                                  % (p['pid'], proc_desc(p['pid']), p['gpu'], cg), row['id'])
+                        self.add_flag(row, 'intruder')
             else:
                 foreign.setdefault(p['gpu'], []).append(p)
                 if self.once('foreign', (p['pid'], p['gpu']),
@@ -795,11 +807,14 @@ class Daemon:
             cg = cgroup if seen == 0 else proc_cpuset(pid)
             if seen and (cg or '').strip('/').split('/')[0] == self.pfx + row['slot']:
                 return True        # an ancestor in the job's own slot cgroup (its containers: /slotd_<slot>/<id>)
-            m = re.match(r'/docker/([0-9a-f]{64})$', cg or '')
+            m = re.search(r'(?:^|/|-)(?P<cid>[0-9a-f]{64})(?:\.scope)?(?:$|/)', cg or '')
             if m:
-                label = run(['docker', 'inspect', '-f', '{{index .Config.Labels "slotd.job"}}',
-                             m.group(1)]).stdout.strip()
-                return label == str(row['id'])
+                ins = run(['docker', 'inspect', '-f', '{{index .Config.Labels "slotd.job"}} {{index .Config.Labels "slotd.state_dir"}}',
+                           m.group('cid')]).stdout.strip().split(None, 1)
+                lbl_job = ins[0] if ins else ''
+                lbl_dir = ins[1] if len(ins) > 1 else ''
+                if lbl_job == str(row['id']) and (not lbl_dir or lbl_dir == str(self.state_dir)):
+                    return True
             try:
                 stat = Path('/proc/%d/stat' % pid).read_text()
                 pid = int(stat[stat.rindex(')') + 2:].split()[1])
@@ -1034,7 +1049,8 @@ class Daemon:
 
         env = {'SLOTD_JOB': str(jid), 'SLOTD_ATTEMPT': str(attempt), 'SLOTD_SLOT': slot.name if slot else 'host',
                'SLOTD_GPUS': gpus, 'SLOTD_CPUS': cpus, 'SLOTD_MEMS': mems, 'SLOTD_CGROUP_PARENT': '/' + cg,
-               'SLOTD_JOB_DIR': str(self.job_dir(jid)), 'SLOTD_ATTEMPT_DIR': str(d)}
+               'SLOTD_JOB_DIR': str(self.job_dir(jid)), 'SLOTD_ATTEMPT_DIR': str(d),
+               'SLOTD_STATE_DIR': str(self.state_dir)}
         env.update({k: sub(v) for k, v in spec.get('env', {}).items()})
         nocg = self.cfg.get('cgroup_mode') == 'none'
         if slot:
@@ -1042,8 +1058,9 @@ class Daemon:
             compose = d / 'compose.slot.yaml'
             compose.write_text(
                 '# slotd job %d attempt %d: the main service in slot %s\nservices:\n  main:\n'
-                '%s    cpuset: "%s"\n    labels:\n      slotd.job: "%d"\n      slotd.slot: "%s"\n'
-                % (jid, attempt, slot.name, '' if nocg else '    cgroup_parent: "/%s"\n' % cg, cpus, jid, slot.name))
+                '%s    cpuset: "%s"\n    labels:\n      slotd.job: "%d"\n      slotd.slot: "%s"\n      slotd.state_dir: %s\n'
+                % (jid, attempt, slot.name, '' if nocg else '    cgroup_parent: "/%s"\n' % cg, cpus, jid, slot.name,
+                   json.dumps(str(self.state_dir))))
             env['SLOTD_COMPOSE'] = str(compose)
         else:
             env['CUDA_VISIBLE_DEVICES'] = ''
@@ -1051,7 +1068,8 @@ class Daemon:
             env.pop('SLOTD_CGROUP_PARENT', None)
         if 'image' in spec:
             argv = ['docker', 'run', '--name', 'slotd-j%d-a%d' % (jid, attempt),
-                    '--label', 'slotd.job=%d' % jid, '--label', 'slotd.slot=%s' % (slot.name if slot else 'host')]
+                    '--label', 'slotd.job=%d' % jid, '--label', 'slotd.slot=%s' % (slot.name if slot else 'host'),
+                    '--label', 'slotd.state_dir=%s' % self.state_dir]
             argv += ([] if nocg else ['--cgroup-parent=/%s' % cg]) + ['--cpuset-cpus=%s' % cpus, '--cpuset-mems=%s' % mems]
             if slot:
                 argv += ['--gpus', '"device=%s"' % gpus]
@@ -1199,7 +1217,8 @@ class Daemon:
             elif cur is not None:
                 self.event(row['id'], 'cleanup', 'pid %d is not this job\'s command (start %s, recorded %s): not '
                            'signalled' % (pg, cur, rec))
-        ids = run(['docker', 'ps', '-aq', '--filter', 'label=slotd.job=%d' % row['id']]).stdout.split()
+        ids = run(['docker', 'ps', '-aq', '--filter', 'label=slotd.job=%d' % row['id'],
+                   '--filter', 'label=slotd.state_dir=%s' % self.state_dir]).stdout.split()
         if ids:
             run(['docker', 'rm', '-f'] + ids, timeout=120)
         h = self.holds()
@@ -1211,6 +1230,8 @@ class Daemon:
     def holds(self):
         if not self.cfg.get('gpu_hold'):
             return None
+        if not (HERE / 'gpuhold.py').is_file():
+            raise RuntimeError('gpu_hold is configured, but optional gpuhold.py module is not installed in %s' % HERE)
         if str(HERE) not in sys.path:
             sys.path.insert(0, str(HERE))
         import gpuhold
@@ -1332,7 +1353,7 @@ class Daemon:
                         if m['id'] in unready:
                             continue           # keeps its own reason (waiting for its dependency)
                         ms = json.loads(m['spec'])
-                        if ms.get('gpus') and not unready:   # a gang still waiting for a dependency holds nothing
+                        if ms.get('gpus') and not unready and len(members) >= need:   # incomplete/unready gangs hold nothing
                             _, _, cands = self.pick(ms, holders, drained_gpus, reserved, t)
                             reserved |= set(self.target(cands, holders, drained_gpus, reserved).gpus)
                         self.wait(m, 'gang %s waits: %s' % (spec['gang'], problem))
@@ -1420,7 +1441,7 @@ class Daemon:
         else:
             for g in s.gpus:
                 for r in holders.get(g, ()):
-                    if job_slot_mode(r['spec']) != 'OVERSUB' or r['slot'] != s.name:
+                    if job_slot_mode(r['spec']) != 'OVERSUB' or (r['slot'] or s.name) != s.name:
                         return 'GPU %d held by j%d (exclusive)' % (g, r['id'])
         for g in s.gpus:
             if g in drained_gpus:
@@ -1534,7 +1555,8 @@ class Daemon:
             self.schedule()
 
     def loop(self):
-        orphans = run(['docker', 'ps', '-aq', '--filter', 'label=slotd.job']).stdout.split()
+        orphans = run(['docker', 'ps', '-aq', '--filter', 'label=slotd.job',
+                       '--filter', 'label=slotd.state_dir=%s' % self.state_dir]).stdout.split()
         live = {str(r['id']) for r in self.db.execute("SELECT id FROM jobs WHERE state='RUNNING'")}
         for cid in orphans:
             j = run(['docker', 'inspect', '-f', '{{index .Config.Labels "slotd.job"}}', cid]).stdout.strip()

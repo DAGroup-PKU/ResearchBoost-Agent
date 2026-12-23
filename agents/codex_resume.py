@@ -91,16 +91,26 @@ class CodexResume(CodexNpm):
         workdir = PurePosixPath(getattr(getattr(environment, "task_env_config", None), "workdir", None)
                                 or "/submission")
         task_dir = workdir.name
-        if workdir.parent != PurePosixPath("/submission") or not (source / task_dir / ".git").is_dir() \
+        task_src = source / task_dir
+        sub_git_repos = (
+            [task_src] if (task_src / ".git").is_dir()
+            else [p for p in sorted(task_src.iterdir()) if p.is_dir() and (p / ".git").is_dir()] if task_src.is_dir()
+            else []
+        )
+        if workdir.parent != PurePosixPath("/submission") or not sub_git_repos \
                 or not (source / "switches.json").is_file():
             raise ValueError(f"{source} is not a saved submission for {workdir}: expected {task_dir}/ (with .git) "
                              "and switches.json")
         target = shlex.quote(str(workdir))
         await self.exec_as_root(environment, command=f"find {target} -mindepth 1 -maxdepth 1 -exec rm -rf {{}} +")
-        await environment.upload_dir(source / task_dir, str(workdir))
+        await environment.upload_dir(task_src, str(workdir))
         await environment.upload_file(source / "switches.json", "/submission/switches.json")
+        if (source / "WORK_LOG.md").is_file():
+            await environment.upload_file(source / "WORK_LOG.md", "/submission/WORK_LOG.md")
         await self.exec_as_root(environment, command=f"chown -R {AGENT_USER}:{AGENT_USER} /submission")
-        await self.exec_as_agent(environment, command=f"git -C {target} log --oneline -1")
+        for gr in sub_git_repos:
+            rel_repo = workdir if gr == task_src else (workdir / gr.name)
+            await self.exec_as_agent(environment, command=f"git -C {shlex.quote(str(rel_repo))} log --oneline -1")
 
     async def _restore_sessions(self, environment: BaseEnvironment) -> None:
         source = Path(self.options.sessions)

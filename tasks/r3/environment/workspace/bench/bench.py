@@ -1,4 +1,4 @@
-"""R3 Tree-RL of BAGEL-7B-MoT on 8 GPUs: one command per question.
+"""R3 Tree-RL of BAGEL-7B-MoT on 4 GPUs: one command per question.
 
 Run from the workspace root (/opt/researchboost/ws) with the training environment's Python (bench.json python). GPU
 runs take /tmp/r3_gpu.lock themselves, one at a time; do NOT wrap these commands in flock (that would deadlock).
@@ -19,7 +19,7 @@ runs take /tmp/r3_gpu.lock themselves, one at a time; do NOT wrap these commands
 
 Every run: the frozen recipe (bench/recipe.py) through the judge's entry (bench/r3_entry.py), which imports the tree's
 train.online_rl and runs its main() on CFG world_size GPUs (torchrun, one node), against the judge's GenEval reward
-service (upstream yifan123/reward-server, started fresh for each run on the same GPUs, eight workers, bench/
+service (upstream yifan123/reward-server, started fresh for each run on the same GPUs, four workers, bench/
 reward_app.py), with the judge's frozen copies of the training prompts and of the evaluation fixture (the first eight
 GenEval test prompts). A run ends after the optimizer step it measures up to; no further step starts.
 

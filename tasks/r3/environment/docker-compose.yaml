@@ -6,6 +6,7 @@
 #                               when a trial starts, so run one trial per host at a time
 services:
   main:
+    init: true
     shm_size: 256gb
     environment:
       RESEARCHBOOST_SMOKE: ${RESEARCHBOOST_SMOKE:-}

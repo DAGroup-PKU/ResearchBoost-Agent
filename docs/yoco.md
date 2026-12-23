@@ -167,7 +167,7 @@ On one machine whose other GPUs ran two other trials at the same time (against t
 
 As for the other tasks (`tests/verify.py`): an invalid `switches.json` is a rejection, every `agent` process is
 stopped, `bench.py check` runs as `agent` with the training environment's Python, the judge's output is kept under
-`/logs/verifier`, and `check.json` becomes the reward as in the [README](../README.md#scoring).
+`/logs/verifier`, and `check.json` becomes the reward as in [Eval Protocol](eval-protocol.md#overall-score).
 
 ## Audit
 

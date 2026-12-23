@@ -118,7 +118,7 @@ enabled by default; full walkthrough in [docs/reproduction.md §4](reproduction.
 
 1. **In-trial root-only stable snapshots (`scripts/stable_snapshot.py`)**: `scripts/run_trials.py` snapshots
    `/submission/<task>`, `/submission/switches.json`, and `/opt/candidate-env` into `/var/lib/researchboost/stable/sNNN`
-   (`0700`, root-only) every 60 s whenever a new full `check` by the agent passes (`PASS`). If an untested stopped
+   (`0700`, root-only) every 30 s whenever a new full `check` by the agent passes (`PASS`). If an untested stopped
    submission fails final verification (e.g. a 10h mid-edit crash or broken `/opt/candidate-env`), Stage 1 restores
    `sNNN` or rebuilds the newest full-check `PASS` commit.
 2. **Switch sanitization & stage-aware module-grouped Delta Debugging (`ddmin`)**: if `/submission` fails

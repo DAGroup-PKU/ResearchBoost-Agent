@@ -161,7 +161,7 @@ unchanged. Changes for this bench:
   4 min, `check --quick` 5–7 min, `check --skip-timing` about 11 min (bitwise) or 25–30 min (gate 3), the full check
   about 10 min when it stops at gate 1 and 35–40 min through gate 3. They are to be measured again at 2 × H200 with
   accumulation 1.
-- With the [agent harness](../README.md#agent-harness) (`harness=rba`), the addendum's commands for llava are
+- With the [agent harness](how-to-run.md) (`harness=rba`), the addendum's commands for llava are
   `profile --detail`, `time`, `check --quick` and `check` with `/opt/llava-env/bin/python bench/bench.py` on
   `/submission/llava`.
 
@@ -170,7 +170,7 @@ unchanged. Changes for this bench:
 `tests/verify.py` checks `switches.json` with the judge's own `candidate_environment` (an invalid file scores 0),
 kills every `agent` process, runs the full check as `agent` with the training environment's Python and
 `PYTHONNOUSERSITE=1`, keeps the judge's output under `/logs/verifier` and converts `check.json` as in the
-[README](../README.md#scoring). Only a full check (not `--quick` or `--skip-timing`) can be rewarded.
+[Eval Protocol](eval-protocol.md#overall-score). Only a full check (not `--quick` or `--skip-timing`) can be rewarded.
 
 Before judging, it keeps the agent's `/submission/WORK_LOG.md` (if any) and the tree's `git log --stat` since the
 reference commit plus `git status` (run as `agent`) as `WORK_LOG.md` and `git-log-stat.txt` in `/logs/verifier`;

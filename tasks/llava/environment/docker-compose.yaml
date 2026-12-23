@@ -11,6 +11,7 @@ services:
     volumes:
       - ${RESEARCHBOOST_ASSETS_ROOT:?set RESEARCHBOOST_ASSETS_ROOT (see researchboost.env.example)}/llava:/cache
   main:
+    init: true
     depends_on:
       assets:
         condition: service_completed_successfully

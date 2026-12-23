@@ -14,7 +14,7 @@
 # assets may hard-link or copy Qwen3.5-9B, Qwen3.5-9B_torch_dist and data from <assets root>/slime_grpo first: the
 # checksums below decide.
 set -euo pipefail
-image=$1; root=$2; gpu=${3:-0}
+image=$1; mkdir -p "$2"; root=$(cd "$2" && pwd); gpu=${3:-0}
 here=$(cd "$(dirname "$0")" && pwd)
 D=$root/slime_opd; E=${HF_ENDPOINT:-https://huggingface.co}
 mkdir -p "$D/Qwen3.5-9B" "$D/Qwen3.5-27B" "$D/data"

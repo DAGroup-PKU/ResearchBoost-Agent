@@ -7,6 +7,8 @@ Commands:
   python3 infra/oversub/gpu_claim.py unquarantine --socket /path/to/broker.sock [--gpus 0,1,2,3]
   python3 infra/oversub/gpu_claim.py run          --socket /path/to/broker.sock --gpus 2 --kind eval -- <command...>
 """
+from __future__ import annotations
+
 import argparse
 import http.client
 import json
@@ -50,6 +52,7 @@ def main() -> None:
     u = sub.add_parser("unquarantine")
     u.add_argument("--socket", default=os.environ.get("GPU_LEASE_SOCK", "/run/gpu-lease/broker.sock"))
     u.add_argument("--gpus", default="", help="comma-separated GPU indices (empty = all clean quarantined GPUs)")
+    u.add_argument("--force", action="store_true", help="accepted for CLI compatibility (broker verifies clean GPUs)")
 
     r = sub.add_parser("run")
     r.add_argument("--socket", default=os.environ.get("GPU_LEASE_SOCK", "/run/gpu-lease/broker.sock"))

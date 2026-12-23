@@ -212,6 +212,9 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
             api_key = self._find_api_key()
             if api_key:
                 env["GEMINI_API_KEY"] = api_key
+        for k in ("GOOGLE_GEMINI_BASE_URL", "GEMINI_API_BASE_URL"):
+            if os.environ.get(k):
+                env[k] = os.environ[k]
         env.update(self._forwarded_cli_env())
         return env
 
@@ -263,6 +266,7 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
                 conv = f"--conversation {shlex.quote(self._conversation)} " if cur_resume and self._conversation else ""
                 err = f"/logs/agent/agy-stderr.{self._turn_no}.txt"
                 command = (
+                    f"rm -f /tmp/.agy-rc; "
                     f"( $HOME/.local/bin/agy --dangerously-skip-permissions --print-timeout {self._PRINT_TIMEOUT} "
                     f"--output-format stream-json --add-dir \"$PWD\" --model {shlex.quote(model)} {conv}"
                     f"{(flags + ' ') if flags else ''}"
@@ -331,7 +335,7 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
         if self._turn_pause_sec > 0:
             extra["quota_pause_sec"] = round(self._turn_pause_sec, 1)
         return rba_harness.TurnOutcome(tool_calls=turn["tool_calls"], final_text=turn["final"],
-                                       session_id=turn["session_id"], extra=extra or None)
+                                       session_id=turn["session_id"], extra=extra)
 
     @override
     def _classify_exec_error(self, command: str, result: Any) -> NonZeroAgentExitCodeError:

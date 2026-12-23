@@ -178,9 +178,17 @@ class TestStartup(unittest.TestCase):
         for item in ("submission/llava", "opt/candidate-env/bin"):
             (self.root / "artifacts" / item).mkdir(parents=True)
         (self.root / "artifacts/submission/switches.json").write_text("{}")
+        self.assertEqual(check(), "MissingReplayArtifacts")
+        (self.root / "artifacts/submission/llava/.git").mkdir()
         self.assertIsNone(check())
         trial["task"] = "gaussian_splatting"
-        (self.root / "artifacts/submission/gaussian-splatting").mkdir()
+        (self.root / "artifacts/submission/gaussian-splatting/.git").mkdir(parents=True)
+        self.assertIsNone(check())
+        trial["task"] = "slime_grpo"
+        (self.root / "artifacts/submission/slime_grpo/slime/.git").mkdir(parents=True)
+        self.assertEqual(check(), "MissingReplayArtifacts")
+        for sub in ("sglang", "Megatron-LM"):
+            (self.root / f"artifacts/submission/slime_grpo/{sub}/.git").mkdir(parents=True)
         self.assertIsNone(check())
 
     def test_explicit_missing_socket_fails_closed(self):

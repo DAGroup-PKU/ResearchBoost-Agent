@@ -2,6 +2,7 @@
 #include "oversub_client.h"
 
 #include <dlfcn.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -100,7 +101,11 @@ static void *open_real_nvml_locked(void) {
 
     for (int i = 0; cands[i]; i++) {
         if (!cands[i][0]) continue;
-        if (self_dli.dli_fname && strcmp(cands[i], self_dli.dli_fname) == 0) continue;
+        if (self_dli.dli_fname) {
+            char rp_cand[PATH_MAX], rp_self[PATH_MAX];
+            if (strcmp(cands[i], self_dli.dli_fname) == 0) continue;
+            if (realpath(cands[i], rp_cand) && realpath(self_dli.dli_fname, rp_self) && strcmp(rp_cand, rp_self) == 0) continue;
+        }
         if (access(cands[i], R_OK) != 0) continue;
         void *h = dlopen(cands[i], RTLD_NOW | RTLD_LOCAL);
         if (h) {
@@ -151,10 +156,14 @@ static nvmlReturn_t do_init_internal(unsigned int flags, int with_flags) {
                 fn_h_t fh = (fn_h_t)dlsym(h, "nvmlDeviceGetHandleByIndex_v2");
                 unsigned int real_cnt = 0;
                 if (fcnt && fh && fcnt(&real_cnt) == NVML_SUCCESS && real_cnt > 0) {
-                    /* Choose host_gpus if host-side test (real_cnt covers host indices), else container local gpus */
-                    int use_host = 1;
-                    for (int i = 0; i < st.num_gpus; i++) {
-                        if ((unsigned int)st.host_gpus[i] >= real_cnt) { use_host = 0; break; }
+                    /* Inside shimmed containers, st.gpus already gives container-local ordinals; use host_gpus only on bare host */
+                    const char *uh_env = getenv("OVERSUB_USE_HOST_GPUS");
+                    int in_shimmed_ctr = (access("/etc/oversub-real-libs.conf", F_OK) == 0) || (access("/.dockerenv", F_OK) == 0);
+                    int use_host = (uh_env && strcmp(uh_env, "1") == 0) ? 1 : (!in_shimmed_ctr);
+                    if (use_host) {
+                        for (int i = 0; i < st.num_gpus; i++) {
+                            if ((unsigned int)st.host_gpus[i] >= real_cnt) { use_host = 0; break; }
+                        }
                     }
                     int mapped = 0;
                     for (int i = 0; i < st.num_gpus && i < OVERSUB_MAX_GPUS; i++) {
@@ -622,9 +631,13 @@ static void promote_to_leased_real_nvml(void) {
         int mapped = 0;
         if (fc && fh && fc(&real_cnt) == NVML_SUCCESS && real_cnt > 0) {
             if (has_lease) {
-                int use_host = 1;
-                for (int i = 0; i < st.num_gpus; i++) {
-                    if ((unsigned int)st.host_gpus[i] >= real_cnt) { use_host = 0; break; }
+                const char *uh_env = getenv("OVERSUB_USE_HOST_GPUS");
+                int in_shimmed_ctr = (access("/etc/oversub-real-libs.conf", F_OK) == 0) || (access("/.dockerenv", F_OK) == 0);
+                int use_host = (uh_env && strcmp(uh_env, "1") == 0) ? 1 : (!in_shimmed_ctr);
+                if (use_host) {
+                    for (int i = 0; i < st.num_gpus; i++) {
+                        if ((unsigned int)st.host_gpus[i] >= real_cnt) { use_host = 0; break; }
+                    }
                 }
                 for (int i = 0; i < st.num_gpus && i < OVERSUB_MAX_GPUS; i++) {
                     unsigned int tidx = (unsigned int)(use_host ? st.host_gpus[i] : st.gpus[i]);

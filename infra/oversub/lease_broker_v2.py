@@ -1,4 +1,4 @@
-#!/usr/bin/env python3.12
+#!/usr/bin/env python3
 """
 Bench-Service v2 Host-Authoritative GPU Lease Broker & 1s Monotonic Wait Ledger (`lease_broker_v2.py`).
 
@@ -22,6 +22,8 @@ Implements the 4-model signed-off Transparent GPU Oversubscription & Wait-Time A
      - 80% cap head-of-queue boost & 100% cap `infra_void` flag
      - rolling `p95_wait_s` export.
 """
+from __future__ import annotations
+
 import argparse
 import collections
 import fcntl
@@ -230,15 +232,21 @@ def query_compute_apps_default(uuid_to_local: dict[str, int]) -> list[dict] | No
 
 
 def reset_gpu_clocks_default(host_gpus: list[int]) -> bool:
-    """Reset GPU clocks after profiling leases (`ncu --clock-control reset`, fallback `nvidia-smi`)."""
+    """Reset GPU clocks after profiling leases (`ncu --clock-control reset`, fallback `nvidia-smi`), scoped to host_gpus."""
+    gstr = ",".join(str(g) for g in host_gpus)
     try:
-        r = subprocess.run(["ncu", "--clock-control", "reset"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            ["ncu", "--clock-control", "reset"],
+            env=dict(os.environ, CUDA_VISIBLE_DEVICES=gstr),
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
         if r.returncode == 0:
             return True
     except Exception:
         pass
     try:
-        gstr = ",".join(str(g) for g in host_gpus)
         r = subprocess.run(["nvidia-smi", "-i", gstr, "-rgc"], capture_output=True, text=True, timeout=10)
         return r.returncode == 0
     except Exception:
@@ -790,6 +798,7 @@ class LeaseBrokerV2:
                 # Fail-closed when gateway is configured but unhealthy: do not credit unverified seconds!
                 l_val = int(gw_active.get(ow, 0)) if gw_ok else 1
 
+                cpu_ok = True
                 if override_cpu_rates is not None and ow in override_cpu_rates:
                     cpu_rate = float(override_cpu_rates[ow])
                 else:
@@ -803,9 +812,11 @@ class LeaseBrokerV2:
                         self.owner_last_cpu[ow] = (t_m, cpu_sec)
                     else:
                         cpu_rate = 0.0
+                        if not self.dry_run:
+                            cpu_ok = False
                 self.owner_last_cpu_rate[ow] = round(cpu_rate, 4)
 
-                idle_wait = 1 if (q_val >= 1 and a_val == 0 and l_val == 0 and cpu_rate <= self.cpu_idle_threshold) else 0
+                idle_wait = 1 if (q_val >= 1 and a_val == 0 and l_val == 0 and cpu_ok and cpu_rate <= self.cpu_idle_threshold) else 0
 
                 earliest_sub = min(
                     (
@@ -1174,9 +1185,9 @@ class LeaseBrokerV2:
             self.owner_cid[owner] = cid
             self.cid_to_owner[cid] = owner
 
-        # 1. Container-cgroup coalescing: if owner already holds an ACTIVE lease, attach immediately!
+        # 1. Container-cgroup coalescing: if owner already holds an ACTIVE lease with >= requested gpus, attach immediately!
         existing_lid = self.owner_active_lease.get(owner)
-        if existing_lid and existing_lid in self.active_leases:
+        if existing_lid and existing_lid in self.active_leases and len(self.active_leases[existing_lid]["gpus"]) >= gpus:
             ls = self.active_leases[existing_lid]
             if session_client is not None:
                 session_client.lease_id = existing_lid
@@ -1361,7 +1372,7 @@ class LeaseBrokerV2:
     def heartbeat(self, lease_id: str, req: dict) -> tuple[int, dict]:
         with self.lock:
             ls = self.active_leases.get(lease_id)
-            if not ls:
+            if not ls or ls.get("releasing"):
                 return 404, {"error": "lease not active"}
             tnow = now_wall()
             ext = float(req.get("extend_s") or ls["ttl_s"])
@@ -1418,6 +1429,9 @@ class LeaseBrokerV2:
         # the next process can reuse a dying lease while its GPUs are being checked.
         # gpu_owner keeps the cards reserved until verified drain completes.
         ls["releasing"] = True
+        tk = self.tickets.get(ls.get("ticket_id") or "")
+        if tk and tk.get("status") == "GRANTED":
+            tk["status"] = "DRAINING"
         if self.owner_active_lease.get(ls["owner"]) == ls["lease_id"]:
             self.owner_active_lease.pop(ls["owner"])
 
@@ -1455,6 +1469,10 @@ class LeaseBrokerV2:
             tnow = now_wall()
             ls["status"] = "RELEASED"
             ls["released_at"] = tnow
+            tk = self.tickets.get(ls.get("ticket_id") or "")
+            if tk and tk.get("lease_id") == lease_id:
+                tk["status"] = "RELEASED"
+                tk["gpus_granted"] = None
             ls["held_s"] = round(max(0.0, tnow - ls["granted_at"]), 3)
             ls["clean_gpu"] = clean
             ls["reason"] = reason
@@ -1656,9 +1674,12 @@ class LeaseBrokerV2:
                                 break
                             elif cmd == b"EPOCH":
                                 ow = sc.owner
+                                lid = sc.lease_id or ""
+                                is_active = bool(lid and lid in self.active_leases and not self.active_leases[lid].get("releasing"))
                                 sc.send_json({
                                     "owner": ow,
-                                    "lease_id": sc.lease_id or "",
+                                    "lease_id": lid,
+                                    "active": is_active,
                                     "lease_epoch": int(self.owner_lease_epoch.get(ow, 0)),
                                     "credited_wait_s": round(self.owner_credited_s.get(ow, 0.0), 3),
                                     "owner_wait_total_s": round(self.owner_total_queued_s.get(ow, 0.0), 3),

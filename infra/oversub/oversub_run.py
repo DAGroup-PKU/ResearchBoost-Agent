@@ -15,6 +15,8 @@ completely unmodified):
 
 Works either inside a `slotd` slot (reading `SLOTD_GPUS`, `SLOTD_CPUS`) or standalone with `--gpus 0,1,2,3`.
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -84,16 +86,16 @@ def task_world_size(repo: Path, task: str) -> int:
     return int(json.loads(bj.read_text(encoding="utf-8")).get("world_size", 1))
 
 
-def ensure_shims_built() -> None:
+def ensure_shims_built(gpus: list[int] | None = None) -> None:
     shim_dir = HERE / "shim"
     build = shim_dir / "build"
     build.mkdir(exist_ok=True)
     with (build / ".build.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _build_shims(shim_dir)
+        _build_shims(shim_dir, gpus)
 
 
-def _build_shims(shim_dir: Path) -> None:
+def _build_shims(shim_dir: Path, gpus: list[int] | None = None) -> None:
     built = shim_dir / "build" / "libcuda.so.1"
     libraries = [built.parent / name for name in ("libcuda.so.1", "libnvidia-ml.so.1", "liboversub_flock.so")]
     if all(p.is_file() for p in libraries):
@@ -104,9 +106,10 @@ def _build_shims(shim_dir: Path) -> None:
         subprocess.run(["make", "-C", str(shim_dir), "PYTHON=" + sys.executable], check=True)
         return
     if shutil.which("docker"):
+        gpu_arg = f'"device={",".join(map(str, gpus))}"' if gpus else "all"
         subprocess.run(
             [
-                "docker", "run", "--rm", "--gpus", "all",
+                "docker", "run", "--rm", "--gpus", gpu_arg,
                 "-v", f"{shim_dir}:/shim",
                 "-w", "/shim",
                 "ubuntu:22.04",
@@ -172,10 +175,20 @@ def write_oversub_compose(
     lines = [
         "services:",
         "  main:",
+        "    init: true",
         f'    cpuset: "{cpuset}"',
     ]
     if cgroup_parent:
         lines.append(f'    cgroup_parent: "{cgroup_parent}"')
+    slotd_job = os.environ.get("SLOTD_JOB") or os.environ.get("SLOTD_JOB_ID")
+    if slotd_job:
+        lines += [
+            "    labels:",
+            f'      slotd.job: "{slotd_job}"',
+            f'      slotd.slot: "{os.environ.get("SLOTD_SLOT", "")}"',
+        ]
+        if os.environ.get("SLOTD_STATE_DIR"):
+            lines.append(f'      slotd.state_dir: {json.dumps(os.environ["SLOTD_STATE_DIR"])}')
     lines += [
         '    entrypoint: ["/opt/oversub-v2/oversub_entrypoint.sh"]',
         "    volumes:",
@@ -288,7 +301,7 @@ def main() -> None:
             sys.exit(f"task {t} needs world_size={ws} GPUs, only {len(gpus)} GPUs in pool {gpus}")
 
     if not args.dry_run:
-        ensure_shims_built()
+        ensure_shims_built(gpus)
 
     run_id = uuid.uuid4().hex[:16]
     stamp = time.strftime("%Y%m%d-%H%M%S") + "-" + run_id

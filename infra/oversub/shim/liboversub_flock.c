@@ -110,6 +110,18 @@ int flock(int fd, int operation) {
     int nonblock = (operation & LOCK_NB) != 0;
 
     if (op_type == LOCK_EX) {
+        if (__atomic_load_n(&g_active_lock_count, __ATOMIC_RELAXED) > 0 && getpid() == g_tracker_pid) {
+            int already = 0;
+            pthread_mutex_lock(&g_locks_mu);
+            for (int i = 0; i < MAX_TRACKED_LOCKS; i++) {
+                if (g_locks[i].in_use && g_locks[i].lock_fd == fd) {
+                    already = 1;
+                    break;
+                }
+            }
+            pthread_mutex_unlock(&g_locks_mu);
+            if (already) return rf(fd, operation);
+        }
         if (nonblock) {
             if (rf(fd, LOCK_EX | LOCK_NB) != 0) return -1;
             int nb_wait = (getenv("OVERSUB_FLOCK_NB_BUSY") && strcmp(getenv("OVERSUB_FLOCK_NB_BUSY"), "1") == 0) ? 0 : 1;
@@ -125,6 +137,7 @@ int flock(int fd, int operation) {
                 errno = EIO;
                 return -1;
             }
+            int placed = 0;
             pthread_mutex_lock(&g_locks_mu);
             for (int i = 0; i < MAX_TRACKED_LOCKS; i++) {
                 if (!g_locks[i].in_use) {
@@ -135,10 +148,17 @@ int flock(int fd, int operation) {
                     g_locks[i].epoch_t0 = st.lease_epoch;
                     g_locks[i].wait_t0 = st.owner_wait_total_s;
                     snprintf(g_locks[i].lease_id, sizeof(g_locks[i].lease_id), "%s", st.lease_id);
+                    placed = 1;
                     break;
                 }
             }
             pthread_mutex_unlock(&g_locks_mu);
+            if (!placed) {
+                oversub_session_release(&st.fd);
+                rf(fd, LOCK_UN);
+                errno = ENOLCK;
+                return -1;
+            }
             return 0;
         }
 
@@ -154,20 +174,28 @@ int flock(int fd, int operation) {
             errno = saved;
             return -1;
         }
+        int placed = 0;
         pthread_mutex_lock(&g_locks_mu);
         for (int i = 0; i < MAX_TRACKED_LOCKS; i++) {
             if (!g_locks[i].in_use) {
                 g_locks[i].in_use = 1;
-                    __atomic_add_fetch(&g_active_lock_count, 1, __ATOMIC_RELAXED);
+                __atomic_add_fetch(&g_active_lock_count, 1, __ATOMIC_RELAXED);
                 g_locks[i].lock_fd = fd;
                 g_locks[i].session_fd = st.fd;
                 g_locks[i].epoch_t0 = st.lease_epoch;
                 g_locks[i].wait_t0 = st.owner_wait_total_s;
                 snprintf(g_locks[i].lease_id, sizeof(g_locks[i].lease_id), "%s", st.lease_id);
+                placed = 1;
                 break;
             }
         }
         pthread_mutex_unlock(&g_locks_mu);
+        if (!placed) {
+            oversub_session_release(&st.fd);
+            rf(fd, LOCK_UN);
+            errno = ENOLCK;
+            return -1;
+        }
         return 0;
     }
 

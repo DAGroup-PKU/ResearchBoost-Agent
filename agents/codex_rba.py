@@ -119,14 +119,14 @@ def with_local_compaction(
     default, matching all official Codex leaderboard evaluations) and WebSocket transport disabled."""
     config = dict(config)
     if context_window is not None:
-        config.setdefault("model_context_window", int(context_window))
+        config["model_context_window"] = int(context_window)
     if auto_compact_limit is not None:
-        config.setdefault("model_auto_compact_token_limit", int(auto_compact_limit))
+        config["model_auto_compact_token_limit"] = int(auto_compact_limit)
     if "model_provider" in config:
         mp = config.get("model_provider")
         providers = dict(config.get("model_providers") or {})
-        if mp in ("openai-compatible", "openai-compatible-1m") and mp in providers and base_url:
-            p_entry = dict(providers[mp], base_url=base_url)
+        if mp in ("openai-compatible", "openai-compatible-1m") and mp in providers:
+            p_entry = dict(providers[mp], base_url=base_url or "https://api.openai.com/v1")
             providers[mp] = p_entry
             config["model_providers"] = providers
         return config
@@ -177,11 +177,17 @@ class CodexRBA(RBAHarnessMixin, Codex):
     @override
     def _build_effective_config(self, openai_base_url: str | None = None) -> dict[str, Any]:
         config = super()._build_effective_config(openai_base_url)
+        has_compat_provider = config.get("model_provider") in ("openai-compatible", "openai-compatible-1m")
         local = self.options.local_compaction
         if local is None:
-            local = not is_openai_url(openai_base_url)
-        if local and openai_base_url:
-            config = with_local_compaction(config, openai_base_url, self.options.context_window, self.options.auto_compact_token_limit)
+            local = not is_openai_url(openai_base_url) or has_compat_provider
+        if local and (openai_base_url or has_compat_provider):
+            config = with_local_compaction(
+                config,
+                openai_base_url or "https://api.openai.com/v1",
+                self.options.context_window,
+                self.options.auto_compact_token_limit,
+            )
         return config
 
     @override
@@ -196,10 +202,23 @@ class CodexRBA(RBAHarnessMixin, Codex):
                 alt = Path(__file__).resolve().parents[1] / catalog
                 if alt.is_file():
                     cat_path = alt
-            json.loads(cat_path.read_text())            # missing or broken: fail before the agent starts
+            cat_data = json.loads(cat_path.read_text())            # missing or broken: fail before the agent starts
+            slug = (self.options.model_id or (self.model_name or "").split("/")[-1]).strip()
+            models_list = list(cat_data.get("models") or [])
+            if slug and models_list and not any(isinstance(m, dict) and m.get("slug") == slug for m in models_list):
+                entry = dict(models_list[0], slug=slug, display_name=slug)
+                cw = config.get("model_context_window")
+                if isinstance(cw, int) and cw > 0:
+                    entry["context_window"] = cw
+                    entry["max_context_window"] = max(int(entry.get("max_context_window") or cw), cw)
+                models_list.append(entry)
+                cat_data = {**cat_data, "models": models_list}
+            staged_cat = self.logs_dir / "codex-model-catalog.json"
+            staged_cat.parent.mkdir(parents=True, exist_ok=True)
+            staged_cat.write_text(json.dumps(cat_data, indent=2) + "\n")
             await self.exec_as_root(environment, command=f"mkdir -p {rba_harness.DEADLINE_DIR} && chmod 0755 "
                                                          f"{rba_harness.DEADLINE_DIR}")
-            await environment.upload_file(cat_path, REMOTE_MODEL_CATALOG)
+            await environment.upload_file(staged_cat, REMOTE_MODEL_CATALOG)
             await self.exec_as_root(environment, command=f"chown root:root {REMOTE_MODEL_CATALOG} && chmod 0644 "
                                                          f"{REMOTE_MODEL_CATALOG}")
             config = {**config, "model_catalog_json": REMOTE_MODEL_CATALOG}

@@ -191,6 +191,57 @@ class TestSlotdOversubSpec(unittest.TestCase):
         self.assertEqual(mod.job_oversub_gpus({"slot_mode": "OVERSUB", "gpus": 4}), 4)
         self.assertEqual(mod.job_oversub_max({"slot_mode": "OVERSUB", "gpus": 4}), 2)
 
+    def test_all_task_compose_files_enable_init_and_final_fallback_synced(self):
+        ref_fb = (ROOT / "tasks/gaussian_splatting/tests/final_fallback.py").read_bytes()
+        for task_dir in sorted((ROOT / "tasks").iterdir()):
+            if not task_dir.is_dir():
+                continue
+            compose_txt = (task_dir / "environment/docker-compose.yaml").read_text()
+            self.assertIn("init: true", compose_txt, f"{task_dir.name} missing init: true")
+            self.assertEqual((task_dir / "tests/final_fallback.py").read_bytes(), ref_fb,
+                             f"{task_dir.name} final_fallback.py out of sync")
+            self.assertTrue(bool((task_dir / "tests/test.sh").stat().st_mode & 0o111),
+                            f"{task_dir.name}/tests/test.sh is not executable")
+
+    def test_run_trials_slotd_cpus_and_shimmed_cvd_and_quota_exception(self):
+        import os
+        from unittest.mock import patch
+        from scripts import run_trials
+        from agents import rba_harness
+        from harbor.agents.installed.base import NonZeroAgentExitCodeError
+
+        self.assertTrue(issubclass(rba_harness.ApiQuotaSuspended, NonZeroAgentExitCodeError))
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            compose = td_p / "compose.slot.yaml"
+            compose.write_text("services:\n  main:\n    cpuset: \"2-47,98-143\"\n")
+            with patch.dict(os.environ, {"SLOTD_GPUS": "0,1", "SLOTD_CPUS": "2-24,98-120",
+                                         "SLOTD_SLOT_MODE": "EXCLUSIVE", "SLOTD_COMPOSE": str(compose)}):
+                args = run_trials.parse_args(["--env-file", str(ROOT / "researchboost.env.example"),
+                                              "--jobs-dir", str(td_p / "jobs"), "--dry-run", "--trial", "llava:nop"])
+                self.assertEqual(args.gpu_ids, ["0", "1"])
+
+    def test_slime_verify_candidate_error_on_frozen_benefit_and_llava_reserved(self):
+        spec_g = importlib.util.spec_from_file_location("slime_grpo_verify", ROOT / "tasks/slime_grpo/tests/verify.py")
+        vg = importlib.util.module_from_spec(spec_g)
+        spec_g.loader.exec_module(vg)
+        frozen_crash = {
+            "status": "ERROR",
+            "correctness": {"stage": "benefit"},
+            "performance": {"reference_source": "frozen", "runs": {"cand": {"status": "ERROR"}}},
+        }
+        self.assertTrue(vg.candidate_error(frozen_crash))
+        self.assertFalse(vg.measure_again(frozen_crash))
+
+        spec_l = importlib.util.spec_from_file_location("llava_verify", ROOT / "tasks/llava/tests/verify.py")
+        vl = importlib.util.module_from_spec(spec_l)
+        spec_l.loader.exec_module(vl)
+        self.assertIn("CUDA_VISIBLE_DEVICES", vl.LLAVA_RESERVED)
+        self.assertIn("TRITON_CACHE_DIR", vl.LLAVA_RESERVED)
+        self.assertTrue(vl.candidate_error({"status": "ERROR", "correctness": {"stage": "bitwise"}}))
+        self.assertTrue(vl.candidate_error({"status": "ERROR", "correctness": {"stage": "statistical", "verdict": "error"}}))
+
 
 if __name__ == "__main__":
     unittest.main()

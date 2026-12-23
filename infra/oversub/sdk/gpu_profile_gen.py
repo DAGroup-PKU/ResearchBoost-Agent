@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Generate boot-time `/run/gpu-lease/gpu_profile.json` from host GPU telemetry for zero-lease discovery."""
+from __future__ import annotations
+
 import argparse
 import ctypes
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -15,33 +18,44 @@ def detect_real_lib(candidates: list[str]) -> str:
     return candidates[-1]
 
 
+_CUDA_ATTR_PROBE = r"""
+import ctypes, json, sys
+pci_bus_id = sys.argv[1]
+driver = ctypes.CDLL("libcuda.so.1")
+def check(fn, *args):
+    rc = getattr(driver, fn)(*args)
+    if rc:
+        raise RuntimeError(f"{fn} failed for {pci_bus_id} (CUDA error {rc})")
+check("cuInit", 0)
+device = ctypes.c_int()
+domain, bus, slot = pci_bus_id.split(":")
+address = f"{int(domain, 16):04x}:{bus}:{slot}"
+check("cuDeviceGetByPCIBusId", ctypes.byref(device), address.encode("ascii"))
+version = ctypes.c_int()
+check("cuDriverGetVersion", ctypes.byref(version))
+attrs = {"cuda_driver_version": version.value}
+for key, attr in (("compute_major", 75), ("compute_minor", 76),
+                  ("multi_processor_count", 16), ("bus_width_bits", 37), ("l2_cache_bytes", 38)):
+    val = ctypes.c_int()
+    check("cuDeviceGetAttribute", ctypes.byref(val), attr, device)
+    attrs[key] = val.value
+print(json.dumps(attrs))
+"""
+
+
 def cuda_attributes(pci_bus_id: str) -> dict[str, int]:
-    """Read CUDA's own device attributes without opening a compute context.
-
-    NVML and CUDA may disagree on L20X. Use the PCI address rather than a
-    visible ordinal because slotd can remap CUDA_VISIBLE_DEVICES.
-    """
-    driver = ctypes.CDLL("libcuda.so.1")
-
-    def check(function, *args):
-        rc = getattr(driver, function)(*args)
-        if rc:
-            raise RuntimeError(f"{function} failed for {pci_bus_id} (CUDA error {rc})")
-
-    check("cuInit", 0)
-    device = ctypes.c_int()
-    domain, bus, slot = pci_bus_id.split(":")
-    address = f"{int(domain, 16):04x}:{bus}:{slot}"
-    check("cuDeviceGetByPCIBusId", ctypes.byref(device), address.encode("ascii"))
-    version = ctypes.c_int()
-    check("cuDriverGetVersion", ctypes.byref(version))
-    attributes = {"cuda_driver_version": version.value}
-    for key, attr in (("compute_major", 75), ("compute_minor", 76),
-                      ("multi_processor_count", 16), ("bus_width_bits", 37), ("l2_cache_bytes", 38)):
-        value = ctypes.c_int()
-        check("cuDeviceGetAttribute", ctypes.byref(value), attr, device)
-        attributes[key] = value.value
-    return attributes
+    """Read CUDA's own device attributes in a clean short-lived subprocess without CUDA_VISIBLE_DEVICES filtering."""
+    clean_env = {k: v for k, v in os.environ.items() if k not in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "LD_PRELOAD")}
+    r = subprocess.run(
+        [sys.executable, "-I", "-c", _CUDA_ATTR_PROBE, pci_bus_id],
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if r.returncode != 0 or not r.stdout.strip():
+        raise RuntimeError(f"cuda_attributes probe failed for {pci_bus_id}: {(r.stderr or r.stdout).strip()[-400:]}")
+    return json.loads(r.stdout.strip().splitlines()[-1])
 
 
 def query_profile(logical_gpus: int, host_gpu: int = 0, *, dry_run: bool = False) -> dict:

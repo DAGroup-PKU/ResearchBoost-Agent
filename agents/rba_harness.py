@@ -418,7 +418,13 @@ def quota_backoff_sec(consecutive: int) -> float:
     return QUOTA_BACKOFF_SEC[min(max(consecutive, 1), len(QUOTA_BACKOFF_SEC)) - 1]
 
 
-class ApiQuotaSuspended(RuntimeError):
+try:
+    from harbor.agents.installed.base import NonZeroAgentExitCodeError as _QuotaSuspendedBase
+except ImportError:  # pragma: no cover
+    _QuotaSuspendedBase = RuntimeError  # type: ignore[misc,assignment]
+
+
+class ApiQuotaSuspended(_QuotaSuspendedBase):
     """The run was suspended on an exhausted API quota. Raised to Harbor only when no host-side handler took the
     trial over (then the verifier judges it as it is, and the marker says so)."""
 
@@ -779,7 +785,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
                 outcome = task.result()
                 turn.tool_calls, turn.final_text, turn.session_id = (outcome.tool_calls, outcome.final_text or "",
                                                                      outcome.session_id)
-                turn.extra = dict(outcome.extra)
+                turn.extra = dict(outcome.extra or {})
                 last_error = None
             except asyncio.CancelledError:
                 raise
@@ -788,7 +794,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
                 if isinstance(partial, TurnOutcome):
                     turn.tool_calls, turn.final_text, turn.session_id = (partial.tool_calls,
                                                                          partial.final_text or "", partial.session_id)
-                    turn.extra = dict(partial.extra)
+                    turn.extra = dict(partial.extra or {})
                 turn.error = f"{type(exc).__name__}: {str(exc)[:500]}"
                 last_error = exc
                 if is_quota(exc):

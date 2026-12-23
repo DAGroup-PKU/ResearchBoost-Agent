@@ -59,7 +59,8 @@ def install_script(version: str | None = None, node_version: str = dsh_cli.DEFAU
 class ClaudeCodeNpm(ClaudeCodeRBA):
     @override
     async def install(self, environment: BaseEnvironment) -> None:
-        if await self._installed_claude_satisfies_version(environment):
+        chk = getattr(self, "_installed_claude_satisfies_version", None)
+        if callable(chk) and await chk(environment):
             return
         await self.ensure_system_dependencies(environment, ("curl", "tar", "coreutils"))
         await self.exec_as_agent(environment, command=install_script(self._version))

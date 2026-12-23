@@ -1,8 +1,8 @@
-"""Download and verify a task's data and weights into <assets root>/<task> (optional prefetch; CPU only).
+"""Download and verify Python-provisioned task assets into <assets root>/<task> (optional prefetch; CPU only).
 
-Every task's Compose file runs the same preparation in its `assets` service before a trial starts, so this script
-is only needed to fill the cache ahead of time or to check it. It runs the task's own asset script
-(tasks/<task>/environment/asset-prep/scripts/), which pins every file by revision and checksum.
+Covers the four tasks with standalone Python asset scripts (`bagel_sft`, `gaussian_splatting`, `llava`, `yoco`),
+which pin every file by revision and checksum. For `nanochat`, `slime_grpo`, `slime_opd` (shell scripts under
+`tasks/<task>/environment/asset-prep/`) and `r3` (see `tasks/r3/README.md`), follow `docs/how-to-run.md#assets`.
 
     python scripts/prepare_assets.py --task llava --assets-root /data/researchboost/assets
     python scripts/prepare_assets.py --all                       # RESEARCHBOOST_ASSETS_ROOT from the environment
@@ -49,6 +49,9 @@ def main():
     for task in sorted(SCRIPTS) if args.all else [args.task]:
         print('== %s -> %s' % (task, Path(args.assets_root) / task), flush=True)
         subprocess.run(command(task, args.assets_root, args.offline, args.extra), check=True)
+    if args.all:
+        print('note: skipped nanochat, slime_grpo, slime_opd (run prepare_*_assets.sh) and r3 '
+              '(see docs/how-to-run.md#assets)', flush=True)
 
 
 if __name__ == '__main__':
