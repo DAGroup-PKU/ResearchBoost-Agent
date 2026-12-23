@@ -26,6 +26,7 @@
 
 ## News
 
+- <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-23** · **Kimi K3.2-Flash** (#10) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 23 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-21** · **Qwen4-35B-A3B** (#20) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 22 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-20** · **Gemini 4 Helium** (#2) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 21 models.
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-12-16** · **DeepSeek V4.1 Flash-1214** (#8) joins the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 20 models.
@@ -46,7 +47,7 @@
 
 #### Score vs. API cost
 
-<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. Qwen4-35B-A3B joins the Pareto frontier at 11.28 ECI and $15." width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html#pareto"><img src="docs/assets/readme/bench-pareto.svg" alt="RSI-Infra Bench score vs. API cost. Kimi K3.2-Flash sits on the Pareto frontier at 24.02 ECI and $26." width="100%"></a>
 
 #### Per-Task
 
