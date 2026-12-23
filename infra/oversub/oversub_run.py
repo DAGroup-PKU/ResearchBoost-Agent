@@ -19,11 +19,12 @@ import argparse
 import json
 import os
 from pathlib import Path
-import queue
+import fcntl
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 import shutil
 import subprocess
 import sys
-import threading
 import time
 
 HERE = Path(__file__).resolve().parent
@@ -85,11 +86,22 @@ def task_world_size(repo: Path, task: str) -> int:
 
 def ensure_shims_built() -> None:
     shim_dir = HERE / "shim"
+    build = shim_dir / "build"
+    build.mkdir(exist_ok=True)
+    with (build / ".build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _build_shims(shim_dir)
+
+
+def _build_shims(shim_dir: Path) -> None:
     built = shim_dir / "build" / "libcuda.so.1"
-    if built.is_file() and (shim_dir / "build" / "libnvidia-ml.so.1").is_file():
-        return
+    libraries = [built.parent / name for name in ("libcuda.so.1", "libnvidia-ml.so.1", "liboversub_flock.so")]
+    if all(p.is_file() for p in libraries):
+        sources = [p for p in shim_dir.iterdir() if p.suffix in {".c", ".h", ".py", ".txt"} or p.name == "Makefile"]
+        if min(p.stat().st_mtime for p in libraries) >= max(p.stat().st_mtime for p in sources):
+            return
     if shutil.which("gcc") and shutil.which("make"):
-        subprocess.run(["make", "-C", str(shim_dir)], check=True)
+        subprocess.run(["make", "-C", str(shim_dir), "PYTHON=" + sys.executable], check=True)
         return
     if shutil.which("docker"):
         subprocess.run(
@@ -107,13 +119,13 @@ def ensure_shims_built() -> None:
     raise RuntimeError(f"Missing compiled shims under {shim_dir / 'build'} and neither gcc nor docker is available")
 
 
-def generate_profiles(out_dir: Path, sample_gpu: int, sizes: set[int]) -> dict[int, Path]:
+def generate_profiles(out_dir: Path, sample_gpu: int, sizes: set[int], *, dry_run: bool = False) -> dict[int, Path]:
     prof_script = HERE / "sdk" / "gpu_profile_gen.py"
     paths: dict[int, Path] = {}
     for k in sorted(sizes):
         dst = out_dir / f"gpu_profile_{k}g.json"
         subprocess.run(
-            [sys.executable, str(prof_script), "--gpus", str(k), "--host-gpu", str(sample_gpu), "--out", str(dst)],
+            [sys.executable, str(prof_script), "--gpus", str(k), "--host-gpu", str(sample_gpu), "--out", str(dst), *(["--dry-run"] if dry_run else [])],
             check=True,
         )
         paths[k] = dst
@@ -195,7 +207,7 @@ def write_oversub_compose(
     dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def wait_broker_ready(sock_path: Path, timeout_s: float = 20.0) -> None:
+def wait_broker_ready(sock_path: Path, gpus: list[int], timeout_s: float = 20.0) -> None:
     import http.client
     import socket
 
@@ -208,14 +220,17 @@ def wait_broker_ready(sock_path: Path, timeout_s: float = 20.0) -> None:
                 s.settimeout(2.0)
                 s.connect(str(sock_path))
                 conn.sock = s
-                conn.request("GET", "/v1/health")
+                conn.request("GET", "/v1/status")
                 r = conn.getresponse()
                 if r.status == 200:
-                    conn.close()
+                    actual = json.loads(r.read())["host_gpus"]
+                    if actual != gpus:
+                        raise ValueError(f"Broker manages {actual}, requested {gpus} in that order")
                     return
-                conn.close()
-            except Exception:
+            except (OSError, http.client.HTTPException):
                 pass
+            finally:
+                conn.close()
         time.sleep(0.25)
     raise RuntimeError(f"lease_broker_v2 did not become ready on {sock_path}")
 
@@ -232,39 +247,70 @@ def main() -> None:
     ap.add_argument("-m", "--model", required=True, help="model identifier (e.g. openai/gpt-6-astra)")
     ap.add_argument("--harness", default="rba", choices=("rba", "none"))
     ap.add_argument("--agent-timeout-min", type=float, help="override agent working budget in minutes (default: task.toml 600 min)")
+    ap.add_argument("--dry-run", action="store_true", help="generate Compose overrides and print commands only")
     ap.add_argument("--smoke", action="store_true", help="run smoke preparation only (not a bench score)")
     ap.add_argument("--work-dir", type=Path, help="run directory for broker socket, logs, and jobs (default: ./jobs/oversub-<timestamp>)")
     ap.add_argument("--broker-socket", type=Path, help="use an already-running lease_broker_v2 Unix socket instead of spawning one")
     ap.add_argument("harbor_extra", nargs=argparse.REMAINDER, help="extra arguments forwarded to harbor run after `--`")
     args = ap.parse_args()
 
+    if os.environ.get("SLOTD_OVERSUB_WIDTH") and args.workers > 1 and "," in args.tasks:
+        ap.error("use one worker per shared slotd job to respect its declared GPU reservation")
+    if args.agent_timeout_min is not None and args.agent_timeout_min <= 0:
+        ap.error("--agent-timeout-min must be positive")
+    if "--enable-verification" in args.harbor_extra:
+        ap.error("run final scoring separately on exclusive GPUs")
     if not args.gpus:
         sys.exit("oversub_run.py: specify --gpus (e.g. --gpus 0,1,2,3) or run inside slotd ($SLOTD_GPUS)")
     gpus = [int(x.strip()) for x in args.gpus.split(",") if x.strip()]
     tasks = [t.strip() for t in args.tasks.split(",") if t.strip()]
+    if not tasks or args.workers < 1 or not gpus or min(gpus) < 0 or len(set(gpus)) != len(gpus):
+        ap.error("specify tasks, positive workers and distinct non-negative GPU indices")
+    if any(Path(t).name != t or not (REPO / "tasks" / t / "task.toml").is_file() for t in tasks):
+        ap.error("unknown task")
+    if os.environ.get("SLOTD_SLOT_MODE") == "OVERSUB" and not args.broker_socket:
+        ap.error("shared slotd jobs require a common --broker-socket")
+    if os.environ.get("SLOTD_GPUS") and gpus != list(map(int, os.environ["SLOTD_GPUS"].split(","))):
+        ap.error("--gpus must match the assigned slot")
     world_sizes = {t: task_world_size(REPO, t) for t in tasks}
     for t, ws in world_sizes.items():
+        if ws > int(os.environ.get("SLOTD_OVERSUB_WIDTH") or len(gpus)):
+            ap.error(f"{t} exceeds this job's logical GPU allocation")
         if ws > len(gpus):
             sys.exit(f"task {t} needs world_size={ws} GPUs, only {len(gpus)} GPUs in pool {gpus}")
 
-    ensure_shims_built()
+    if not args.dry_run:
+        ensure_shims_built()
 
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    run_id = uuid.uuid4().hex[:16]
+    stamp = time.strftime("%Y%m%d-%H%M%S") + "-" + run_id
     work_dir = (args.work_dir or (REPO / "jobs" / f"oversub-{stamp}")).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
 
+    # A second launcher must not reuse the same broker socket, logs or Compose files.
+    with (work_dir / ".run-id").open("x") as marker:
+        marker.write(run_id + "\n")
+    base_env = load_env_file(args.env_file)
+    base_scratch = Path(base_env.get("RESEARCHBOOST_SCRATCH_ROOT") or (work_dir / "scratch"))
+    if not base_scratch.is_absolute():
+        ap.error("RESEARCHBOOST_SCRATCH_ROOT must be absolute")
+    if args.secrets_env_file:
+        args.secrets_env_file = args.secrets_env_file.resolve(strict=True)
     cpus_spec = args.cpus or detect_host_cpus()
     worker_cpus, _ = partition_cpus(cpus_spec, max(1, args.workers))
-    profiles = generate_profiles(work_dir / "profiles", gpus[0], set(world_sizes.values()))
+    profiles = generate_profiles(work_dir / "profiles", gpus[0], set(world_sizes.values()), dry_run=args.dry_run)
 
     broker_proc = None
-    if args.broker_socket:
+    if args.dry_run:
+        sock_path = (args.broker_socket or work_dir / "sock/broker.sock").resolve()
+    elif args.broker_socket:
         sock_path = args.broker_socket.resolve()
-        wait_broker_ready(sock_path)
     else:
         sock_dir = work_dir / "sock"
         sock_dir.mkdir(parents=True, exist_ok=True)
         sock_path = sock_dir / "broker.sock"
+        if len(os.fsencode(sock_path)) >= 108:
+            ap.error("Unix socket path too long, choose a shorter --work-dir")
         broker_log = open(work_dir / "broker.log", "wb")
         broker_proc = subprocess.Popen(
             [
@@ -276,30 +322,21 @@ def main() -> None:
             stdout=broker_log,
             stderr=subprocess.STDOUT,
         )
-        wait_broker_ready(sock_path)
-
-    base_env = load_env_file(args.env_file)
-    base_scratch = Path(base_env.get("RESEARCHBOOST_SCRATCH_ROOT") or (work_dir / "scratch"))
     cgroup_parent = os.environ.get("SLOTD_CGROUP_PARENT")
     harbor_extra = args.harbor_extra[1:] if args.harbor_extra[:1] == ["--"] else args.harbor_extra
 
-    task_q: queue.Queue[tuple[int, str]] = queue.Queue()
-    for idx, t in enumerate(tasks):
-        task_q.put((idx, t))
-    failures: list[tuple[str, int]] = []
-    lock = threading.Lock()
+    if "--disable-verification" not in harbor_extra:
+        harbor_extra.append("--disable-verification")
 
-    def worker_loop(wid: int) -> None:
-        cpuset = worker_cpus[wid % len(worker_cpus)]
-        while True:
-            try:
-                idx, task = task_q.get_nowait()
-            except queue.Empty:
-                return
-            owner = f"ov2-w{wid}-{idx}-{task}"
+    def worker_loop(wid: int) -> list[tuple[str, int]]:
+        failures = []
+        cpuset = worker_cpus[wid]
+        for idx in range(wid, len(tasks), args.workers):
+            task = tasks[idx]
+            owner = f"ov2-{run_id}-w{wid}-{idx}-{task}"
             t_dir = work_dir / f"trial-{idx:02d}-{task}"
             t_dir.mkdir(parents=True, exist_ok=True)
-            w_scratch = base_scratch / f"oversub-w{wid}-{idx}"
+            w_scratch = base_scratch / owner
             w_env_file = t_dir / "researchboost.env"
             write_worker_env(base_env, w_scratch, w_env_file)
 
@@ -330,9 +367,11 @@ def main() -> None:
                 "--extra-docker-compose", str(ov_compose),
                 "--trial", f"{task}:{args.agent}:{args.model}",
             ]
+            if args.dry_run:
+                cmd.append("--dry-run")
             if args.secrets_env_file:
                 cmd += ["--secrets-env-file", str(args.secrets_env_file)]
-            if args.agent_timeout_min:
+            if args.agent_timeout_min is not None:
                 cmd += ["--agent-timeout-min", str(args.agent_timeout_min)]
             if harbor_extra:
                 cmd += ["--", *harbor_extra]
@@ -344,20 +383,22 @@ def main() -> None:
                 GPU_CLAIM_OWNER=owner,
                 GPU_WAIT_PAUSE_MAX_SEC="14400",
             )
+            # Only the pool Compose override owns physical devices and scratch.
+            # run_trials otherwise interprets the pool width as this task's world size.
+            child_env.pop("SLOTD_GPUS", None)
             print(f"[oversub-v2] worker {wid} (CPUs {cpuset}) starting {task} (world_size={ws}, owner={owner})", flush=True)
             rc = subprocess.call(cmd, cwd=str(REPO), env=child_env)
             print(f"[oversub-v2] worker {wid} finished {task} (rc={rc})", flush=True)
             if rc != 0:
-                with lock:
-                    failures.append((task, rc))
-            task_q.task_done()
+                failures.append((task, rc))
+        return failures
 
-    threads = [threading.Thread(target=worker_loop, args=(w,), daemon=True) for w in range(max(1, min(args.workers, len(tasks))))]
     try:
-        for th in threads:
-            th.start()
-        for th in threads:
-            th.join()
+        if not args.dry_run:
+            wait_broker_ready(sock_path, gpus)
+        count = min(args.workers, len(tasks))
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            failures = [item for batch in pool.map(worker_loop, range(count)) for item in batch]
         # Aggregate per-worker summary.txt and results.jsonl into work_dir
         for fname in ("summary.txt", "results.jsonl"):
             chunks = [p.read_text(encoding="utf-8") for p in sorted(work_dir.glob(f"jobs-w*/{fname}")) if p.is_file()]
@@ -370,6 +411,8 @@ def main() -> None:
                 broker_proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 broker_proc.kill()
+                broker_proc.wait()
+            broker_log.close()
 
     if failures:
         sys.exit(f"oversub_run.py: {len(failures)} trial(s) failed: {failures}")

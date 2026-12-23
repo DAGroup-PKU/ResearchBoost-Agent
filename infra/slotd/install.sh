@@ -17,6 +17,7 @@ done
 
 mkdir -p /opt/slotd
 install -m 755 "$src/slotd.py" "$src/runner.py" "$src/slotctl" /opt/slotd/
+sed -i "1s|^#!.*|#!$PY|" /opt/slotd/slotctl
 install -m 644 "$cfg" /opt/slotd/config.json
 
 # Auto-switch to cgroup_mode=none on cgroup v2 hosts (where /sys/fs/cgroup/cpuset does not exist)

@@ -87,7 +87,10 @@ specified Hopper GPUs.
    git clone --branch bench --single-branch \
      https://github.com/DAGroup-PKU/ResearchBoost-Agent.git RSI-Infra-Bench
    cd RSI-Infra-Bench
-   pip install harbor==0.24.0
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install harbor==0.24.0
+   python scripts/validate_config.py tasks/*
    cp researchboost.env.example researchboost.env
    ```
 
@@ -97,16 +100,16 @@ specified Hopper GPUs.
 
    ```bash
    python3 scripts/run_trials.py --env-file researchboost.env --secrets-env-file keys.env \
-     --harness rba --trial llava:agents.codex_rba:CodexRBA:openai/<model> \
-     -- --ak reasoning_effort=max
+     --harness rba --trial llava:agents.codex_npm:CodexNpm:openai/gpt-5.4 \
+     -- --ak version=0.162.1 --ak reasoning_effort=high
    harbor view ./jobs
    ```
 
-   Or invoke `harbor run` directly with `PYTHONPATH=.`:
+   For a direct Harbor run, export the Anthropic key in your shell first. This bypasses runner-managed snapshots, pause allowances and log redaction.
 
    ```bash
    PYTHONPATH=. harbor run -p tasks -i llava --env-file researchboost.env \
-     -a agents.claude_code_rba:ClaudeCodeRBA -m anthropic/<model> \
+     -a agents.claude_code_rba:ClaudeCodeRBA -m anthropic/claude-opus-4-6 \
      --ak harness=rba --ak agent_timeout_sec=36000 -n 1
    ```
 

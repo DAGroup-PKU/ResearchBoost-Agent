@@ -146,6 +146,8 @@ def with_local_compaction(
 
 
 class CodexRBAOptions(CodexOptions, RBAOptions):
+    context_window: int | None = Field(default=None, gt=0)
+    auto_compact_token_limit: int | None = Field(default=None, gt=0)
     local_compaction: bool | None = Field(
         default=None,
         description="Route the model through a custom provider so that Codex compacts the context itself instead of "

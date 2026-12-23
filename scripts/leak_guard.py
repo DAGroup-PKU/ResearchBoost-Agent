@@ -58,9 +58,9 @@ TOKENS = [
 HARNESS_ALLOWED = {'work log', 'hotspot analysis', 'methodology skill name', 'methodology or wrap-up instructions'}
 # Applied to the skill cards: a card that names a bench task or its models carries answers about it.
 SKILL_TOKENS = [
-    (r'(?i)(llava|vicuna|yoco|nanochat|climbmix|bagel|bagel_sft|slime_grpo|slime_opd|gaussian[-_ ]splatting)',
+    (r'(?i)\b(llava|vicuna|yoco|nanochat|climbmix|bagel|bagel_sft|slime_grpo|slime_opd|gaussian[-_ ]splatting)\b',
      'a bench task or its model named in a skill card'),
-    (r'(?<![A-Z0-9])(H200|H100|H20)', 'specific hardware named in a skill card'),
+    (r'(?<![A-Z0-9])(H200|H100|H20)\b', 'specific hardware named in a skill card'),
 ]
 # Applied to narrative and code (not to package lists or recorded run data, where any number can occur).
 NUMBERS = [

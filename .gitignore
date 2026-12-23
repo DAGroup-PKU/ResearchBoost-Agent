@@ -2,6 +2,8 @@ __pycache__/
 .venv/
 .generated/
 jobs/
+jobs-*/
+oversub-*/
 .env
 researchboost.env
 keys.env

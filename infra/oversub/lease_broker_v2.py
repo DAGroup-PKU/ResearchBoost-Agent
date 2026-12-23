@@ -24,7 +24,8 @@ Implements the 4-model signed-off Transparent GPU Oversubscription & Wait-Time A
 """
 import argparse
 import collections
-import http.client
+import fcntl
+import stat
 import io
 import json
 import math
@@ -179,7 +180,7 @@ def query_nvidia_gpus_default() -> dict[int, dict]:
                 "name": parts[2],
                 "util_gpu": _f(parts[3]),
                 "util_mem": _f(parts[4]),
-                "mem_used_mib": _f(parts[5]),
+                "mem_used_mib": float(parts[5]),
                 "mem_total_mib": _f(parts[6]),
                 "temp_c": _f(parts[7]),
                 "power_w": _f(parts[8]),
@@ -190,7 +191,7 @@ def query_nvidia_gpus_default() -> dict[int, dict]:
     return out
 
 
-def query_compute_apps_default(uuid_to_local: dict[str, int]) -> list[dict]:
+def query_compute_apps_default(uuid_to_local: dict[str, int]) -> list[dict] | None:
     cmd = [
         "nvidia-smi",
         "--query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory",
@@ -199,17 +200,17 @@ def query_compute_apps_default(uuid_to_local: dict[str, int]) -> list[dict]:
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
     except Exception:
-        return []
+        return None
     out = []
     if r.returncode != 0:
-        return out
+        return None
     for line in r.stdout.strip().splitlines():
         line = line.strip()
         if not line:
             continue
         parts = [p.strip() for p in line.split(",")]
         if len(parts) < 4:
-            continue
+            return None
         guuid = parts[0]
         if guuid not in uuid_to_local:
             continue
@@ -224,7 +225,7 @@ def query_compute_apps_default(uuid_to_local: dict[str, int]) -> list[dict]:
                 "used_mem_mib": mem,
             })
         except ValueError:
-            continue
+            return None
     return out
 
 
@@ -317,6 +318,8 @@ class LeaseBrokerV2:
         dry_run: bool = False,
     ):
         self.host_gpus = [int(g) for g in host_gpus]
+        if not self.host_gpus or min(self.host_gpus) < 0 or len(set(self.host_gpus)) != len(self.host_gpus):
+            raise ValueError("expected distinct non-negative GPU indices")
         self.n_gpus = len(self.host_gpus)
         self.local_ids = list(range(self.n_gpus))
         self.host_to_local = {hg: li for li, hg in enumerate(self.host_gpus)}
@@ -366,9 +369,10 @@ class LeaseBrokerV2:
         self.stop_ev = threading.Event()
 
         hw = self._gpu_query_fn()
+        if any(hg not in hw for hg in self.host_gpus):
+            raise RuntimeError("Missing GPU telemetry at startup, check nvidia-smi and --gpus")
         self.uuid_to_local = {hw[hg]["uuid"]: li for li, hg in enumerate(self.host_gpus) if hg in hw}
-        self.gpu_info = {li: hw.get(hg, {"index": hg, "name": "NVIDIA H200", "mem_used_mib": 0.0, "util_gpu": 0.0})
-                         for li, hg in enumerate(self.host_gpus)}
+        self.gpu_info = {li: hw[hg] for li, hg in enumerate(self.host_gpus)}
         self.last_hw = hw
 
         # Container-cgroup owner identity & mapping
@@ -853,9 +857,14 @@ class LeaseBrokerV2:
 
     # ------------------------------------------------------------------ Placement & FIFO + 60s Backfill Stop
 
+    def _available_locked(self, g: int) -> bool:
+        hw = self.last_hw.get(self.host_gpus[g], {})
+        return (self.gpu_owner[g] is None and g not in self.quarantined
+                and hw.get("mem_used_mib", self.idle_mem_mib) < self.idle_mem_mib)
+
     def _free_gpus_locked(self, numa_node: int | None = None) -> list[int]:
         pool = self.numa_groups[numa_node] if (numa_node is not None and numa_node in self.numa_groups) else self.local_ids
-        return [g for g in pool if self.gpu_owner[g] is None and g not in self.quarantined]
+        return [g for g in pool if self._available_locked(g)]
 
     def _choose_gpus_locked(self, n_gpus: int, numa_node: int | None, quiet_scope: str, reserved: set[int]) -> list[int] | None:
         if n_gpus not in (1, 2, 4) and n_gpus != self.n_gpus:
@@ -875,7 +884,7 @@ class LeaseBrokerV2:
                 half = self.numa_groups[nid]
                 if len(half) < n_gpus:
                     continue
-                if any(self.gpu_owner[g] is not None or g in self.quarantined or g in reserved for g in half):
+                if any(not self._available_locked(g) or g in reserved for g in half):
                     continue
                 return half[:n_gpus]
             return None
@@ -883,7 +892,7 @@ class LeaseBrokerV2:
         # Best-fit pair-preserving placement per 4-GPU NUMA half: preserves (0,1) and (2,3)
         for nid in cand_numas:
             half = self.numa_groups[nid]
-            free = [g for g in half if self.gpu_owner[g] is None and g not in self.quarantined and g not in reserved]
+            free = [g for g in half if self._available_locked(g) and g not in reserved]
             if len(free) < n_gpus:
                 continue
             free_set = set(free)
@@ -1383,14 +1392,17 @@ class LeaseBrokerV2:
         dirty_gpus: list[int] = []
 
         while True:
+            sample = self._apps_query_fn(self.uuid_to_local)
+            if sample is None:
+                return False, list(local_gpus)
             apps = [
-                a for a in self._apps_query_fn(self.uuid_to_local)
+                a for a in sample
                 if a["gpu_idx"] in local_gpus and not proc_is_exiting(a["pid"])
             ]
             hw = self._gpu_query_fn()
             dirty_gpus = []
             for lg, hg in zip(local_gpus, host_gpus):
-                mem = float(hw.get(hg, {}).get("mem_used_mib", 0.0))
+                mem = float(hw.get(hg, {}).get("mem_used_mib", self.idle_mem_mib))
                 has_app = any(a["gpu_idx"] == lg for a in apps)
                 if has_app or mem >= self.idle_mem_mib:
                     dirty_gpus.append(lg)
@@ -1693,7 +1705,7 @@ class LeaseBrokerV2:
             return
         for g in list(self.quarantined.keys()):
             hg = self.host_gpus[g]
-            mem = float(hw.get(hg, {}).get("mem_used_mib", 0.0))
+            mem = float(hw.get(hg, {}).get("mem_used_mib", self.idle_mem_mib))
             has_app = any(a["gpu_idx"] == g for a in apps)
             if (not has_app) and (mem < self.idle_mem_mib):
                 since = self.quarantine_clean_since.get(g)
@@ -1716,7 +1728,10 @@ class LeaseBrokerV2:
 
     def unquarantine(self, gpus: list[int] | None = None, force: bool = False) -> tuple[int, dict]:
         hw = self._gpu_query_fn()
-        apps = [a for a in self._apps_query_fn(self.uuid_to_local) if not proc_is_exiting(a["pid"])]
+        sample = self._apps_query_fn(self.uuid_to_local)
+        if sample is None and not force:
+            return 503, {"error": "GPU process telemetry unavailable"}
+        apps = [a for a in sample or [] if not proc_is_exiting(a["pid"])]
         with self.lock:
             targets = sorted(self.quarantined.keys()) if not gpus else [int(g) for g in gpus if int(g) in self.quarantined]
             cleared: list[int] = []
@@ -1724,7 +1739,7 @@ class LeaseBrokerV2:
             tnow = now_wall()
             for g in targets:
                 hg = self.host_gpus[g]
-                mem = float(hw.get(hg, {}).get("mem_used_mib", 0.0))
+                mem = float(hw.get(hg, {}).get("mem_used_mib", self.idle_mem_mib))
                 has_app = any(a["gpu_idx"] == g for a in apps)
                 if not force and (has_app or mem >= self.idle_mem_mib):
                     skipped[str(g)] = f"dirty (has_app={has_app}, mem_used_mib={mem:.1f})"
@@ -1762,9 +1777,8 @@ class LeaseBrokerV2:
             self.ledger_tick(now_m=t_m, now_w=t_w)
 
             # Query active GPU compute apps only if any GPU is quarantined (zero steady-state overhead)
-            q_apps: list[dict] = []
-            if self.quarantined:
-                q_apps = [a for a in self._apps_query_fn(self.uuid_to_local) if not proc_is_exiting(a["pid"])]
+            sample = self._apps_query_fn(self.uuid_to_local) if self.quarantined else None
+            q_apps = [a for a in sample or [] if not proc_is_exiting(a["pid"])]
 
             # 2. Check TTL expirations, auto-unquarantine recovered GPUs, idle hogs, and dispatch
             expired_lids = []
@@ -1778,7 +1792,7 @@ class LeaseBrokerV2:
                         expired_lids.append((lid, "hard_deadline_exceeded"))
                     elif not ls.get("session_bound") and t_w >= ls["expires_at"]:
                         expired_lids.append((lid, "ttl_expired"))
-                self._check_auto_unquarantine_locked(hw, q_apps, t_m)
+                self._check_auto_unquarantine_locked(hw if sample is not None else {}, q_apps, t_m)
                 self._check_idle_hogs_locked(hw, t_m)
                 self._schedule_locked()
 
@@ -1908,8 +1922,23 @@ class DualProtocolUnixServer:
         self.sock_path = Path(sock_path)
         self.broker = broker
         self.sock_path.parent.mkdir(parents=True, exist_ok=True)
-        if self.sock_path.exists():
-            self.sock_path.unlink()
+        self._lockfile = self.sock_path.with_name(self.sock_path.name + ".lock").open("a")
+        try:
+            fcntl.flock(self._lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if self.sock_path.exists():
+                if not stat.S_ISSOCK(self.sock_path.lstat().st_mode):
+                    raise RuntimeError(f"Not a broker socket: {self.sock_path}")
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+                    probe.settimeout(1)
+                    try:
+                        probe.connect(str(self.sock_path))
+                    except ConnectionRefusedError:
+                        self.sock_path.unlink()
+                    else:
+                        raise RuntimeError(f"Broker already listening at {self.sock_path}")
+        except BaseException:
+            self._lockfile.close()
+            raise
         self.srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.srv.bind(str(self.sock_path))
         os.chmod(self.sock_path, 0o666)
@@ -1929,16 +1958,17 @@ class DualProtocolUnixServer:
             t.start()
 
     def shutdown(self):
+        if self._stop.is_set():
+            return
         self._stop.set()
         try:
             self.srv.close()
         except OSError:
             pass
         try:
-            if self.sock_path.exists():
-                self.sock_path.unlink()
-        except OSError:
-            pass
+            self.sock_path.unlink(missing_ok=True)
+        finally:
+            self._lockfile.close()
 
     def _read_line(self, conn: socket.socket, limit: int = 65536) -> bytes:
         buf = bytearray()
@@ -2114,6 +2144,8 @@ def main():
         a.state_dir = str(Path(a.socket).resolve().parent / "state")
 
     host_gpus = [int(x.strip()) for x in a.gpus.split(",") if x.strip() != ""]
+    if not host_gpus or min(host_gpus) < 0 or len(host_gpus) != len(set(host_gpus)):
+        ap.error("provide distinct non-negative GPU indices")
     numa_groups = None
     if a.numa_groups:
         numa_groups = {}
@@ -2143,10 +2175,9 @@ def main():
 
     t_bg = threading.Thread(target=broker.background_loop, daemon=True)
     t_ep = threading.Thread(target=broker.epoll_loop, daemon=True)
+    srv = DualProtocolUnixServer(Path(a.socket), broker)
     t_bg.start()
     t_ep.start()
-
-    srv = DualProtocolUnixServer(Path(a.socket), broker)
     print(f"lease_broker_v2 listening on unix://{a.socket} host_gpus={host_gpus} state={a.state_dir}", flush=True)
 
     def _sig(signum, frame):

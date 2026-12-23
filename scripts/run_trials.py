@@ -139,7 +139,7 @@ def parse_trial(spec, aliases):
         agent = '%s:%s' % (agent, cls) if cls else ''
     if not sep or not agent:
         raise ValueError('trial %r: expected task:agent[:model]' % spec)
-    if not (TASKS / task / 'task.toml').is_file():
+    if not task or Path(task).name != task or not (TASKS / task / 'task.toml').is_file():
         raise ValueError('trial %r: no task %s under %s' % (spec, task, TASKS))
     return {'task': task, 'agent': aliases.get(agent, agent), 'label': agent.rpartition(':')[2] if '.' in agent
             else agent, 'model': model or None}
@@ -479,6 +479,33 @@ def trial_summary(job_dir):
             'agent_result': data.get('agent_result'), 'preparation': preparation_source(results[-1].parent)}
 
 
+def completion_error(args, trial, result):
+    """Check actual trial output, including exploration runs without a verifier."""
+    if result['exception']:
+        return result['exception']
+    root = result['trial_dir']
+    if trial['agent'] in HARNESS_AGENTS and args.harness == 'rba':
+        harness = harness_summary(result)
+        if not harness:
+            path = root / 'agent/rba/harness.json'
+            harness = json.loads(path.read_text()) if path.is_file() else {}
+        if harness.get('harness') != 'rba' or not harness.get('turns'):
+            return 'MissingRBAHarness'
+    if '--disable-verification' not in args.harbor_args:
+        if not result['rewards']:
+            return 'MissingVerifierRewards'
+    elif os.environ.get('RBB_HOST_LEASE_SOCK'):
+        artifacts = root / 'artifacts'
+        import tomllib
+        config = tomllib.loads((TASKS / trial['task'] / 'task.toml').read_text())
+        checkout = config['environment']['workdir'].lstrip('/')
+        if not ((artifacts / checkout).is_dir()
+                and (artifacts / 'submission/switches.json').is_file()
+                and (artifacts / 'opt/candidate-env/bin').is_dir()):
+            return 'MissingReplayArtifacts'
+    return None
+
+
 def harness_summary(result):
     """Turns, continuations, tool calls and why the agent stopped, as the bench's agent wrappers record them in the
     agent result's metadata (researchboost_harness); None for agents without the harness."""
@@ -690,8 +717,15 @@ def parse_args(argv=None):
         parser.error(str(error))
     if not args.trials:
         parser.error('no trials given')
+    assigned = os.environ.get('SLOTD_GPUS')
+    if assigned and os.environ.get('SLOTD_SLOT_MODE') == 'OVERSUB':
+        parser.error('shared slotd jobs must use infra/oversub/oversub_run.py')
+    if assigned and args.gpu_ids and args.gpu_ids.replace(' ', '') != assigned:
+        parser.error('--gpu-ids must match the assigned slot')
     raw_gpus = args.gpu_ids or os.environ.get('SLOTD_GPUS') or ''
     args.gpu_ids = [g.strip() for g in raw_gpus.split(',') if g.strip()] if raw_gpus else []
+    if len(set(args.gpu_ids)) != len(args.gpu_ids) or any(not g.isdecimal() for g in args.gpu_ids):
+        parser.error('--gpu-ids must list distinct non-negative GPU indices')
     for trial in args.trials:
         world = trial_world(args, trial)[0]
         if args.gpu_ids and len(args.gpu_ids) != world:
@@ -712,6 +746,16 @@ def parse_args(argv=None):
     if fixed:
         parser.error('%s sets %s; this script sets them itself (--smoke, --test-world-size, --trust-pack)'
                      % (args.env_file, ', '.join(fixed)))
+    args.env_file = args.env_file.resolve()
+    args.extra_docker_compose = [path.resolve() for path in args.extra_docker_compose]
+    if assigned and os.environ.get('SLOTD_COMPOSE'):
+        placement = Path(os.environ['SLOTD_COMPOSE']).resolve()
+        if placement not in args.extra_docker_compose:
+            args.extra_docker_compose.insert(0, placement)
+    if args.agent_timeout_min is not None and args.agent_timeout_min <= 0:
+        parser.error('--agent-timeout-min must be positive')
+    if args.api_pause_max_min < 0:
+        parser.error('--api-pause-max-min cannot be negative')
     args.jobs_dir = args.jobs_dir.resolve()
     args.summary = args.summary or args.jobs_dir / 'summary.txt'
     return args
@@ -760,6 +804,13 @@ def main(argv=None):
             scratch = gpu_scratch(scratch_root, args.gpu_ids, trial['task']) if args.gpu_ids and scratch_root else None
             override = (gpu_override(args.jobs_dir / ('%s.gpus.yaml' % job), args.gpu_ids, cpuset, scratch)
                         if args.gpu_ids else None)
+            # Pass policy into the verifier's container, not just Harbor's host process.
+            if args.auto_rollback != 'auto':
+                override = override or args.jobs_dir / ('%s.policy.yaml' % job)
+                if not args.gpu_ids:
+                    override.write_text('services:\n  main:\n')
+                with override.open('a') as out:
+                    out.write('    environment:\n      RESEARCHBOOST_AUTO_ROLLBACK: "%s"\n' % args.auto_rollback)
             command = harbor_command(args, trial, job, override)
             world, test = trial_world(args, trial)
             trial_env = dict(env, RESEARCHBOOST_AUTO_ROLLBACK=args.auto_rollback)
@@ -796,11 +847,13 @@ def main(argv=None):
             result['redacted'] = len(redact_tree(args.jobs_dir / job, secret_values))
             leaked = forbidden_files(args.jobs_dir / job)
             if leaked:
-                failures += 1
                 result['exception'] = '%s; CREDENTIAL FILE IN THE JOB DIR: %s' % (result['exception'] or '-',
                                                                                  ', '.join(leaked))
                 print('ERROR: %d credential file(s) in the job directory, remove them and rotate the login: %s'
                       % (len(leaked), ', '.join(leaked)), file=sys.stderr, flush=True)
+            result['exception'] = completion_error(args, trial, result)
+            if returncode or result['exception']:
+                failures += 1
             result['usage'] = usage_summary(result, trial['model'], prices)
             line = summary_line(job, trial, args, result, returncode)
             with open(args.summary, 'a') as summary:

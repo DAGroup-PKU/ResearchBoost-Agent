@@ -1,5 +1,5 @@
 CC ?= gcc
-PYTHON ?= $(shell command -v python3 2>/dev/null || command -v python 2>/dev/null || echo python3)
+PYTHON ?= $(shell command -v python3.12 2>/dev/null || command -v python3 2>/dev/null || command -v python 2>/dev/null || echo python3)
 REAL_LIBCUDA ?= $(shell for p in /usr/lib/x86_64-linux-gnu/libcuda.so.1 /lib64/libcuda.so.1; do [ -e "$$p" ] && { echo "$$p"; break; }; done)
 REAL_LIBNVML ?= $(shell for p in /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1 /lib64/libnvidia-ml.so.1; do [ -e "$$p" ] && { echo "$$p"; break; }; done)
 BUILD_DIR := build
@@ -42,7 +42,7 @@ all: $(BUILD_DIR)/libcuda.so.1 $(BUILD_DIR)/libnvidia-ml.so.1 $(BUILD_DIR)/libov
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(BUILD_DIR)/cuda_trampolines.S: gen_trampolines.py | $(BUILD_DIR)
+$(BUILD_DIR)/cuda_trampolines.S: gen_trampolines.py cuda13_syms.txt | $(BUILD_DIR)
 	$(PYTHON) gen_trampolines.py --lib $(REAL_LIBCUDA) --extra-syms-file cuda13_syms.txt --resolver oversub_cuda_resolve_slot --fallback-err 500 --exclude "$(CUDA_CUSTOM)" --out $@
 
 $(BUILD_DIR)/nvml_trampolines.S: gen_trampolines.py | $(BUILD_DIR)

@@ -128,6 +128,11 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
         self._turn_no = 0
         self._turn_pause_sec = 0.0
         self._active_sleep_started: float | None = None
+        self._sleep_intervals = []
+
+    def _rba_pause_intervals(self):
+        start = self._active_sleep_started
+        return self._sleep_intervals + ([(start, time.time())] if start is not None else [])
 
     @override
     def _rba_pause_probe(self) -> float:
@@ -145,7 +150,9 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
         try:
             await asyncio.sleep(seconds)
         finally:
-            self._turn_pause_sec += max(0.0, time.time() - t0)
+            end = time.time()
+            self._sleep_intervals.append((t0, end))
+            self._turn_pause_sec += max(0.0, end - t0)
             self._active_sleep_started = None
 
     @override
@@ -242,6 +249,7 @@ class AntigravityRBA(RBAHarnessMixin, AntigravityCli):
         async def run_turn(text: str, resume: bool) -> rba_harness.TurnOutcome:
             self._turn_no += 1
             self._turn_pause_sec = 0.0
+            self._sleep_intervals.clear()
             turn_offset = stream.stat().st_size if stream.is_file() else 0
             cur_text = text
             cur_resume = resume

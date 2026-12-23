@@ -154,6 +154,8 @@ def svc_gpu_acquire(
     """Acquire a container-cgroup W-GPU lease before t0 and assert epoch/wait invariance at t1."""
     sp = sock_path or os.environ.get("GPU_LEASE_SOCK", DEFAULT_SOCK)
     if not os.path.exists(sp):
+        if sock_path or os.environ.get("GPU_LEASE_SOCK") or os.environ.get("OVERSUB_SHIM_DIR"):
+            raise FileNotFoundError(f"Configured GPU broker socket is missing: {sp}")
         # Running on unshimmed 1:1 exclusive hardware -> clean no-op passthrough
         yield None
         return
@@ -161,6 +163,8 @@ def svc_gpu_acquire(
     w = int(gpus) if gpus is not None else _default_logical_gpus()
     ow = owner or os.environ.get("GPU_CLAIM_OWNER", "").strip()
     s = _connect_uds(sp)
+    if kind == "eval":  # Match the gpu_claim CLI alias.
+        kind = "check"
     req = {"action": "acquire", "gpus": w, "kind": kind, "task": task, "wait": True}
     if ow:
         req["owner"] = ow
@@ -254,7 +258,7 @@ def main():
             set_cuda_visible_devices=not a.no_set_cvd,
         ):
             r = subprocess.run(cmd)
-            sys.exit(r.returncode)
+        sys.exit(r.returncode)
     except TimingInvariantViolation as exc:
         print(f"[svc_gpu_acquire] {exc}", file=sys.stderr, flush=True)
         sys.exit(86)

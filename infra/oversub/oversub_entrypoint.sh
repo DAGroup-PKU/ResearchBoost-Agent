@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-if [ -n "${GPU_LEASE_SOCK:-}" ] && [ -x /opt/oversub-v2/shim/install_container_shims.sh ]; then
+if [ -n "${GPU_LEASE_SOCK:-}" ]; then
+  test -S "$GPU_LEASE_SOCK" || { echo "Missing GPU broker socket" >&2; exit 1; }
+  test -s "$OVERSUB_GPU_PROFILE" || { echo "Missing GPU profile" >&2; exit 1; }
   /opt/oversub-v2/shim/install_container_shims.sh
   if [ -x /sbin/ldconfig ] && [ ! -e /usr/local/sbin/ldconfig ]; then
     mkdir -p /usr/local/sbin

@@ -284,6 +284,11 @@ class ClaudeCodeRBA(RBAHarnessMixin, ClaudeCode):
         probe = getattr(self, "_rba_probe", None)
         return probe() if probe is not None else 0.0
 
+    def _rba_pause_intervals(self):
+        episodes = self._rba_probe.episodes
+        active = [(episodes.since, episodes.clock())] if episodes.since is not None else []
+        return episodes.intervals + active
+
     def _goal_events(self) -> list[dict[str, Any]]:
         return claude_goal.session_goal_events(self.logs_dir / "sessions")
 

@@ -135,7 +135,7 @@ class TestOversubV2Broker(unittest.TestCase):
                 spec_ov = importlib.util.spec_from_file_location("oversub_run_mod", ROOT / "infra/oversub/oversub_run.py")
                 ov_mod = importlib.util.module_from_spec(spec_ov)
                 spec_ov.loader.exec_module(ov_mod)
-                profs = ov_mod.generate_profiles(td_p / "profiles", 0, {1, 2})
+                profs = ov_mod.generate_profiles(td_p / "profiles", 0, {1, 2}, dry_run=True)
                 self.assertEqual(json.loads(profs[2].read_text())["logical_gpu_count"], 2)
 
                 r_st = subprocess.run(

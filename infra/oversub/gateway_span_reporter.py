@@ -1,4 +1,4 @@
-#!/usr/bin/env python3.12
+#!/usr/bin/env python3
 """
 Host Model-Gateway Active-Span Reporter (`gateway_span_reporter.py`) for Bench-Service v2.
 

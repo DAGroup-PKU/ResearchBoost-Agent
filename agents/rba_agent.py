@@ -250,7 +250,10 @@ class RBAHarnessMixin:
         task = rba_harness.task_name(getattr(task_env, "workdir", None))
         mode = self._rba_mode()
         self._rba_record = rba_harness.HarnessRecord(
-            mode=mode, task=task, deadline=deadline, timeout_sec=timeout, timeout_source=source,
+            mode=mode, task=task, deadline=deadline, started_at=start,
+            gpu_wait_pause_max_sec=(float(os.environ.get("GPU_WAIT_PAUSE_MAX_SEC", "14400"))
+                                    if os.environ.get("RBB_HOST_LEASE_SOCK") or os.environ.get("GPU_LEASE_SOCK") else 0),
+            timeout_sec=timeout, timeout_source=source,
             threshold_sec=self.options.continue_threshold_min * 60, max_continuations=self.options.max_continuations,
             no_headroom_stop=self.options.no_headroom_stop, api_pause_max_sec=self.options.api_pause_max_min * 60)
         if plan is not None:
@@ -366,14 +369,21 @@ class RBAHarnessMixin:
         """Copy the skill cards to SKILLS_TARGET, root-owned and read-only for the agent."""
         target = shlex.quote(rba_harness.SKILLS_TARGET)
         parent = shlex.quote(rba_harness.SKILLS_TARGET.rpartition("/")[0])
+        checks = " && ".join(
+            f"test -r {target}/{shlex.quote(name)}/SKILL.md && test -s {target}/{shlex.quote(name)}/SKILL.md"
+            for name, _ in rba_harness.SKILLS
+        )
         try:
             await self.exec_as_root(environment, command=f"rm -rf {target} && mkdir -p {parent}")
             await environment.upload_dir(rba_harness.SKILLS_SOURCE, rba_harness.SKILLS_TARGET)
             await self.exec_as_root(environment, command=(
                 f"chown -R root:root {target} && chmod -R u=rwX,go=rX {target} && "
-                f"test -f {target}/{rba_harness.SKILLS[0][0]}/SKILL.md"))
-        except Exception as exc:  # noqa: BLE001 - recorded; the run goes on without them
-            self._rba_notes.append(f"skill cards not installed: {type(exc).__name__}: {str(exc)[:300]}")
+                f"{checks}"))
+        except Exception as exc:
+            self._rba_record.stop_reason = "skill installation failed"
+            self._rba_notes.append(f"skill cards not installed: {type(exc).__name__}")
+            self._rba_save()
+            raise RuntimeError("RBA requires all five skill cards") from exc
 
     def _rba_policy(self) -> rba_harness.ContinuationPolicy | None:
         if self._rba_mode() != "rba":
@@ -457,6 +467,7 @@ class RBAHarnessMixin:
                 run_turn, first_prompt=first_prompt, record=self._rba_record, policy=self._rba_policy(),
                 budget=self._rba_budget(), is_fatal=lambda exc: isinstance(exc, FATAL_ERRORS),
                 can_resume=can_resume, on_update=lambda record: self._rba_save(),
+                pause_intervals=getattr(self, "_rba_pause_intervals", None),
                 pause_probe=self._rba_pause_probe, on_deadline=lambda: self._rba_stop_agent(environment),
                 is_quota=lambda exc: isinstance(exc, QUOTA_ERRORS),
                 on_suspend=lambda record: self._rba_suspend(environment, record),

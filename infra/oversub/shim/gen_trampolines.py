@@ -7,6 +7,8 @@ Every generated trampoline:
   - Cold path: saves rdi, rsi, rdx, rcx, r8, r9, rax + xmm0..xmm7 with exact 16-byte SysV AMD64
     stack alignment, calls the C resolver slot function, restores all registers, and tail-jumps!
 """
+from __future__ import annotations
+
 import argparse
 import re
 import subprocess

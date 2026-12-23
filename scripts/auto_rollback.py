@@ -9,7 +9,7 @@ history rollback + stable snapshot restore), either:
      rolled-back tree & `switches.json` back onto `/submission` once verified by `bench.py check --final`.
 
 Examples:
-  # Run automatic correctness rollback inside a preserved trial container (`--no-delete` / `keep_containers=true`):
+  # Run automatic correctness rollback inside an already running trial container:
   python3 scripts/auto_rollback.py --container <trial>__env-main-1 --task llava --out ./rollback-out
 
   # Run directly inside a task container and update /submission in-place if a rolled-back state passes --final:

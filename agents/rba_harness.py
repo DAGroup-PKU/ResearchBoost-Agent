@@ -449,6 +449,7 @@ class RetryEpisodes:
 
     def reset(self) -> None:
         self.closed, self.since, self.episodes = 0.0, None, 0
+        self.intervals = []
 
     def feed(self, events: list[dict[str, Any]]) -> None:
         now = self.clock()
@@ -457,6 +458,7 @@ class RetryEpisodes:
                 if self.since is None:
                     self.since, self.episodes = now, self.episodes + 1
             elif self.since is not None:
+                self.intervals.append((self.since, now))
                 self.closed += now - self.since
                 self.since = None
 
@@ -559,6 +561,17 @@ def _merge_intervals(intervals: list[list[float]] | list[tuple[float, float]]) -
     return merged
 
 
+def _capped(intervals, limit):
+    """Use the earliest eligible seconds of each independently capped allowance."""
+    result = []
+    for start, end in _merge_intervals(intervals):
+        if limit <= 0:
+            break
+        result.append((start, min(end, start + limit)))
+        limit -= end - start
+    return result
+
+
 def query_oversub_owner_state(sock_path: str | None = None, owner: str | None = None) -> dict[str, Any]:
     """Read host-authoritative GPU queue-wait ledger (/v1/owner/<owner>/state) from lease_broker_v2 over UDS."""
     import http.client
@@ -610,6 +623,7 @@ class HarnessRecord:
     stop_reason: str | None = None
     no_headroom_stop: int = NO_HEADROOM_STOP
     api_pause_max_sec: float = 0.0   # 0: no API pauses (Harbor's agent timeout ends the run at the deadline)
+    started_at: float | None = None
     gpu_wait_pause_max_sec: float = 14400.0  # oversub-v2 dedicated GPU queue-wait cap (4 h), decoupled from api_pause_max_sec
     api_pause_intervals: list[list[float]] = field(default_factory=list)
     gpu_wait_intervals: list[list[float]] = field(default_factory=list)
@@ -629,34 +643,29 @@ class HarnessRecord:
 
     def refresh_gpu_wait(self) -> None:
         st = query_oversub_owner_state()
-        if st["C_intervals"]:
-            merged = _merge_intervals(self.gpu_wait_intervals + st["C_intervals"])
-            self.gpu_wait_intervals = [[a, b] for a, b in merged]
-        elif st["credited_wait_s"] > 0 and not self.gpu_wait_intervals:
-            self.gpu_wait_intervals = [[0.0, st["credited_wait_s"]]]
+        # The same owner also queues during reference preparation. That time is
+        # outside the agent budget. A scalar broker total cannot locate it.
+        floor = self.started_at if self.started_at is not None else 0.0
+        intervals = [(max(floor, a), b) for a, b in st["C_intervals"] if b > floor]
+        self.gpu_wait_intervals = _merge_intervals(self.gpu_wait_intervals + intervals)
         self.gpu_wait_uncredited_sec = max(self.gpu_wait_uncredited_sec, st["uncredited_wait_s"])
-        self.gpu_wait_infra_void = self.gpu_wait_infra_void or st["infra_void"]
+        # The broker's owner-wide flag may include hours of preparation.
+        self.gpu_wait_infra_void = (self.gpu_wait_pause_max_sec > 0 and
+                                    sum(b - a for a, b in self.gpu_wait_intervals) >= self.gpu_wait_pause_max_sec)
 
     def counted_pause_sec(self, live: float = 0.0) -> float:
-        """Exact geometric union |P_other U C_intervals| with decoupled caps and monotonic high-water guard."""
         self.refresh_gpu_wait()
-        p_cap = min(self.api_pause_max_sec, self.api_pause_sec + live) if self.api_pause_max_sec > 0 else 0.0
-        c_merged = _merge_intervals(self.gpu_wait_intervals)
-        c_raw = sum(b - a for a, b in c_merged)
-        c_cap = min(self.gpu_wait_pause_max_sec, c_raw) if self.gpu_wait_pause_max_sec > 0 else 0.0
-        if self.api_pause_intervals and c_merged:
-            p_merged = _merge_intervals(self.api_pause_intervals)
-            p_raw = sum(b - a for a, b in p_merged)
-            union_raw = sum(b - a for a, b in _merge_intervals(list(p_merged) + list(c_merged)))
-            overlap = max(0.0, (p_raw + c_raw) - union_raw)
-            val = max(0.0, min(union_raw, p_cap + c_cap - min(overlap, min(p_cap, c_cap))))
-        else:
-            val = p_cap + c_cap
+        api = _capped(self.api_pause_intervals, self.api_pause_max_sec)
+        gpu = _capped(self.gpu_wait_intervals, self.gpu_wait_pause_max_sec)
+        val = sum(b - a for a, b in _merge_intervals(api + gpu))
+        # Scalar-only callers outside drive() have no timestamps.
+        if not api and not gpu:
+            val = min(self.api_pause_max_sec, self.api_pause_sec + live)
         self._pause_high_water_sec = max(self._pause_high_water_sec, val)
         return self._pause_high_water_sec
 
     def work_deadline(self, live: float = 0.0) -> float | None:
-        """The deadline plus the API pause so far (live: the running turn's), at most api_pause_max_sec later."""
+        """The work deadline including eligible API and GPU waits."""
         return None if self.deadline is None else self.deadline + self.counted_pause_sec(live)
 
     def to_json(self) -> dict[str, Any]:
@@ -667,7 +676,14 @@ class HarnessRecord:
                 "continuations": self.continuations, "tool_calls": sum(t.tool_calls for t in self.turns),
                 "stop_reason": self.stop_reason, "api_pause_max_sec": self.api_pause_max_sec,
                 "api_pause_sec": round(self.api_pause_sec, 1),
-                "api_pause_counted_sec": round(self.counted_pause_sec(), 1),
+                "pause_counted_sec": round(self.counted_pause_sec(), 1),
+                "api_pause_counted_sec": round(min(self.api_pause_max_sec, self.api_pause_sec), 1),
+                "started_at": self.started_at,
+                "api_pause_intervals": self.api_pause_intervals,
+                "gpu_wait_intervals": self.gpu_wait_intervals,
+                "gpu_wait_counted_sec": round(sum(b - a for a, b in _capped(
+                    self.gpu_wait_intervals, self.gpu_wait_pause_max_sec)), 1),
+                "gpu_wait_infra_void": self.gpu_wait_infra_void,
                 "api_error_turns": sum(1 for t in self.turns if t.api_error),
                 "api_quota_turns": sum(1 for t in self.turns if t.api_quota),
                 "work_deadline": self.work_deadline(), "resume": self.resume,
@@ -686,6 +702,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
                 can_resume: Callable[[], bool] = lambda: True, clock: Callable[[], float] = time.time,
                 on_update: Callable[[HarnessRecord], None] = lambda record: None,
                 pause_probe: Callable[[], float] | None = None,
+                pause_intervals: Callable[[], list] | None = None,
                 on_deadline: Callable[[], Awaitable[None]] | None = None,
                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
                 poll_sec: float = API_PAUSE_POLL_SEC,
@@ -714,7 +731,9 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
     prompt, resume, last_error = first_prompt, False, None
     if first_resume and policy is not None:
         prompt, resume = continuation_message(policy.full_budget), True
-    pausing = record.api_pause_max_sec > 0 and record.deadline is not None
+    if record.started_at is None:
+        record.started_at = clock()
+    pausing = (record.api_pause_max_sec > 0 or record.gpu_wait_pause_max_sec > 0) and record.deadline is not None
     probe = pause_probe or (lambda: 0.0)
     api_errors_in_a_row = 0
     quota_since, quota_in_a_row = None, 0      # the first quota error of the current run of them
@@ -724,10 +743,21 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
         record.turns.append(turn)
         on_update(record)
         deadline_hit = False
+        previous = list(record.api_pause_intervals)
+
+        def sample_pause():
+            seconds = probe()
+            end = turn.ended if turn.ended is not None else clock()
+            spans = pause_intervals() if pause_intervals else [(end - seconds, end)]
+            spans = [(max(turn.started, a), min(end, b)) for a, b in spans]
+            record.api_pause_intervals = _merge_intervals(previous + spans)
+            return seconds
+
         task = asyncio.ensure_future(run_turn(prompt, resume))
         try:
             while pausing:
-                left = record.work_deadline(probe()) - clock()
+                sample_pause()
+                left = record.work_deadline() - clock()
                 if left <= 0:
                     deadline_hit = True
                     task.cancel()
@@ -779,10 +809,13 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
                                                      # connection ("stream disconnected before completion") here only
                                                      or is_transient_api_error((turn.extra or {}).get("api_error")))
         if pausing:
-            turn.api_pause_sec = (turn.duration if (turn.api_error or turn.api_quota) and turn.tool_calls == 0
-                                  else min(probe(), turn.duration))
+            if (turn.api_error or turn.api_quota) and turn.tool_calls == 0:
+                turn.api_pause_sec = turn.duration
+                record.api_pause_intervals = _merge_intervals(previous + [(turn.started, turn.ended)])
+            else:
+                turn.api_pause_sec = min(sample_pause(), turn.duration)
         if deadline_hit:
-            record.stop_reason = "work deadline (harness; API pause %.0f min counted)" % (
+            record.stop_reason = "work deadline (harness; combined pause %.0f min counted)" % (
                 record.counted_pause_sec() / 60)
             on_update(record)
             if on_deadline is not None:
@@ -814,6 +847,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
                 raise last_error
             return record
         api_errors_in_a_row = api_errors_in_a_row + 1 if turn.api_error else 0
+        before = None
         if turn.api_quota:
             # back off before resuming, at most until the end of the retry window (the last try is made there); with
             # API pauses on, the wait is part of the API pause (counted on this turn)
@@ -829,5 +863,7 @@ async def drive(run_turn: Callable[[str, bool], Awaitable[TurnOutcome]], *, firs
             before = clock()
             await sleep(min(api_backoff_sec(api_errors_in_a_row), max(0.0, record.work_deadline() - before)))
             turn.api_pause_sec += clock() - before
+        if pausing and before is not None:
+            record.api_pause_intervals = _merge_intervals(record.api_pause_intervals + [(before, clock())])
         on_update(record)
         prompt, resume = continuation_message(policy.full_budget), True

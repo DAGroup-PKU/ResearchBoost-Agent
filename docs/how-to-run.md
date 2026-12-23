@@ -9,17 +9,25 @@ On a Linux host with Docker, Docker Compose, the NVIDIA container toolkit and th
 ```bash
 git clone --branch bench --single-branch https://github.com/DAGroup-PKU/ResearchBoost-Agent.git RSI-Infra-Bench
 cd RSI-Infra-Bench
-pip install harbor==0.24.0
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install harbor==0.24.0
+python scripts/validate_config.py tasks/*
 cp researchboost.env.example researchboost.env      # set RESEARCHBOOST_ASSETS_ROOT and RESEARCHBOOST_SCRATCH_ROOT
 # put your model API key(s) in keys.env, provision the task's assets (see Assets below), then:
 python3 scripts/run_trials.py --env-file researchboost.env --secrets-env-file keys.env \
-  --harness rba --trial llava:agents.codex_rba:CodexRBA:openai/<model> \
-  -- --ak reasoning_effort=max
+  --harness rba --trial llava:agents.codex_npm:CodexNpm:openai/gpt-5.4 \
+  -- --ak version=0.162.1 --ak reasoning_effort=high
 harbor view ./jobs
 ```
 
 `-i` (or `--trial <task>:<agent>:<model>`) selects tasks by directory name (`llava`, `yoco`, `nanochat`, `bagel_sft`,
 `r3`, `gaussian_splatting`, `slime_grpo`, `slime_opd`).
+
+For a command preview add `--dry-run` before the final `--`. Use the
+[smoke procedure](reproduction.md#single-gpu-smoke) before a long run. Only registered
+RBA adapters receive harness options. A bare Harbor agent reports `harness=n/a`.
+Check the trial's `agent/rba/harness.json` for the actual mode, turns and stop reason.
 
 ## The RBA evaluation harness (`agents/`)
 
@@ -132,9 +140,8 @@ Every rolled-back candidate **must still pass the unmodified `bench.py check --f
 `bitwise` or `equivalent`, full `ref → cand → ref` timing benefit). When rollback rescues a run, the original failed
 verdict is preserved in `/logs/verifier/stopped_check.json`, the winning `check.json` is promoted to
 `/logs/verifier/check.json`, and full provenance is written to `/logs/verifier/fallback.json` (with
-`final_fallback: 1.0` / `auto_rollback: 1.0` in `reward.json`). Set `--auto-rollback off` (or
-`RESEARCHBOOST_AUTO_ROLLBACK=off`) to disable, or run `python3 scripts/auto_rollback.py --container <name> --task <task>`
-post-hoc on a preserved trial container.
+`final_fallback: 1.0` / `auto_rollback: 1.0` in `reward.json`). Set `--auto-rollback off` to disable, or run `python3 scripts/auto_rollback.py --container <name> --task <task>`
+post-hoc on a running trial container. For completed jobs, use [artifact replay](slotd-oversub.md#exclusive-replay).
 
 ## Hardware
 

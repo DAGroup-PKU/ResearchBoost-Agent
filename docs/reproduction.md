@@ -3,7 +3,7 @@
 [← Back to README](../README.md#how-to-run) · [How To Run](how-to-run.md) · [Eval Protocol](eval-protocol.md) · [`slotd` & `oversub-v2`](slotd-oversub.md)
 
 This guide provides **copy-paste commands and exact runtime specifications** to reproduce official **RSI-Infra Bench**
-leaderboard evaluations, verify 100% prompt and environment parity against published run traces, understand the
+leaderboard evaluations, check the RBA inputs against run traces, understand the
 built-in **3-Stage Automatic Correctness Rollback Engine (v3.1)**, and scale multi-trial runs across multi-GPU hosts
 with **`slotd` + `oversub-v2`**.
 
@@ -18,8 +18,10 @@ git clone --branch bench --single-branch \
   https://github.com/DAGroup-PKU/ResearchBoost-Agent.git RSI-Infra-Bench
 cd RSI-Infra-Bench
 
-python3 -m venv .venv && source .venv/bin/activate
-pip install harbor==0.24.0
+python3.12 -m venv .venv && source .venv/bin/activate
+python -m pip install harbor==0.24.0
+python scripts/validate_config.py tasks/*
+LITELLM_LOCAL_MODEL_COST_MAP=True python -m unittest discover -s tests
 ```
 
 ### Step 2 — Configure `researchboost.env` and `keys.env`
@@ -28,7 +30,6 @@ pip install harbor==0.24.0
    checkpoints) and `RESEARCHBOOST_SCRATCH_ROOT` (per-trial `/tmp`, on fast local NVMe) to host directories:
 
    ```bash
-   cp researchboost.env.example researchboost.env
    cat > researchboost.env <<'EOF'
    RESEARCHBOOST_ASSETS_ROOT=/data/rsi-bench/assets
    RESEARCHBOOST_SCRATCH_ROOT=/data/rsi-bench/scratch
@@ -41,6 +42,7 @@ pip install harbor==0.24.0
    and redacts any accidental occurrences from output logs automatically.
 
    ```bash
+   umask 077
    cat > keys.env <<'EOF'
    OPENAI_API_KEY=sk-...
    # Optional for OpenAI-compatible endpoints:
@@ -54,9 +56,12 @@ pip install harbor==0.24.0
 Provision the dataset/checkpoint assets for the task(s) you plan to run (see the [full asset table](how-to-run.md#assets)):
 
 ```bash
+# Source only your own trusted file from Step 2.
+source ./researchboost.env
+mkdir -p "$RESEARCHBOOST_ASSETS_ROOT" "$RESEARCHBOOST_SCRATCH_ROOT"
 # Automatic download & SHA-256 verification for llava, yoco, bagel_sft, gaussian_splatting:
-python3 scripts/prepare_assets.py --env-file researchboost.env --task gaussian_splatting
-python3 scripts/prepare_assets.py --env-file researchboost.env --task llava
+python3 scripts/prepare_assets.py --assets-root "$RESEARCHBOOST_ASSETS_ROOT" --task gaussian_splatting
+python3 scripts/prepare_assets.py --assets-root "$RESEARCHBOOST_ASSETS_ROOT" --task llava
 ```
 
 > **Optional — Prebuilt images or PyPI/GitHub mirrors behind firewalls:**
@@ -65,21 +70,27 @@ python3 scripts/prepare_assets.py --env-file researchboost.env --task llava
 > automatically):
 >
 > ```yaml
-> # prebuilt-{task}.yaml — skip docker build when using a pre-built local image
+> # prebuilt-llava.yaml — skip docker build when using a pre-built local image
 > services:
 >   main:
->     image: my-registry/rsi-bench/{task}:latest
+>     image: my-registry/rsi-bench/llava:latest
 >     build: !reset null
 >     pull_policy: never
 > ```
 >
-> For npm-installed agent CLIs (`CodexNpm`, `ClaudeCodeNpm`, `DeepSeekHarness`) on networks without GitHub raw access,
-> you can also set `RBB_NODE_DIST_URL` and `RBB_NPM_REGISTRY` in `keys.env`.
+> Use `--extra-docker-compose prebuilt-{task}.yaml` with a separate file per task. Substitution only applies to the filename.
+> To use package mirrors with CodexNpm or ClaudeCodeNpm, set the non-secret variables
+> `RBB_NODE_DIST_URL` and `RBB_NPM_REGISTRY` in the main service's Compose environment.
 
-### Step 4 — Run a 15-minute `--smoke` sanity test first
+<a id="single-gpu-smoke"></a>
+### Step 4 — Run a single-GPU smoke check
 
-Before committing 10 GPU-hours to a full trial, run a 12-minute `--smoke` trial on 1 GPU (`gaussian_splatting`) to
-verify your API endpoint, agent CLI installation, skill cards, context compaction, and verifier end-to-end:
+Use a Linux Docker host with the NVIDIA container toolkit, a Hopper GPU with at least 130 GiB of memory,
+and at least 200 GiB free in dedicated local scratch. The trial empties its scratch directory on startup.
+The example uses an OpenAI model. Choose a model and reasoning level supported by your account.
+The 12 minutes cover agent work only. Image builds, preparation and judging take additional time.
+This short run cannot test the default 20-minute continuation threshold or force a context compaction.
+Add `--dry-run` before `--` for a preview. Omit `--cpus auto` for a preview without NVIDIA hardware.
 
 ```bash
 python3 scripts/run_trials.py \
@@ -89,11 +100,28 @@ python3 scripts/run_trials.py \
   --smoke --agent-timeout-min 12 \
   --gpu-ids 0 --cpus auto \
   --harness rba \
-  --trial gaussian_splatting:agents.codex_npm:CodexNpm:openai/<model> \
-  -- --ak reasoning_effort=max --ak version=0.162.1
+  --trial gaussian_splatting:agents.codex_npm:CodexNpm:openai/gpt-5.4 \
+  -- --ak reasoning_effort=high --ak version=0.162.1
 ```
 
-Confirm in `./jobs-smoke/summary.txt` that `harbor_exit=0` and `rewards={"smoke_quick_pass":1.0}`.
+Check the latest result and actual harness record. A valid zero reward is still a completed trial.
+
+```bash
+python - <<'PYTHON'
+import json
+from pathlib import Path
+root = Path("jobs-smoke")
+r = json.loads((root / "results.jsonl").read_text().splitlines()[-1])
+assert r["harbor_exit"] == 0 and not r["exception"], r
+assert (r["rewards"] or {}).get("smoke_quick_pass") == 1, r
+h = json.loads((root / r["job"] / r["trial"] / "agent/rba/harness.json").read_text())
+assert h["harness"] == "rba" and h["turns"] > 0 and not h["notes"], h.get("notes")
+print("Smoke passed", h["turns"], "turns", h["tool_calls"], "tool calls")
+PYTHON
+```
+
+The public runner supports ordinary session continuation. External quota handoff scripts are deployment-specific.
+Without a host-side handler, exhausted quota can end a run. Review the stop reason before using its score.
 
 ### Step 5 — Run the full 10-hour official benchmark evaluation
 
@@ -106,11 +134,11 @@ python3 scripts/run_trials.py \
   --jobs-dir ./jobs \
   --gpu-ids 0,1 --cpus auto \
   --harness rba \
-  --trial llava:agents.codex_npm:CodexNpm:openai/<model> \
-  -- --ak reasoning_effort=max --ak version=0.162.1
+  --trial llava:agents.codex_npm:CodexNpm:openai/gpt-5.4 \
+  -- --ak reasoning_effort=high --ak version=0.162.1
 ```
 
-To run all 8 tasks sequentially from a file, pass `--trials-file trials.txt` (one `<task>:<agent>:<model>` per line).
+For mixed GPU counts, omit `--gpu-ids` and `--cpus auto` on a dedicated host, or group tasks by GPU count. Pass `--trials-file trials.txt` (one `<task>:<agent>:<model>` per line).
 After your first full run of a task on a given GPU type, you can package its validated startup reference measurements
 with `python3 scripts/make_prep_pack.py` (see [Startup preparation](eval-protocol.md#startup-preparation)) to save
 1.5–5 hours of reference preparation on subsequent runs on identical hardware.
@@ -166,7 +194,7 @@ python3 scripts/run_trials.py \
 Codex caps unknown models' `model_context_window` at 272k unless a Rust `ModelInfo` catalog is supplied. Pass
 [`agents/configs/codex-1m.toml`](../agents/configs/codex-1m.toml), which wires
 [`agents/configs/codex-1m-catalog.json`](../agents/configs/codex-1m-catalog.json) (`context_window = 1000000`,
-`auto_compact_token_limit = 900000` -> `model_auto_compact_token_limit = 800000`):
+`model_auto_compact_token_limit = 950000`):
 
 ```bash
 # If your model slug differs from "step-5", duplicate or rename the "slug" field in
@@ -205,7 +233,7 @@ API), explicitly pin Claude Code's context & auto-compaction window to match the
 python3 scripts/run_trials.py \
   --env-file researchboost.env --secrets-env-file keys.env \
   --gpu-ids 0,1 --cpus auto --harness rba \
-  --trial llava:agents.claude_code_npm:ClaudeCodeNpm:anthropic/<model-id> \
+  --trial llava:agents.claude_code_npm:ClaudeCodeNpm:anthropic/"${MODEL_ID:?set MODEL_ID}" \
   -- --ak reasoning_effort=max \
      --ae CLAUDE_CODE_MAX_CONTEXT_TOKENS=256000 \
      --ae CLAUDE_CODE_AUTO_COMPACT_WINDOW=256k
@@ -218,7 +246,7 @@ python3 scripts/run_trials.py \
 python3 scripts/run_trials.py \
   --env-file researchboost.env --secrets-env-file keys.env \
   --gpu-ids 0,1,2,3 --cpus auto --harness rba \
-  --trial bagel_sft:agents.antigravity_rba:AntigravityRBA:google/<gemini-model> \
+  --trial bagel_sft:agents.antigravity_rba:AntigravityRBA:google/"${GEMINI_MODEL:?set GEMINI_MODEL}" \
   -- --ak binary_path=/path/to/agy-linux-amd64
 ```
 
@@ -232,14 +260,14 @@ reset window as non-budgeted API pause time (`_rba_pause_probe`).
 python3 scripts/run_trials.py \
   --env-file researchboost.env --secrets-env-file keys.env \
   --gpu-ids 0,1 --cpus auto --harness rba \
-  --trial yoco:agents.kimi_code_rba:KimiCodeRBA:moonshot/<kimi-model> \
+  --trial yoco:agents.kimi_code_rba:KimiCodeRBA:kimi/kimi-for-coding \
   -- --ak thinking_effort=max
 
 # DeepSeek Harness dsh (keys.env: DEEPSEEK_API_KEY=... and optional DEEPSEEK_BASE_URL=...)
 python3 scripts/run_trials.py \
   --env-file researchboost.env --secrets-env-file keys.env \
   --gpu-ids 0,1 --cpus auto --harness rba \
-  --trial llava:agents.dsh:DeepSeekHarness:deepseek/<deepseek-model> \
+  --trial llava:agents.dsh:DeepSeekHarness:deepseek/deepseek-flash \
   -- --ak reasoning_effort=max
 ```
 
@@ -248,7 +276,7 @@ python3 scripts/run_trials.py \
 ## 3. Input, Prompt & Runtime Parity Reference
 
 If you saw differences between a bare `harbor run -a codex` trial and the published leaderboard traces, they come from
-running without `--harness rba`. With `--harness rba`, every input and runtime setting matches our production setup:
+running without `--harness rba`. For a reproducible comparison, match the task revision, adapter, CLI version and model settings. Check the following inputs and runtime settings.
 
 1. **Byte-identical Turn-1 Prompt**:
    - Consists of `tasks/<task>/instruction.md` (with Harbor's HTML/hash canary comment line stripped), followed by two
@@ -256,16 +284,19 @@ running without `--harness rba`. With `--harness rba`, every input and runtime s
    - You can inspect or SHA-256 hash the exact Turn-1 prompt for any task locally:
 
      ```bash
-     python3 -c '
-     import hashlib, re
+     python3 - <<'PYTHON'
+     import hashlib, tomllib
      from pathlib import Path
-     from agents import rba_harness
-     task = "bagel_sft"
-     raw = Path(f"tasks/{task}/instruction.md").read_text()
-     inst = "\n".join(l for l in raw.splitlines() if "canary" not in l.lower()).strip()
-     full_prompt = rba_harness.augment_instruction(inst, task, full_budget=True)
-     print("Prompt chars:", len(full_prompt), "SHA-256:", hashlib.sha256(full_prompt.encode()).hexdigest())
-     '
+     from agents import rba_harness as rba
+     from harbor.models.task.task import strip_canary
+     root = Path("tasks/bagel_sft")
+     cfg = tomllib.loads((root / "task.toml").read_text())
+     task = rba.task_name(cfg["environment"]["workdir"])
+     inst = strip_canary((root / "instruction.md").read_text())
+     inst = rba.instruction_for_budget(inst, cfg["agent"]["timeout_sec"])
+     prompt = rba.instruction_with_addendum(inst, task, full_budget=True)
+     print("Prompt chars", len(prompt), "SHA-256", hashlib.sha256(prompt.encode()).hexdigest())
+     PYTHON
      ```
 
 2. **Five Read-Only Skill Cards in `/opt/researchboost/skills/`**:
@@ -354,7 +385,7 @@ Stopped /submission fails check --final (INCORRECT, candidate ERROR, or bad swit
 
 ### Policy modes & standalone post-hoc CLI (`scripts/auto_rollback.py`)
 
-Control rollback behavior via `--auto-rollback <policy>` on `scripts/run_trials.py` (or `RESEARCHBOOST_AUTO_ROLLBACK`):
+Control rollback behavior via `--auto-rollback <policy>` on `scripts/run_trials.py` (the standalone verifier reads `RESEARCHBOOST_AUTO_ROLLBACK`):
 
 | Policy | Behavior |
 | --- | --- |
@@ -363,12 +394,12 @@ Control rollback behavior via `--auto-rollback <policy>` on `scripts/run_trials.
 | `stable` | Always judge the newest stable snapshot `sNNN` when the stopped submission differs from it (`stable.json`). |
 | `off` | Disabled; only the exact stopped `/submission` is judged. |
 
-To run automatic rollback manually on a running or preserved container (e.g. Harbor launched with `--no-delete`):
+To run automatic rollback manually on a running container (check `docker ps` first):
 
 ```bash
 # From the host against a preserved trial container, exporting reward.json & fallback.json to ./rollback-out:
 python3 scripts/auto_rollback.py \
-  --container <trial_container_name> \
+  --container "${CONTAINER:?set a running container name}" \
   --task bagel_sft \
   --out ./rollback-out
 

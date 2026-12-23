@@ -14,7 +14,7 @@ def detect_real_lib(candidates: list[str]) -> str:
     return candidates[-1]
 
 
-def query_profile(logical_gpus: int, host_gpu: int = 0) -> dict:
+def query_profile(logical_gpus: int, host_gpu: int = 0, *, dry_run: bool = False) -> dict:
     cmd = [
         "nvidia-smi", "-i", str(host_gpu),
         "--query-gpu=name,driver_version,memory.total,compute_cap,pci.bus_id,clocks.max.sm,clocks.max.mem,power.limit",
@@ -23,11 +23,13 @@ def query_profile(logical_gpus: int, host_gpu: int = 0) -> dict:
     name = "NVIDIA H200"
     driver_ver = "570.148.08"
     mem_mib = 143771
-    cc_maj, cc_min = 8, 9
+    cc_maj, cc_min = 9, 0
     sm_mhz, mem_mhz = 2520, 1800
     power_w = 350.0
-    try:
+    if not dry_run:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        if r.returncode != 0 or len(r.stdout.partition("\n")[0].split(",")) < 8:
+            raise RuntimeError(f"Missing nvidia-smi profile for GPU {host_gpu}")
         if r.returncode == 0 and r.stdout.strip():
             parts = [p.strip() for p in r.stdout.strip().splitlines()[0].split(",")]
             if len(parts) >= 8:
@@ -39,8 +41,6 @@ def query_profile(logical_gpus: int, host_gpu: int = 0) -> dict:
                 sm_mhz = int(float(parts[5])) if parts[5] not in ("N/A", "[N/A]", "") else 2520
                 mem_mhz = int(float(parts[6])) if parts[6] not in ("N/A", "[N/A]", "") else 1800
                 power_w = float(parts[7]) if parts[7] not in ("N/A", "[N/A]", "") else 350.0
-    except Exception:
-        pass
 
     # Query CUDA driver version if possible
     cuda_driver_version = 12080
@@ -87,9 +87,10 @@ def main():
     ap.add_argument("--real-libcuda", default=None)
     ap.add_argument("--real-libnvml", default=None)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--dry-run", action="store_true", help="allow a synthetic profile for offline tests")
     a = ap.parse_args()
 
-    prof = query_profile(a.gpus, a.host_gpu)
+    prof = query_profile(a.gpus, a.host_gpu, dry_run=a.dry_run)
     if a.real_libcuda:
         prof["real_libcuda_path"] = a.real_libcuda
     if a.real_libnvml:

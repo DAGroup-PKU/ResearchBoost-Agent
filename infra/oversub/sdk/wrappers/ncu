@@ -16,4 +16,8 @@ PY="$(command -v python3 || command -v python || true)"
 if [ -S "$SOCK" ] && [ -f "$SDK" ] && [ -n "$PY" ]; then
   exec "$PY" "$SDK" --kind profile --no-assert -- "$REAL_NCU" "$@"
 fi
+if [ -n "${GPU_LEASE_SOCK:-}${OVERSUB_SHIM_DIR:-}" ]; then
+  echo "Cannot acquire a profiling lease: check broker socket, SDK and Python" >&2
+  exit 1
+fi
 exec "$REAL_NCU" "$@"
