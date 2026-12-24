@@ -190,6 +190,8 @@ class TestSlotdOversubSpec(unittest.TestCase):
         self.assertEqual(mod.job_slot_mode({"gpus": 4}), "EXCLUSIVE")
         self.assertEqual(mod.job_oversub_gpus({"slot_mode": "OVERSUB", "gpus": 4}), 4)
         self.assertEqual(mod.job_oversub_max({"slot_mode": "OVERSUB", "gpus": 4}), 2)
+        for bad_flag in ("--label", "-l", "--label-file"):
+            self.assertIn(bad_flag, mod.FORBIDDEN_DOCKER)
 
     def test_all_task_compose_files_enable_init_and_final_fallback_synced(self):
         ref_fb = (ROOT / "tasks/gaussian_splatting/tests/final_fallback.py").read_bytes()
@@ -241,6 +243,105 @@ class TestSlotdOversubSpec(unittest.TestCase):
         self.assertIn("TRITON_CACHE_DIR", vl.LLAVA_RESERVED)
         self.assertTrue(vl.candidate_error({"status": "ERROR", "correctness": {"stage": "bitwise"}}))
         self.assertTrue(vl.candidate_error({"status": "ERROR", "correctness": {"stage": "statistical", "verdict": "error"}}))
+
+    def test_round2_multirepo_snapshot_git_preservation_and_gateway_owner(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts import auto_rollback
+        from infra.oversub import gateway_span_reporter as gsr
+
+        # 1. Snapshot apply preserves nested .git directories across all 3 Slime sub-repos
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dst = root / "slime_grpo"
+            snap_tree = root / "s001" / "tree"
+            for sr in ("slime", "sglang", "Megatron-LM"):
+                (dst / sr / ".git").mkdir(parents=True)
+                (dst / sr / ".git" / "HEAD").write_text(f"ref: refs/heads/{sr}\n")
+                (dst / sr / "old_dirty.py").write_text("bad = 1\n")
+                (snap_tree / sr).mkdir(parents=True)
+                (snap_tree / sr / "clean.py").write_text("good = 1\n")
+            auto_rollback._replace_tree_preserving_git(snap_tree, dst)
+            for sr in ("slime", "sglang", "Megatron-LM"):
+                self.assertEqual((dst / sr / ".git" / "HEAD").read_text(), f"ref: refs/heads/{sr}\n")
+                self.assertFalse((dst / sr / "old_dirty.py").exists())
+                self.assertEqual((dst / sr / "clean.py").read_text(), "good = 1\n")
+
+        # 2. Multi-step multi-repo revision map parsing
+        revs = auto_rollback._parse_multi_repo_revs(
+            "sub-repos rolled back to Megatron-LM=aaa111,sglang=bbb222,slime=ccc333"
+        )
+        self.assertEqual(revs, {"Megatron-LM": "aaa111", "sglang": "bbb222", "slime": "ccc333"})
+        clean_revs = auto_rollback._parse_multi_repo_revs(
+            "clean HEAD across sub-repos (Megatron-LM=111,sglang=222,slime=333)"
+        )
+        self.assertEqual(clean_revs, {"Megatron-LM": "111", "sglang": "222", "slime": "333"})
+
+        # 3. Gateway SpanTracker resolves GPU_CLAIM_OWNER even when listed after other env vars
+        tracker = gsr.SpanTracker(state_file=None, broker_sock=None)
+        fake_inspect = json.dumps([
+            {
+                "Id": "abc123def4567890",
+                "NetworkSettings": {"Networks": {"proj_default": {"IPAddress": "172.28.0.5"}}},
+                "Config": {"Env": ["PATH=/usr/bin:/bin", "HOME=/root", "GPU_CLAIM_OWNER=ov2-worker-5"]},
+            }
+        ])
+        with patch.object(
+            gsr.subprocess,
+            "run",
+            side_effect=[
+                SimpleNamespace(returncode=0, stdout="abc123def456\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout=fake_inspect, stderr=""),
+            ],
+        ):
+            self.assertEqual(tracker.resolve_owner("172.28.0.5"), "ov2-worker-5")
+
+    def test_claude_and_antigravity_auth_env_and_same_mtime_snapshot_copy(self):
+        import os
+        from unittest.mock import patch
+        from agents.claude_code_rba import ClaudeCodeRBA
+        from agents.antigravity_rba import AntigravityRBA
+        from scripts import stable_snapshot
+
+        with tempfile.TemporaryDirectory() as td:
+            logs_d = Path(td) / "logs"
+            logs_d.mkdir()
+            with patch.dict(
+                os.environ,
+                {"ANTHROPIC_AUTH_TOKEN": "tok-bearer-test", "ANTHROPIC_BASE_URL": "https://gw.example/v1"},
+                clear=False,
+            ):
+                os.environ.pop("ANTHROPIC_API_KEY", None)
+                cc = ClaudeCodeRBA(logs_dir=logs_d, model_name="anthropic/claude-sonnet-4-6")
+                cc_env = cc._resolve_auth_env()
+                self.assertEqual(cc_env.get("ANTHROPIC_AUTH_TOKEN"), "tok-bearer-test")
+                self.assertNotIn("ANTHROPIC_API_KEY", cc_env)
+                self.assertEqual(cc_env.get("ANTHROPIC_BASE_URL"), "https://gw.example/v1")
+
+            with patch.dict(
+                os.environ,
+                {"GEMINI_API_KEY": "gem-test-key", "GOOGLE_GEMINI_BASE_URL": "https://gem.example/v1"},
+                clear=False,
+            ):
+                agy = AntigravityRBA(logs_dir=logs_d, model_name="gemini/gemini-4-neon")
+                agy_env = agy._run_env()
+                self.assertEqual(agy_env.get("GEMINI_API_KEY"), "gem-test-key")
+                self.assertEqual(agy_env.get("GOOGLE_GEMINI_BASE_URL"), "https://gem.example/v1")
+
+            # Same-mtime, same-size mutation must copy new bytes rather than hard-linking stale bytes
+            src = Path(td) / "src_env"
+            s1 = Path(td) / "s001_env"
+            s2 = Path(td) / "s002_env"
+            src.mkdir()
+            mod_f = src / "mod.py"
+            mod_f.write_text("a = 1\n")
+            orig_st = mod_f.stat()
+            stable_snapshot.copy_env(src, s1, None)
+            mod_f.write_text("a = 2\n")
+            os.utime(mod_f, ns=(orig_st.st_atime_ns, orig_st.st_mtime_ns))
+            stable_snapshot.copy_env(src, s2, s1)
+            self.assertEqual((s2 / "mod.py").read_text(), "a = 2\n")
+            self.assertEqual((s1 / "mod.py").read_text(), "a = 1\n")
 
 
 if __name__ == "__main__":

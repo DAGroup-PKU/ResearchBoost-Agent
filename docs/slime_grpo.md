@@ -203,12 +203,12 @@ preparation pack (fixture, `task/rollout_ref.json`, `task/train_ref.json`, `task
 ### Preparation pack
 
 `RESEARCHBOOST_ASSETS_ROOT/slime_grpo/pack/` (16 GB, in the asset root because of the fixture's dumps; the asset root is
-mounted read-only, so no Compose change). `tasks/slime_grpo/prep-pack/` holds a copy of its `pack.json` and
-`MANIFEST.sha256` for reference only. Contents: the fixture (`rollout_ref/` 18 dumps, `rollout_ref_forced/`,
-`lengths.json`), `task/layout_ref.json`, `rollout_ref.json` (token forcing, top-k with the per-sample signed baseline,
-mismatch), `train_ref.json` (records, tolerances, data-set sigma, cosine floor), `train_ref_sketch.npy`, and the
-controls' evidence (`controls/*/check.json`, the quick and full checks of the full preparation). Made with
-`bootstrap.py --make-pack DEST` (root, in the task image, with that preparation's workspace mounted).
+mounted read-only, so no Compose change), containing `pack.json` and `MANIFEST.sha256` alongside: the fixture
+(`rollout_ref/` 18 dumps, `rollout_ref_forced/`, `lengths.json`), `task/layout_ref.json`, `rollout_ref.json` (token
+forcing, top-k with the per-sample signed baseline, mismatch), `train_ref.json` (records, tolerances, data-set sigma,
+cosine floor), `train_ref_sketch.npy`, and the controls' evidence (`controls/*/check.json`, the quick and full checks
+of the full preparation). Made locally on your hardware with `bootstrap.py --make-pack DEST` (root, in the task image,
+with that preparation's workspace mounted).
 
 - Used when `pack.json` matches: task, world size, GPU model, judge workspace hash (every file of `bench/`),
   `PREP_VERSION` and the hash of `installed-packages.txt`, and every file matches the manifest. It is restored

@@ -273,7 +273,7 @@ def _list_historical_trees(
         if dirty and commits:
             d_head = scratch / ("hist-head-" + commits[0][:12])
             if _export_repo_commit(agent, repo, commits[0], d_head):
-                out.append(("clean HEAD %s (discarding uncommitted edits)" % commits[0][:12], d_head))
+                out.append(("clean HEAD %s (discarding uncommitted edits)" % commits[0], d_head))
         for c in commits_prior:
             d_c = scratch / ("hist-commit-" + c[:12])
             if _export_repo_commit(agent, repo, c, d_c):
@@ -324,7 +324,8 @@ def _list_historical_trees(
     if any_dirty and cur_revs:
         d_clean = _export_multi("multi-clean-head", cur_revs)
         if d_clean is not None:
-            out.append(("clean HEAD across sub-repos (discarding uncommitted edits)", d_clean))
+            rev_spec = ",".join(f"{k}={cur_revs[k]}" for k in sorted(cur_revs))
+            out.append((f"clean HEAD across sub-repos ({rev_spec})", d_clean))
 
     events.sort(key=lambda x: x[0], reverse=True)
     step_revs = dict(cur_revs)
@@ -334,7 +335,8 @@ def _list_historical_trees(
             break
         d_step = _export_multi(f"multi-step-{idx:02d}", step_revs)
         if d_step is not None:
-            out.append((f"sub-repo {name} rolled back to {parent_sha[:12]}", d_step))
+            rev_spec = ",".join(f"{k}={step_revs[k]}" for k in sorted(step_revs))
+            out.append((f"sub-repos rolled back to {rev_spec}", d_step))
     return out
 
 
@@ -779,7 +781,7 @@ def try_fallback(
                     report["outcome"] = "no fallback version (no rebuildable PASS record)"
                 else:
                     path, rec, tree, how = found
-                    rec_env = record_env(rec)
+                    rec_env = sanitize_switches_dict_obj(record_env(rec), reserved_env, forbidden_prefixes)
                     fb = report["fallback"] = {
                         "kind": "self_check",
                         "record": path,
@@ -1180,6 +1182,9 @@ def judge_stable(
             "snapshot": str(snap),
             "record": meta.get("record"),
             "finished": meta.get("finished"),
+            "digest": meta.get("source_digest"),
+            "environment": dict(meta.get("environment") or {}),
+            "env_digest": meta.get("env_digest"),
             "differs_in": [
                 k for k, a, b in zip(("tree", "switches", "candidate environment"), stopped, snapshot_identity(meta)) if a != b
             ],

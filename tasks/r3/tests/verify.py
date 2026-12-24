@@ -209,7 +209,7 @@ def main():
 
     policy = final_fallback.resolve_policy("auto")
     chosen = None
-    if policy == "stable" and not smoke and not problem:
+    if policy == "stable" and not smoke:
         chosen = final_fallback.judge_stable(
             agent=AGENT, python="/opt/r3-env/bin/python", bench_py=workspace / "bench/bench.py", task="r3",
             logs=logs, switches_file=switches,

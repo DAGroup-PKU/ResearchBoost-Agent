@@ -16,6 +16,7 @@ Unchanged files in `/opt/candidate-env` are hard-linked to the previous root-onl
 under a second with minimal disk usage.
 """
 import argparse
+import filecmp
 import hashlib
 import json
 import os
@@ -168,6 +169,7 @@ def copy_env(src: Path, dest: Path, prev: Path | None) -> tuple[int, int]:
                         and qs.st_size == st.st_size
                         and qs.st_mtime_ns == st.st_mtime_ns
                         and (qs.st_mode & 0o7777) == (st.st_mode & 0o7777)
+                        and filecmp.cmp(s, q, shallow=False)
                     ):
                         os.link(q, t)
                         n_link += 1
@@ -272,6 +274,7 @@ def main(argv=None) -> None:
         src_env_digest = env_digest(CAND_ENV) if CAND_ENV.exists() else "absent"
         meta["env_digest"] = env_digest(tmp / "candidate-env")
         if CAND_ENV.exists() and meta["env_digest"] != src_env_digest:
+            transient_error = True
             problems.append("candidate environment changed during snapshot copy")
     except Exception as e:
         transient_error = True

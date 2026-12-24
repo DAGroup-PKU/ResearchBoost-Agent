@@ -70,11 +70,12 @@ python3 scripts/prepare_assets.py --assets-root "$RESEARCHBOOST_ASSETS_ROOT" --t
 > automatically):
 >
 > ```yaml
-> # prebuilt-llava.yaml — skip docker build when using a pre-built local image
+> # prebuilt-llava.yaml — reuse a pre-built local image under Harbor 0.24 (pure YAML; no !reset tags)
 > services:
 >   main:
->     image: my-registry/rsi-bench/llava:latest
->     build: !reset null
+>     build:
+>       dockerfile_inline: |
+>         FROM my-registry/rsi-bench/llava:latest
 >     pull_policy: never
 > ```
 >

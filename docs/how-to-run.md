@@ -25,7 +25,7 @@ harbor view ./jobs
 `r3`, `gaussian_splatting`, `slime_grpo`, `slime_opd`).
 
 For a command preview add `--dry-run` before the final `--`. Use the
-[smoke procedure](reproduction.md#single-gpu-smoke) before a long run. Only registered
+[smoke procedure](reproduction.md#step-4--run-a-single-gpu-smoke-check) before a long run. Only registered
 RBA adapters receive harness options. A bare Harbor agent reports `harness=n/a`.
 Check the trial's `agent/rba/harness.json` for the actual mode, turns and stop reason.
 

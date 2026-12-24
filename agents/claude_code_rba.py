@@ -24,6 +24,7 @@ own; the wrapper adds up each turn's increment (turn_costs). Options as Harbor's
 continue_threshold_min, max_continuations and agent_timeout_sec.
 """
 import json
+import os
 from pathlib import Path
 import re
 import shlex

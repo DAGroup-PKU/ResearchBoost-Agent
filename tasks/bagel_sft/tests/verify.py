@@ -219,7 +219,7 @@ def main():
 
     policy = final_fallback.resolve_policy("auto")
     chosen = None
-    if policy == "stable" and not smoke and not problem:
+    if policy == "stable" and not smoke:
         chosen = final_fallback.judge_stable(
             agent=AGENT, python="/opt/bagel-env/bin/python", bench_py=workspace / "bench/bench.py", task="bagel_sft",
             logs=logs, switches_file=switches,

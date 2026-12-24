@@ -62,26 +62,24 @@ class SpanTracker:
             cids = [c.strip() for c in r.stdout.splitlines() if c.strip()]
             if cids:
                 r2 = subprocess.run(
-                    [
-                        "docker", "inspect", "-f",
-                        "{{.Id}}\t{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}\t{{range .Config.Env}}{{println .}}{{end}}",
-                    ] + cids,
+                    ["docker", "inspect"] + cids,
                     capture_output=True, text=True, timeout=3,
                 )
-                for chunk in r2.stdout.split("\n"):
-                    if "\t" in chunk:
-                        parts = chunk.split("\t")
-                        cid_full, ips = parts[0].strip(), parts[1].split()
-                        if client_ip in ips:
-                            env_owner = ""
-                            for env_ln in parts[2:]:
-                                for line in env_ln.splitlines():
-                                    if line.startswith("GPU_CLAIM_OWNER=") and line.split("=", 1)[1].strip():
-                                        env_owner = line.split("=", 1)[1].strip()
-                                        break
-                            ow = env_owner or f"cid:{cid_full[:12]}"
-                            self.register_ip(client_ip, ow)
-                            return ow
+                for c in json.loads(r2.stdout or "[]"):
+                    cid_full = str(c.get("Id") or "").strip()
+                    nets = ((c.get("NetworkSettings") or {}).get("Networks") or {})
+                    ips = [str((n or {}).get("IPAddress") or "").strip() for n in nets.values()]
+                    if client_ip in ips:
+                        env_owner = ""
+                        for env_entry in ((c.get("Config") or {}).get("Env") or []):
+                            if isinstance(env_entry, str) and env_entry.startswith("GPU_CLAIM_OWNER="):
+                                val = env_entry.split("=", 1)[1].strip()
+                                if val:
+                                    env_owner = val
+                                    break
+                        ow = env_owner or f"cid:{cid_full[:12]}"
+                        self.register_ip(client_ip, ow)
+                        return ow
         except Exception:
             pass
         return f"ip:{client_ip}"
@@ -208,8 +206,9 @@ def make_proxy_handler(tracker: SpanTracker, upstream_url: str):
                     if is_chunked or is_sse:
                         self.send_header("Connection", "close")
                         self.end_headers()
+                        read_fn = resp.read1 if hasattr(resp, "read1") else resp.read
                         while True:
-                            chunk = resp.read(16384)
+                            chunk = read_fn(16384)
                             if not chunk:
                                 break
                             self.wfile.write(chunk)

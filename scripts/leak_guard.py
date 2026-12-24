@@ -188,19 +188,39 @@ def scan_image(tag, task):
                          for f in scan_tree(Path(tmp) / 'opt_researchboost', skip=ref_skips)]
             findings += [dict(f, file='/home/agent/' + f['file']) for f in scan_tree(Path(tmp) / 'home_agent')]
             tree = Path(tmp) / ('submission_' + sub_name)
+            ws_root = Path(tmp) / 'opt_researchboost' / 'ws'
             ref_commit = config.get('reference_commit')
-            ref_file = Path(tmp) / 'opt_researchboost' / 'ws' / 'task' / 'reference_commit'
+            ref_file = ws_root / 'task' / 'reference_commit'
             if not ref_commit and ref_file.is_file():
                 ref_commit = ref_file.read_text().strip()
-            check_repo = (tree / 'slime') if isinstance(reference, dict) and (tree / 'slime' / '.git').exists() else tree
-            head = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(check_repo), 'rev-parse', 'HEAD'],
-                                  capture_output=True, text=True).stdout.strip()
-            dirty = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(check_repo), 'status', '--porcelain'],
-                                   capture_output=True, text=True).stdout.strip()
-            if (ref_commit and head != ref_commit) or dirty:
-                findings.append({'file': '/submission/' + sub_name, 'line': 0, 'match': head[:12],
-                                 'reason': 'the candidate tree is not the clean upstream checkout at %s%s'
-                                           % ((ref_commit or head)[:12], ' (changed files)' if dirty else '')})
+            if isinstance(reference, dict) and isinstance(config.get('candidate'), dict):
+                for key, cand_rel in sorted(config['candidate'].items()):
+                    cand_repo = tree / cand_rel
+                    ref_rel = reference.get(key)
+                    ref_repo = (ws_root / ref_rel) if isinstance(ref_rel, str) else None
+                    head = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(cand_repo), 'rev-parse', 'HEAD'],
+                                          capture_output=True, text=True).stdout.strip()
+                    dirty = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(cand_repo), 'status', '--porcelain'],
+                                           capture_output=True, text=True).stdout.strip()
+                    want_head = ref_commit if key == 'slime' and ref_commit else (
+                        subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(ref_repo), 'rev-parse', 'HEAD'],
+                                       capture_output=True, text=True).stdout.strip()
+                        if ref_repo and (ref_repo / '.git').exists() else ''
+                    )
+                    if not head or (want_head and head != want_head) or dirty:
+                        findings.append({'file': '/submission/%s/%s' % (sub_name, cand_rel), 'line': 0,
+                                         'match': head[:12],
+                                         'reason': 'the candidate tree is not the clean upstream checkout at %s%s'
+                                                   % ((want_head or head)[:12], ' (changed files)' if dirty else '')})
+            else:
+                head = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(tree), 'rev-parse', 'HEAD'],
+                                      capture_output=True, text=True).stdout.strip()
+                dirty = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(tree), 'status', '--porcelain'],
+                                       capture_output=True, text=True).stdout.strip()
+                if not head or (ref_commit and head != ref_commit) or dirty:
+                    findings.append({'file': '/submission/' + sub_name, 'line': 0, 'match': head[:12],
+                                     'reason': 'the candidate tree is not the clean upstream checkout at %s%s'
+                                               % ((ref_commit or head)[:12], ' (changed files)' if dirty else '')})
     finally:
         subprocess.run(['docker', 'rm', cid], capture_output=True)
     return findings

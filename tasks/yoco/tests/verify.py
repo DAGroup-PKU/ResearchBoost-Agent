@@ -215,7 +215,7 @@ def main():
 
     policy = final_fallback.resolve_policy("auto")
     chosen = None
-    if policy == "stable" and not smoke and not problem:
+    if policy == "stable" and not smoke:
         chosen = final_fallback.judge_stable(
             agent=AGENT, python="/opt/yoco-env/bin/python", bench_py=workspace / "bench/bench.py", task="yoco",
             logs=logs, switches_file=switches,

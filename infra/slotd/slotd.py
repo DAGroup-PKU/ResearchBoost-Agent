@@ -109,7 +109,8 @@ TERMINAL = ('SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMEOUT', 'LOST', 'SUSPENDED')
 CPUSET = Path('/sys/fs/cgroup/cpuset')
 CPUACCT = Path('/sys/fs/cgroup/cpu,cpuacct')
 FORBIDDEN_DOCKER = ('--cpuset-cpus', '--cpuset-mems', '--cgroup-parent', '--gpus', '--cpus', '--cpu-quota',
-                    '--cpu-period', '--privileged', '--name', '--detach', '-d', '--rm', '--runtime', '--pid')
+                    '--cpu-period', '--privileged', '--name', '--detach', '-d', '--rm', '--runtime', '--pid',
+                    '--label', '-l', '--label-file')
 
 
 # ------------------------------------------------------------------------------------------------------ utilities
@@ -764,10 +765,14 @@ class Daemon:
         self.foreign = foreign
         # containers of running jobs
         for row in self.db.execute("SELECT * FROM jobs WHERE state='RUNNING'"):
+            spec = json.loads(row['spec'])
+            slot_mode = job_slot_mode(spec)
             slot = self.topo.by_name.get(row['slot'])
-            want_c = fmt_cpulist(slot.cpus) if slot else fmt_cpulist(self.topo.reserved)
+            want_cpus = list(slot.cpus) if slot else list(self.topo.reserved)
+            want_c = fmt_cpulist(want_cpus)
             want_m = fmt_cpulist(slot.mems) if slot else fmt_cpulist(self.topo.host_mems)
-            r = run(['docker', 'ps', '-q', '--no-trunc', '--filter', 'label=slotd.job=%d' % row['id']])
+            r = run(['docker', 'ps', '-q', '--no-trunc', '--filter', 'label=slotd.job=%d' % row['id'],
+                     '--filter', 'label=slotd.state_dir=%s' % self.state_dir])
             for cid in r.stdout.split():
                 k = (row['id'], row['attempt'], cid)
                 if k in self.verified:
@@ -776,21 +781,30 @@ class Daemon:
                 if not pid.isdigit() or pid == '0':
                     continue
                 view = proc_view(int(pid)) or {}
-                ok = (view.get('Cpus_allowed_list') == want_c and
+                got_c_raw = view.get('Cpus_allowed_list') or ''
+                if slot_mode == 'OVERSUB':
+                    try:
+                        got_cpus = set(parse_cpulist(got_c_raw)) if got_c_raw else set()
+                    except ValueError:
+                        got_cpus = set()
+                    cpu_ok = bool(got_cpus) and got_cpus <= set(want_cpus)
+                else:
+                    cpu_ok = (got_c_raw == want_c)
+                ok = (cpu_ok and
                       (view.get('Mems_allowed_list') == want_m or self.cfg.get('cgroup_mode') == 'none'))
                 self.verified.add(k)
                 rec = {'container': cid[:12], 'pid': int(pid), 'view': view, 'cgroup': proc_cpuset(int(pid)),
-                       'expected': {'Cpus_allowed_list': want_c, 'Mems_allowed_list': want_m}, 'ok': ok, 'ts': now()}
+                       'expected': {'Cpus_allowed_list': want_c, 'Mems_allowed_list': want_m, 'slot_mode': slot_mode},
+                       'ok': ok, 'ts': now()}
                 d = self.attempt_dir(row)
                 with open(d / 'placement.jsonl', 'a') as f:
                     f.write(json.dumps(rec, sort_keys=True) + '\n')
                 if ok:
                     self.event(row['id'], 'placement', 'container %s sees CPUs %s, mems %s: as its slot %s'
-                               % (cid[:12], want_c, want_m, row['slot']))
+                               % (cid[:12], got_c_raw or want_c, want_m, row['slot']))
                 else:
                     self.event(row['id'], 'placement', 'container %s sees %s, expected CPUs %s mems %s'
                                % (cid[:12], view, want_c, want_m))
-                    spec = json.loads(row['spec'])
                     if spec.get('strict_placement', True) and not row['cancel_requested']:
                         self.update(row['id'], cancel_requested=1, reason='placement')
                         self.signal_runner(row, signal.SIGTERM)
@@ -1067,16 +1081,17 @@ class Daemon:
         if nocg:
             env.pop('SLOTD_CGROUP_PARENT', None)
         if 'image' in spec:
-            argv = ['docker', 'run', '--name', 'slotd-j%d-a%d' % (jid, attempt),
-                    '--label', 'slotd.job=%d' % jid, '--label', 'slotd.slot=%s' % (slot.name if slot else 'host'),
-                    '--label', 'slotd.state_dir=%s' % self.state_dir]
+            argv = ['docker', 'run', '--name', 'slotd-j%d-a%d' % (jid, attempt)]
             argv += ([] if nocg else ['--cgroup-parent=/%s' % cg]) + ['--cpuset-cpus=%s' % cpus, '--cpuset-mems=%s' % mems]
             if slot:
                 argv += ['--gpus', '"device=%s"' % gpus]
             for k in sorted(spec.get('env', {})):
                 argv += ['-e', '%s=%s' % (k, sub(spec['env'][k]))]
             argv += ['-e', 'SLOTD_JOB=%d' % jid, '-e', 'SLOTD_SLOT=%s' % (slot.name if slot else 'host')]
-            argv += [sub(a) for a in spec.get('docker_args', [])] + [spec['image']] + [sub(a) for a in spec.get('args', [])]
+            argv += [sub(a) for a in spec.get('docker_args', [])]
+            argv += ['--label', 'slotd.job=%d' % jid, '--label', 'slotd.slot=%s' % (slot.name if slot else 'host'),
+                     '--label', 'slotd.state_dir=%s' % self.state_dir]
+            argv += [spec['image']] + [sub(a) for a in spec.get('args', [])]
         else:
             argv = [sub(a) for a in spec['cmd']]
         hold = None
@@ -1441,7 +1456,7 @@ class Daemon:
         else:
             for g in s.gpus:
                 for r in holders.get(g, ()):
-                    if job_slot_mode(r['spec']) != 'OVERSUB' or (r['slot'] or s.name) != s.name:
+                    if job_slot_mode(r['spec']) != 'OVERSUB' or r['slot'] != s.name:
                         return 'GPU %d held by j%d (exclusive)' % (g, r['id'])
         for g in s.gpus:
             if g in drained_gpus:

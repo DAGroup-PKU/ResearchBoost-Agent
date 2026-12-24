@@ -196,13 +196,30 @@ def main():
             except (ValueError, IndexError, AttributeError):
                 pass
         # the rest of a Compose project whose main service was the job's (sidecars, asset services, its network):
-        # a launcher killed mid-run (cancel, timeout) leaves them behind
+        # a launcher killed mid-run (cancel, timeout) leaves them behind. Exclude any container explicitly tagged
+        # with a different slotd.state_dir or slotd.job so project-name collisions across instances stay isolated.
+        want_sdir = (L.get('env') or {}).get('SLOTD_STATE_DIR') or ''
+        want_job = str(L['job'])
+        safe_net_projects = set(projects)
         for p in sorted(projects):
             more = subprocess.run(['docker', 'ps', '-aq', '--no-trunc', '--filter', 'label=com.docker.compose.project=%s' % p],
                                   capture_output=True, text=True).stdout.split()
-            ids += [c for c in more if c not in ids]
+            for c in more:
+                if c in ids:
+                    continue
+                try:
+                    c_info = json.loads(subprocess.run(['docker', 'inspect', c], capture_output=True, text=True).stdout)[0]
+                    c_lbl = (c_info.get('Config') or {}).get('Labels') or {}
+                except (ValueError, IndexError, AttributeError, OSError):
+                    c_lbl = {}
+                c_sdir = c_lbl.get('slotd.state_dir') or ''
+                c_job = c_lbl.get('slotd.job') or ''
+                if (want_sdir and c_sdir and c_sdir != want_sdir) or (c_job and c_job != want_job):
+                    safe_net_projects.discard(p)
+                    continue
+                ids.append(c)
         subprocess.run(['docker', 'rm', '-f'] + ids, capture_output=True, timeout=300)
-        for p in sorted(projects):
+        for p in sorted(safe_net_projects):
             nets = subprocess.run(['docker', 'network', 'ls', '-q', '--filter', 'label=com.docker.compose.project=%s' % p],
                                   capture_output=True, text=True).stdout.split()
             if nets:

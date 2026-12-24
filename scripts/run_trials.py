@@ -19,11 +19,10 @@ Options worth knowing:
                             Harbor 0.24 has no flag that sets [agent] timeout_sec directly, so this passes
                             --agent-timeout-multiplier M*60/timeout_sec. The rba harness states this budget in the
                             task statement in place of its "5 hours".
-  --test-world-size N       test-only world size (docs/validation.md): RESEARCHBOOST_TEST_WORLD_SIZE=N, a note
-                            appended to the task statement, and with --gpu-ids a Compose override that pins the
-                            container to those GPUs. Results are not bench scores. It applies only to tasks whose own
-                            GPU count (task.toml [environment] gpus) differs: llava, yoco and nanochat run on 2 GPUs
-                            as they are, with no note and no test marker.
+  --test-world-size 2       test-only 2-GPU world size for the 2-GPU tasks (llava, yoco, nanochat): with --gpu-ids
+                            pins the container to those two GPUs. Tasks whose judge enforces a different fixed GPU
+                            count (1-GPU gaussian_splatting or 4-GPU bagel_sft, r3, slime_grpo, slime_opd) reject
+                            --test-world-size 2 upfront.
   --gpu-ids I,J,...         host GPUs for the trial container (as many as the trial's world size). The trial's
                             scratch (/tmp) is then <scratch root>/gpus-I-J-.../<task>, so trials on other GPUs of the
                             same host, of the same task too, keep their own.
@@ -31,7 +30,7 @@ Options worth knowing:
                             of its NUMA node's CPUs (sysfs local_cpulist), so that trials on other GPUs of the host
                             do not compete for the same cores; the timing gate is sensitive to host load. Default
                             none (the container may use every CPU).
-  --trust-pack              test-only (llava, yoco): with a matching preparation pack, startup does not record the
+  --trust-pack              test-only (llava): with a matching preparation pack, startup does not record the
                             reference twice and compare it with the pack (RESEARCHBOOST_PREP_TRUST_PACK=1); the
                             reference's quick check must still be bitwise identical to the pack's records. For a
                             machine type already seen at pack-match; the summary shows preparation=pack-trusted.
