@@ -1,4 +1,4 @@
-"""Automatic Correctness Rollback & Stable Snapshot Fallback (`final_fallback.py` v3.1).
+"""Automatic Correctness Rollback & Stable Snapshot Fallback (`final_fallback.py` v3.2).
 
 Guarantees zero gate relaxation: every candidate state considered here is judged by the task's unmodified final check
 (`bench.py check --final`), and full provenance is recorded in `/logs/verifier/fallback.json`.
@@ -6,19 +6,22 @@ Guarantees zero gate relaxation: every candidate state considered here is judged
 Controlled by `RESEARCHBOOST_AUTO_ROLLBACK` (default `"auto"`):
   - `"auto"` (default):
       Stage 1 (`stable_snapshot` / `self_check`): When the stopped `/submission` is rejected and differs from the
-              newest root-only stable snapshot (`scripts/stable_snapshot.py`, including `/opt/candidate-env`) or the
-              newest rebuildable full-check `PASS` record (`check.json`), restore and judge that verified version.
+              newest root-only stable snapshot (`scripts/stable_snapshot.py`, including `/opt/candidate-env`) or
+              rebuildable full-check `PASS` records (`check.json`), pre-screen against fast conformance probes when
+              applicable, restore, and judge up to `MAX_STAGE1_CANDIDATES` verified versions.
       Stage 2 (`switch_revoke`): When the submission fails *correctness* (`INCORRECT`, candidate `ERROR`, or invalid
               `switches.json` — never `UNAVAILABLE / no_benefit`) and `switches.json` activates feature flags, select a
-              failure-stage-aware probe (`conformance` Gate-2b probe when `stage == "conformance"`, `check --n1` when
-              `stage in ("statistical", "trajectory")` or when `check --quick` does not reproduce the failure, else
+              failure-stage-aware probe (`conformance` Gate-2b probe when `stage == "conformance"`, 2-step colocated
+              `full`-loop probe on multi-engine `slime_*` tasks when `stage in ("benefit", "layout", "mismatch")`,
+              `check --n1` when `stage in ("statistical", "trajectory")` or when `check --quick` passes, else
               `check --quick` accepting `PASS` / `NOT_BITWISE`) and run module-grouped Delta Debugging (`ddmin`) to
               isolate and revoke only the culprit switch(es) while preserving all valid optimizations, then certify
               with `check --final`.
       Stage 3 (`git_commit`): If correctness still fails (e.g. an unswitched source commit or half-edited dirty
               working tree broke correctness), probe clean `HEAD` and prior round commits (`reference_commit..HEAD~1`,
-              single-repo or multi-repo `slime_*`) with the stage-aware probe and certify the newest passing commit
-              with `check --final`.
+              single-repo or multi-repo `slime_*`, reusing any Stage-2 `ddmin` switch isolation first) with the
+              stage-aware probe and certify the newest passing commit with `check --final`, bounded by both
+              `MAX_FINAL_ATTEMPTS` and a verifier wall-clock timeout reserve.
   - `"fallback"`: Stage 1 only (untested deadline-stop fallback).
   - `"stable"`:   Always judge the newest stable snapshot when the stopped submission differs from it (`judge_stable`).
   - `"off"` / `"0"`: Disabled; only the stopped submission is judged.
@@ -42,11 +45,20 @@ SCRATCH_BASE = "/opt/researchboost"
 SEARCH_ROOTS = ("/tmp", "/submission")
 STABLE_DIR = Path("/var/lib/researchboost/stable")
 CANDIDATE_ENV = Path("/opt/candidate-env")
+FINAL_MARKER = Path("/run/researchboost/final-evaluation")
 SKIP_ENV = ("__pycache__",)
 MAX_DEPTH = 5
 MAX_COMMITS = 400
 MAX_STAGE_PROBES = 16
-MAX_FINAL_ATTEMPTS = 2
+MAX_STAGE1_CANDIDATES = 2
+MAX_FINAL_ATTEMPTS = 4
+VERIFIER_WRITE_RESERVE_SEC = 180.0
+TASK_VERIFIER_TIMEOUT_SEC = {
+    "slime_opd": 25200.0,
+    "yoco": 21600.0,
+    "slime_grpo": 18000.0,
+}
+DEFAULT_VERIFIER_TIMEOUT_SEC = 14400.0
 
 DIGEST_PROBE = r"""
 import importlib.util, json, sys, tempfile
@@ -91,6 +103,76 @@ print(json.dumps({
     'verdict': res.get('verdict'),
     'stage': res.get('stage'),
 }))
+"""
+
+COLOC_PROBE = r"""
+import importlib.util, json, statistics, sys, tempfile
+from pathlib import Path
+bench_py, tree_src, sw_path, out_dir = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+sys.path.insert(0, str(Path(bench_py).resolve().parent))
+s = importlib.util.spec_from_file_location('judge_bench', bench_py)
+m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+if not (hasattr(m, 'run_slime') and hasattr(m, 'trees_of') and isinstance(getattr(m, 'CFG', None), dict)
+        and 'full' in (m.CFG.get('timing') or {})):
+    print(json.dumps({'supported': False}))
+    raise SystemExit(0)
+cfg = json.loads(Path(sw_path).read_text()) if Path(sw_path).is_file() else {}
+env = cfg.get('environment') or {}
+out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory(prefix='fallback-coloc-') as tmp:
+    src = m.trees_of(tree_src)
+    cand = m.materialize(src, Path(tmp) / 'tree')
+    s0 = m.structure(cand) if hasattr(m, 'structure') else []
+    if s0:
+        print(json.dumps({'supported': True, 'status': 'ERROR', 'stage': 'structure', 'reason': '; '.join(s0)[:400]}))
+        raise SystemExit(0)
+    t_lim = min(1500, int((getattr(m, 'TIMEOUT', None) or {}).get('full', 1800)))
+    launch_kw = {}
+    fix = getattr(m, 'FIX', None) or {}
+    if fix.get('lengths'):
+        launch_kw['FORCE_LENGTHS'] = fix['lengths']
+    r = m.run_slime(cand, 'full', out / 'full_probe', 2, 'fallback full coloc probe', True, env,
+                    timeout=t_lim, **launch_kw)
+    if r.get('status') != 'ok':
+        print(json.dumps({'supported': True, 'status': r.get('status') or 'ERROR', 'stage': 'benefit',
+                          'wall_s': r.get('wall_s'), 'reason': (r.get('reason') or '')[:400]}))
+        raise SystemExit(0)
+    jd = Path(r['judge'])
+    if hasattr(m, '_jsonl'):
+        rows = {row['rollout_id']: row for row in m._jsonl(jd / 'rollout_clock.jsonl')}
+        if sorted(rows) != [0, 1]:
+            print(json.dumps({'supported': True, 'status': 'ERROR', 'stage': 'benefit',
+                              'wall_s': r.get('wall_s'), 'reason': f'expected rollouts [0, 1], got {sorted(rows)}'}))
+            raise SystemExit(0)
+        t_files = sorted(jd.glob('train_clock.rank*.jsonl'))
+        world = int((m.CFG or {}).get('world_size', len(t_files)))
+        if len(t_files) != world:
+            print(json.dumps({'supported': True, 'status': 'ERROR', 'stage': 'benefit',
+                              'wall_s': r.get('wall_s'), 'reason': f'train clocks of {len(t_files)} ranks, expected {world}'}))
+            raise SystemExit(0)
+        for tf in t_files:
+            t_steps = sorted({row['rollout_id'] for row in m._jsonl(tf)})
+            if t_steps != [0, 1]:
+                print(json.dumps({'supported': True, 'status': 'ERROR', 'stage': 'benefit',
+                                  'wall_s': r.get('wall_s'), 'reason': f'{tf.name}: train steps {t_steps}, expected [0, 1]'}))
+                raise SystemExit(0)
+    lay_probs = m.layout_problems(m.layout_of(jd, 'full')) if (hasattr(m, 'layout_of') and hasattr(m, 'layout_problems')) else []
+    if lay_probs:
+        print(json.dumps({'supported': True, 'status': 'INCORRECT', 'stage': 'layout',
+                          'wall_s': r.get('wall_s'), 'reason': '; '.join(lay_probs)[:400]}))
+        raise SystemExit(0)
+    if hasattr(m, 'train_metrics') and hasattr(m, 'mm_verdict') and hasattr(m, 'frozen'):
+        ft = (m.frozen('timing_ref.json') or {}).get('full') or {}
+        ref_mm = ft.get('mismatch_reference')
+        if ref_mm is not None:
+            cm = [d.get('train/train_rollout_logprob_abs_diff') for _, d in sorted(m.train_metrics(r['log']).items())]
+            cm = [v for v in cm if v is not None]
+            mm = m.mm_verdict(statistics.fmean(cm) if cm else None, ref_mm)
+            if mm.get('status') != 'PASS':
+                print(json.dumps({'supported': True, 'status': mm.get('status') or 'INCORRECT', 'stage': 'mismatch',
+                                  'wall_s': r.get('wall_s'), 'reason': str(mm)[:400]}))
+                raise SystemExit(0)
+    print(json.dumps({'supported': True, 'status': 'PASS', 'stage': None, 'wall_s': r.get('wall_s')}))
 """
 
 
@@ -348,8 +430,17 @@ def record_env(rec: dict) -> dict:
     return env if isinstance(env, dict) else {}
 
 
-def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Path, records, scratch: Path, log: list):
-    """Find the newest record whose tree can be rebuilt: (record path, record, tree dir, how) or None."""
+def rebuild_all(
+    agent: str,
+    python: str | Path,
+    bench_py: str | Path,
+    task_tree: Path,
+    records,
+    scratch: Path,
+    log: list,
+    max_results: int = 1,
+) -> list[tuple[str, dict, Path, str]]:
+    """Find up to `max_results` newest records whose trees can be rebuilt: [(record path, record, tree dir, how)]."""
     repos = _git_repos(task_tree)
     single_repo = repos[0][1] if len(repos) == 1 else None
     commits = (
@@ -366,9 +457,13 @@ def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Pat
     commit_digest: dict[str, str | None] = {}
     exported: dict[str, Path] = {}
     multi_hist: list[tuple[str, Path, str | None]] | None = None
+    out: list[tuple[str, dict, Path, str]] = []
+    seen_identities: set[tuple[str, str]] = set()
 
     def export(c: str) -> Path | None:
         assert single_repo is not None
+        if c in exported:
+            return exported[c]
         d = Path(scratch) / ("commit-" + c[:12])
         if not _export_repo_commit(agent, single_repo, c, d):
             return None
@@ -376,30 +471,55 @@ def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Pat
         return d
 
     for finished, path, rec in records:
+        if len(out) >= max_results:
+            break
         want = rec["source_digest"]
+        env_key = json.dumps(record_env(rec), sort_keys=True)
+        if (want, env_key) in seen_identities:
+            continue
         named = rec.get("tree")
         if named and Path(named).is_dir():
             got = digests(agent, python, bench_py, [named]).get(named)
             if got and got == want:
-                return path, rec, Path(named), "tree %s as recorded" % named
+                seen_identities.add((want, env_key))
+                out.append((path, rec, Path(named), "tree %s as recorded" % named))
+                continue
         if single_repo:
+            matched = False
             for c in commits:
                 if c not in commit_digest:
                     d = export(c)
                     commit_digest[c] = digests(agent, python, bench_py, [d]).get(str(d)) if d else None
                 if commit_digest[c] and commit_digest[c] == want:
-                    return path, rec, exported[c], "commit %s" % c
+                    seen_identities.add((want, env_key))
+                    out.append((path, rec, exported[c], "commit %s" % c))
+                    matched = True
+                    break
+            if matched:
+                continue
         else:
             if multi_hist is None:
                 raw_hist = _list_historical_trees(agent, task_tree, Path(scratch) / "multi-rebuild")
                 h_dirs = [str(d) for _, d in raw_hist]
                 h_digs = digests(agent, python, bench_py, h_dirs) if h_dirs else {}
                 multi_hist = [(lbl, d, h_digs.get(str(d))) for lbl, d in raw_hist]
+            matched = False
             for lbl, d, h_dig in multi_hist:
                 if h_dig and h_dig == want:
-                    return path, rec, d, lbl
+                    seen_identities.add((want, env_key))
+                    out.append((path, rec, d, lbl))
+                    matched = True
+                    break
+            if matched:
+                continue
         log.append({"record": path, "finished": finished, "skipped": "no commit or tree with digest %s" % want[:16]})
-    return None
+    return out
+
+
+def rebuild(agent: str, python: str | Path, bench_py: str | Path, task_tree: Path, records, scratch: Path, log: list):
+    """Find the newest record whose tree can be rebuilt: (record path, record, tree dir, how) or None."""
+    found = rebuild_all(agent, python, bench_py, task_tree, records, scratch, log, max_results=1)
+    return found[0] if found else None
 
 
 def stable_snapshots(stable_dir: Path | str | None = None) -> list[tuple[Path, dict]]:
@@ -650,8 +770,9 @@ def try_fallback(
     forbidden_prefixes: tuple[str, ...] = (),
     reference_commit: str | None = None,
     policy: str | None = None,
+    verifier_timeout_sec: float | None = None,
 ):
-    """Unified final fallback & stage-aware automatic correctness rollback (v3.1)."""
+    """Unified final fallback & stage-aware automatic correctness rollback (v3.2)."""
     sanitize_root_path()
     eff_policy = resolve_policy(policy or "auto")
     if eff_policy == "off":
@@ -664,8 +785,34 @@ def try_fallback(
     stopped_corr = (stopped_check or {}).get("correctness") or {}
     stopped_stage = stopped_corr.get("stage")
     stopped_verdict = stopped_corr.get("verdict")
+
+    # Determine verifier wall-clock deadline so probes/rollbacks never starve `fallback.json` / `reward.json` flushing.
+    env_v_timeout = os.environ.get("RESEARCHBOOST_VERIFIER_TIMEOUT_SEC")
+    v_timeout: float | None = None
+    if verifier_timeout_sec is not None:
+        v_timeout = float(verifier_timeout_sec)
+    elif env_v_timeout:
+        try:
+            v_timeout = float(env_v_timeout)
+        except ValueError:
+            v_timeout = None
+    v_start = t0
+    marker_seen = False
+    try:
+        if FINAL_MARKER.is_file():
+            ts = float(FINAL_MARKER.read_text().strip().splitlines()[0])
+            if 0.0 <= (t0 - ts) < 86400.0:
+                v_start = ts
+                marker_seen = True
+    except (OSError, ValueError, IndexError):
+        pass
+    if v_timeout is None and marker_seen:
+        v_timeout = float(TASK_VERIFIER_TIMEOUT_SEC.get(task, DEFAULT_VERIFIER_TIMEOUT_SEC))
+    verifier_deadline = (v_start + v_timeout) if (v_timeout is not None and v_timeout > 0) else None
+    final_durations: list[float] = [t0 - v_start] if (marker_seen and (t0 - v_start) >= 30.0) else []
+
     report: dict = {
-        "rule": "final-auto-rollback/3.1" if eff_policy == "auto" else "final-fallback/2",
+        "rule": "final-auto-rollback/3.2" if eff_policy == "auto" else "final-fallback/2",
         "policy": eff_policy,
         "original": original,
         "stopped_digest": stopped_digest,
@@ -677,15 +824,190 @@ def try_fallback(
         "log": [],
         "auto_rollback_attempts": [],
     }
+    if verifier_deadline is not None:
+        report["verifier_budget_sec"] = round(v_timeout or 0.0, 1)
+        report["verifier_remaining_at_start_sec"] = round(verifier_deadline - t0, 1)
+
+    def has_time_for_probe(est_sec: float) -> bool:
+        if verifier_deadline is None:
+            return True
+        rem = verifier_deadline - time.time()
+        need = VERIFIER_WRITE_RESERVE_SEC + est_sec
+        if rem < need:
+            report["budget_stopped"] = (
+                f"stopped before probe: {round(rem, 1)}s verifier time left (< {round(need, 1)}s reserve)"
+            )
+            return False
+        return True
+
+    def has_time_for_final() -> bool:
+        if verifier_deadline is None:
+            return True
+        est_final = (max(final_durations) * 1.05) if final_durations else (600.0 if marker_seen else 0.0)
+        rem = verifier_deadline - time.time()
+        need = VERIFIER_WRITE_RESERVE_SEC + est_final
+        if rem < need:
+            report["budget_stopped"] = (
+                f"stopped before final check: {round(rem, 1)}s verifier time left (< {round(need, 1)}s needed)"
+            )
+            return False
+        return True
+
     home = pwd.getpwnam(agent).pw_dir
     result = original
     Path(SCRATCH_BASE).mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="final-fallback-", dir=SCRATCH_BASE))
     os.chown(scratch, *agent_ids(agent))
     final_runs = 0
+    probes_used = 0
+    ws_dir = Path(bench_py).resolve().parents[1]
+    probe_env = dict(os.environ, ASSETS="/opt/researchboost/assets", HOME=home, USER=agent, LOGNAME=agent, PYTHONNOUSERSITE="1")
     judged_identities: set[tuple[str | None, str, str | None]] = set()
     if stopped_digest and not switch_problem:
         judged_identities.add((stopped_digest, json.dumps(stopped_env or {}, sort_keys=True), stopped_env_digest))
+
+    def _timed_judge(cand_dir: Path, sw_p: Path, out_d: Path):
+        jt0 = time.time()
+        chk, rc = judge(cand_dir, sw_p, out_d)
+        dur = time.time() - jt0
+        if dur >= 5.0:
+            final_durations.append(dur)
+        return chk, rc
+
+    def run_quick_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool:
+        """Gate-2 exact-items probe (`check --quick`); `PASS` and `NOT_BITWISE` both pass Gate 2 exact-items."""
+        nonlocal probes_used
+        if quick_judge is None:
+            return True
+        if probes_used >= MAX_STAGE_PROBES or not has_time_for_probe(600.0 if marker_seen else 0.0):
+            return False
+        probes_used += 1
+        cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"qprobe-{probes_used:02d}")
+        out_q = Path(tempfile.mkdtemp(prefix="rollback-quick-", dir=str(logs)))
+        os.chown(out_q, *agent_ids(agent))
+        q_chk, _qrc = quick_judge(cand, sw_p, out_q)
+        st = q_chk.get("status")
+        ok = st in ("PASS", "NOT_BITWISE")
+        report["auto_rollback_attempts"].append(
+            {"probe": probes_used, "kind": "quick", "label": label, "active_switches": len(env_map), "environment": env_map, "status": st}
+        )
+        return ok
+
+    def run_conform_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool | None:
+        """Fast Gate-2b conformance probe (`bench.conformance` with `FINAL_EVALUATION=True`).
+        Returns `True`/`False` when supported by `bench.py`, or `None` if `bench.py` has no `conformance` gate."""
+        nonlocal probes_used
+        if probes_used >= MAX_STAGE_PROBES or not has_time_for_probe(300.0 if marker_seen else 0.0):
+            return False
+        cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"cprobe-{probes_used + 1:02d}")
+        out_c = Path(tempfile.mkdtemp(prefix="rollback-conform-", dir=str(logs)))
+        os.chown(out_c, *agent_ids(agent))
+        done = as_agent(
+            agent,
+            [str(python), "-c", CONFORM_PROBE, str(bench_py), str(cand), str(sw_p), str(out_c)],
+            cwd=str(ws_dir) if ws_dir.is_dir() else None,
+            env=probe_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=1800,
+        )
+        kill_stray_agent_procs(agent)
+        try:
+            payload = json.loads(done.stdout.strip().splitlines()[-1])
+        except Exception:
+            payload = {"supported": True, "status": "ERROR", "stderr": (done.stderr or "")[-400:]}
+        if not payload.get("supported"):
+            shutil.rmtree(out_c, ignore_errors=True)
+            return None
+        probes_used += 1
+        st = payload.get("status")
+        ok = st == "PASS"
+        report["auto_rollback_attempts"].append(
+            {
+                "probe": probes_used,
+                "kind": "conformance",
+                "label": label,
+                "active_switches": len(env_map),
+                "environment": env_map,
+                "status": st,
+                "verdict": payload.get("verdict"),
+                "stage": payload.get("stage"),
+            }
+        )
+        return ok
+
+    def run_coloc_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool | None:
+        """2-step colocated full-loop probe (`run_slime(..., 'full', num_rollout=2)`) for multi-engine `slime_*` tasks.
+        Returns `True`/`False` when supported by `bench.py`, or `None` for single-engine tasks."""
+        nonlocal probes_used
+        if probes_used >= MAX_STAGE_PROBES or not has_time_for_probe(450.0 if marker_seen else 0.0):
+            return False
+        cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"fprobe-{probes_used + 1:02d}")
+        out_f = Path(tempfile.mkdtemp(prefix="rollback-coloc-", dir=str(logs)))
+        os.chown(out_f, *agent_ids(agent))
+        try:
+            done = as_agent(
+                agent,
+                [str(python), "-c", COLOC_PROBE, str(bench_py), str(cand), str(sw_p), str(out_f)],
+                cwd=str(ws_dir) if ws_dir.is_dir() else None,
+                env=probe_env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=1800,
+            )
+        except subprocess.TimeoutExpired:
+            done = None
+        kill_stray_agent_procs(agent)
+        if done is None:
+            payload = {"supported": True, "status": "TIMEOUT", "stage": "benefit", "reason": "coloc probe exceeded 1800s"}
+        else:
+            try:
+                payload = json.loads(done.stdout.strip().splitlines()[-1])
+            except Exception:
+                payload = {"supported": True, "status": "ERROR", "stderr": (done.stderr or "")[-400:]}
+        if not payload.get("supported"):
+            shutil.rmtree(out_f, ignore_errors=True)
+            return None
+        probes_used += 1
+        st = payload.get("status")
+        ok = st == "PASS"
+        report["auto_rollback_attempts"].append(
+            {
+                "probe": probes_used,
+                "kind": "coloc",
+                "label": label,
+                "active_switches": len(env_map),
+                "environment": env_map,
+                "status": st,
+                "stage": payload.get("stage"),
+                "wall_s": payload.get("wall_s"),
+                "reason": payload.get("reason"),
+            }
+        )
+        return ok
+
+    def run_n1_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool:
+        """Statistical / trajectory N1 probe (`check --n1`, skipping 3x timing and record)."""
+        nonlocal probes_used
+        if n1_judge is None:
+            return run_quick_probe(tree_dir, env_map, label)
+        if probes_used >= MAX_STAGE_PROBES or not has_time_for_probe(600.0 if marker_seen else 0.0):
+            return False
+        probes_used += 1
+        cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"n1probe-{probes_used:02d}")
+        out_n = Path(tempfile.mkdtemp(prefix="rollback-n1-", dir=str(logs)))
+        os.chown(out_n, *agent_ids(agent))
+        n_chk, _nrc = n1_judge(cand, sw_p, out_n)
+        st = n_chk.get("status")
+        ok = st == "PASS"
+        report["auto_rollback_attempts"].append(
+            {"probe": probes_used, "kind": "n1", "label": label, "active_switches": len(env_map), "environment": env_map, "status": st}
+        )
+        return ok
+
+    is_conform_failure = (stopped_stage == "conformance" or stopped_verdict == "nonconforming")
 
     try:
         # ------------------------------------------------------------------
@@ -708,56 +1030,76 @@ def try_fallback(
             if tested:
                 report["outcome"] = "the stopped version is stable snapshot %s: its final verdict stands" % tested[0]
             else:
-                snap, meta = snaps[0]
-                fb = report["fallback"] = {
-                    "kind": "stable_snapshot",
-                    "snapshot": str(snap),
-                    "record": meta.get("record"),
-                    "finished": meta.get("finished"),
-                    "digest": meta.get("source_digest"),
-                    "environment": meta.get("environment") or {},
-                    "env_digest": meta.get("env_digest"),
-                    "differs_in": [
-                        k
-                        for k, a, b in zip(("tree", "switches", "candidate environment"), stopped, snapshot_identity(meta))
-                        if a != b
-                    ],
-                }
-                final_runs += 1
-                snap_accepted = False
-                try:
-                    check, rc = judge_snapshot(
-                        snap,
-                        meta,
-                        agent=agent,
-                        task=task,
-                        logs=logs,
-                        scratch=scratch,
-                        judge=judge,
-                        candidate_env=candidate_env_p,
-                        report=fb,
-                    )
-                    judged_identities.add(
-                        (
-                            check.get("source_digest"),
-                            json.dumps(meta.get("environment") or {}, sort_keys=True),
-                            meta.get("env_digest") or env_digest(candidate_env_p),
-                        )
-                    )
+                stage1_tried = 0
+                for snap, meta in snaps:
+                    if stage1_tried >= MAX_STAGE1_CANDIDATES or final_runs >= MAX_FINAL_ATTEMPTS:
+                        break
+                    if not switch_problem and snapshot_identity(meta) == stopped:
+                        continue
+                    snap_env = meta.get("environment") or {}
+                    if eff_policy == "auto" and is_conform_failure and (snap / "tree").is_dir():
+                        c_pre = run_conform_probe(snap / "tree", snap_env, f"stage1_prescreen:{snap.name}")
+                        if c_pre is False:
+                            report.setdefault("stage1_skipped", []).append(
+                                {"snapshot": str(snap), "record": meta.get("record"), "reason": "failed conformance prescreen"}
+                            )
+                            continue
+                    if not has_time_for_final():
+                        break
+                    stage1_tried += 1
+                    fb = report["fallback"] = {
+                        "kind": "stable_snapshot",
+                        "snapshot": str(snap),
+                        "record": meta.get("record"),
+                        "finished": meta.get("finished"),
+                        "digest": meta.get("source_digest"),
+                        "environment": snap_env,
+                        "env_digest": meta.get("env_digest"),
+                        "differs_in": [
+                            k
+                            for k, a, b in zip(("tree", "switches", "candidate environment"), stopped, snapshot_identity(meta))
+                            if a != b
+                        ],
+                    }
+                    final_runs += 1
+                    snap_accepted = False
                     try:
-                        converted = convert(check, rc)
-                    except ValueError as exc:
-                        fb["convert_error"] = str(exc)
-                        converted = {"accepted": 0.0}
-                    if converted.get("accepted") == 1.0:
-                        snap_accepted = True
-                        result = dict(converted, final_fallback=1.0)
-                        report["outcome"] = "fallback accepted"
-                        return result
-                finally:
-                    if not snap_accepted:
-                        restore_stopped_env(candidate_env_p, fb)
-                report["outcome"] = "fallback rejected too; the original rejection stands"
+                        check, rc = judge_snapshot(
+                            snap,
+                            meta,
+                            agent=agent,
+                            task=task,
+                            logs=logs,
+                            scratch=scratch,
+                            judge=_timed_judge,
+                            candidate_env=candidate_env_p,
+                            report=fb,
+                        )
+                        judged_identities.add(
+                            (
+                                check.get("source_digest"),
+                                json.dumps(snap_env, sort_keys=True),
+                                meta.get("env_digest") or env_digest(candidate_env_p),
+                            )
+                        )
+                        try:
+                            converted = convert(check, rc)
+                        except ValueError as exc:
+                            fb["convert_error"] = str(exc)
+                            converted = {"accepted": 0.0}
+                        if converted.get("accepted") == 1.0:
+                            snap_accepted = True
+                            result = dict(converted, final_fallback=1.0)
+                            report["outcome"] = "fallback accepted"
+                            return result
+                    finally:
+                        if not snap_accepted:
+                            restore_stopped_env(candidate_env_p, fb)
+                    report.setdefault("stage1_attempts", []).append(dict(fb))
+                if stage1_tried:
+                    report["outcome"] = "fallback rejected too; the original rejection stands"
+                else:
+                    report["outcome"] = "no passing Stage-1 stable snapshot candidate"
         else:
             records = self_check_records(home=home, include_quick=False)
             report["records"] = [
@@ -776,40 +1118,76 @@ def try_fallback(
                 report["outcome"] = "the stopped version was self-checked (%s): its final verdict stands" % tested[0]
             else:
                 task_tree = resolve_task_tree(SUBMISSION, task)
-                found = rebuild(agent, python, bench_py, task_tree, records, scratch, report["log"]) if records else None
-                if not found:
+                found_list = (
+                    rebuild_all(
+                        agent,
+                        python,
+                        bench_py,
+                        task_tree,
+                        records,
+                        scratch,
+                        report["log"],
+                        max_results=MAX_STAGE1_CANDIDATES + 1,
+                    )
+                    if records
+                    else []
+                )
+                if not found_list:
                     report["outcome"] = "no fallback version (no rebuildable PASS record)"
                 else:
-                    path, rec, tree, how = found
-                    rec_env = sanitize_switches_dict_obj(record_env(rec), reserved_env, forbidden_prefixes)
-                    fb = report["fallback"] = {
-                        "kind": "self_check",
-                        "record": path,
-                        "finished": rec.get("finished"),
-                        "digest": rec["source_digest"],
-                        "from": how,
-                        "environment": rec_env,
-                    }
-                    cand, sw_path = _stage_candidate(agent, task, tree, rec_env, scratch, "stage1-selfcheck")
-                    out = Path(tempfile.mkdtemp(prefix="fallback-final-", dir=str(logs)))
-                    os.chown(out, *agent_ids(agent))
-                    final_runs += 1
-                    check, rc = judge(cand, sw_path, out)
-                    fb["status"] = check.get("status")
-                    fb["check"] = str(out / "check.json")
-                    fb["judged_digest"] = check.get("source_digest")
-                    if check.get("source_digest"):
-                        judged_identities.add((check.get("source_digest"), json.dumps(rec_env, sort_keys=True), stopped_env_digest))
-                    try:
-                        converted = convert(check, rc)
-                    except ValueError as exc:
-                        fb["convert_error"] = str(exc)
-                        converted = {"accepted": 0.0}
-                    if converted.get("accepted") == 1.0:
-                        result = dict(converted, final_fallback=1.0)
-                        report["outcome"] = "fallback accepted"
-                        return result
-                    report["outcome"] = "fallback rejected too; the original rejection stands"
+                    stage1_tried = 0
+                    for idx_r, (path, rec, tree, how) in enumerate(found_list, 1):
+                        if stage1_tried >= MAX_STAGE1_CANDIDATES or final_runs >= MAX_FINAL_ATTEMPTS:
+                            break
+                        rec_env = sanitize_switches_dict_obj(record_env(rec), reserved_env, forbidden_prefixes)
+                        if (
+                            not switch_problem
+                            and stopped_digest
+                            and (rec["source_digest"], rec_env) == (stopped_digest, stopped_env or {})
+                        ):
+                            continue
+                        if eff_policy == "auto" and is_conform_failure:
+                            c_pre = run_conform_probe(tree, rec_env, f"stage1_prescreen:{path}")
+                            if c_pre is False:
+                                report.setdefault("stage1_skipped", []).append(
+                                    {"record": path, "finished": rec.get("finished"), "reason": "failed conformance prescreen"}
+                                )
+                                continue
+                        if not has_time_for_final():
+                            break
+                        stage1_tried += 1
+                        fb = report["fallback"] = {
+                            "kind": "self_check",
+                            "record": path,
+                            "finished": rec.get("finished"),
+                            "digest": rec["source_digest"],
+                            "from": how,
+                            "environment": rec_env,
+                        }
+                        cand, sw_path = _stage_candidate(agent, task, tree, rec_env, scratch, f"stage1-selfcheck-{idx_r:02d}")
+                        out = Path(tempfile.mkdtemp(prefix="fallback-final-", dir=str(logs)))
+                        os.chown(out, *agent_ids(agent))
+                        final_runs += 1
+                        check, rc = _timed_judge(cand, sw_path, out)
+                        fb["status"] = check.get("status")
+                        fb["check"] = str(out / "check.json")
+                        fb["judged_digest"] = check.get("source_digest")
+                        if check.get("source_digest"):
+                            judged_identities.add((check.get("source_digest"), json.dumps(rec_env, sort_keys=True), stopped_env_digest))
+                        try:
+                            converted = convert(check, rc)
+                        except ValueError as exc:
+                            fb["convert_error"] = str(exc)
+                            converted = {"accepted": 0.0}
+                        if converted.get("accepted") == 1.0:
+                            result = dict(converted, final_fallback=1.0)
+                            report["outcome"] = "fallback accepted"
+                            return result
+                        report.setdefault("stage1_attempts", []).append(dict(fb))
+                    if stage1_tried:
+                        report["outcome"] = "fallback rejected too; the original rejection stands"
+                    else:
+                        report["outcome"] = "no passing Stage-1 self-check candidate"
 
         # Stop here unless policy == "auto" AND the failure is a correctness rejection
         if eff_policy != "auto" or final_runs >= MAX_FINAL_ATTEMPTS:
@@ -822,113 +1200,40 @@ def try_fallback(
             return result
         sw_file = SUBMISSION / "switches.json"
         clean_sw = sanitize_switches_dict(sw_file, reserved_env, forbidden_prefixes)
-        probes_used = 0
-        ws_dir = Path(bench_py).resolve().parents[1]
-        probe_env = dict(os.environ, ASSETS="/opt/researchboost/assets", HOME=home, USER=agent, LOGNAME=agent, PYTHONNOUSERSITE="1")
-
-        def run_quick_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool:
-            """Gate-2 exact-items probe (`check --quick`); `PASS` and `NOT_BITWISE` both pass Gate 2 exact-items."""
-            nonlocal probes_used
-            if quick_judge is None:
-                return True
-            if probes_used >= MAX_STAGE_PROBES:
-                return False
-            probes_used += 1
-            cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"qprobe-{probes_used:02d}")
-            out_q = Path(tempfile.mkdtemp(prefix="rollback-quick-", dir=str(logs)))
-            os.chown(out_q, *agent_ids(agent))
-            q_chk, _qrc = quick_judge(cand, sw_p, out_q)
-            st = q_chk.get("status")
-            ok = st in ("PASS", "NOT_BITWISE")
-            report["auto_rollback_attempts"].append(
-                {"probe": probes_used, "kind": "quick", "label": label, "active_switches": len(env_map), "environment": env_map, "status": st}
-            )
-            return ok
-
-        def run_conform_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool | None:
-            """Fast Gate-2b conformance probe (`bench.conformance` with `FINAL_EVALUATION=True`).
-            Returns `True`/`False` when supported by `bench.py`, or `None` if `bench.py` has no `conformance` gate."""
-            nonlocal probes_used
-            if probes_used >= MAX_STAGE_PROBES:
-                return False
-            cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"cprobe-{probes_used + 1:02d}")
-            out_c = Path(tempfile.mkdtemp(prefix="rollback-conform-", dir=str(logs)))
-            os.chown(out_c, *agent_ids(agent))
-            done = as_agent(
-                agent,
-                [str(python), "-c", CONFORM_PROBE, str(bench_py), str(cand), str(sw_p), str(out_c)],
-                cwd=str(ws_dir) if ws_dir.is_dir() else None,
-                env=probe_env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                timeout=1800,
-            )
-            kill_stray_agent_procs(agent)
-            try:
-                payload = json.loads(done.stdout.strip().splitlines()[-1])
-            except Exception:
-                payload = {"supported": True, "status": "ERROR", "stderr": (done.stderr or "")[-400:]}
-            if not payload.get("supported"):
-                shutil.rmtree(out_c, ignore_errors=True)
-                return None
-            probes_used += 1
-            st = payload.get("status")
-            ok = st == "PASS"
-            report["auto_rollback_attempts"].append(
-                {
-                    "probe": probes_used,
-                    "kind": "conformance",
-                    "label": label,
-                    "active_switches": len(env_map),
-                    "environment": env_map,
-                    "status": st,
-                    "verdict": payload.get("verdict"),
-                    "stage": payload.get("stage"),
-                }
-            )
-            return ok
-
-        def run_n1_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool:
-            """Statistical / trajectory N1 probe (`check --n1`, skipping 3x timing and record)."""
-            nonlocal probes_used
-            if n1_judge is None:
-                return run_quick_probe(tree_dir, env_map, label)
-            if probes_used >= MAX_STAGE_PROBES:
-                return False
-            probes_used += 1
-            cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"n1probe-{probes_used:02d}")
-            out_n = Path(tempfile.mkdtemp(prefix="rollback-n1-", dir=str(logs)))
-            os.chown(out_n, *agent_ids(agent))
-            n_chk, _nrc = n1_judge(cand, sw_p, out_n)
-            st = n_chk.get("status")
-            ok = st == "PASS"
-            report["auto_rollback_attempts"].append(
-                {"probe": probes_used, "kind": "n1", "label": label, "active_switches": len(env_map), "environment": env_map, "status": st}
-            )
-            return ok
 
         # Select stage-aware probe based on which gate rejected `stopped_check`:
         stage_probe_kind = "quick"
-        if stopped_stage == "conformance" or stopped_verdict == "nonconforming":
+        if is_conform_failure:
             stage_probe_kind = "conformance"
         elif stopped_stage in ("statistical", "trajectory") or stopped_verdict in ("different", "inconclusive", "suspicious"):
             stage_probe_kind = "n1" if n1_judge is not None else "quick"
+        elif stopped_stage in ("benefit", "layout", "mismatch"):
+            stage_probe_kind = "coloc_or_quick"
         report["selected_probe_kind"] = stage_probe_kind
 
         def run_stage_probe(tree_dir: Path, env_map: dict[str, str], label: str) -> bool:
+            nonlocal stage_probe_kind
             if stage_probe_kind == "conformance":
                 c_ok = run_conform_probe(tree_dir, env_map, label)
                 if c_ok is not None:
                     return c_ok
                 return run_n1_probe(tree_dir, env_map, label)
+            if stage_probe_kind in ("coloc", "coloc_or_quick"):
+                f_ok = run_coloc_probe(tree_dir, env_map, label)
+                if f_ok is not None:
+                    stage_probe_kind = "coloc"
+                    report["selected_probe_kind"] = "coloc"
+                    return f_ok
+                stage_probe_kind = "quick"
+                report["selected_probe_kind"] = "quick"
+                return run_quick_probe(tree_dir, env_map, label)
             if stage_probe_kind == "n1":
                 return run_n1_probe(tree_dir, env_map, label)
             return run_quick_probe(tree_dir, env_map, label)
 
         def run_final_candidate(tree_dir: Path, env_map: dict[str, str], kind: str, detail: dict) -> dict | None:
             nonlocal final_runs
-            if final_runs >= MAX_FINAL_ATTEMPTS:
+            if final_runs >= MAX_FINAL_ATTEMPTS or not has_time_for_final():
                 return None
             dig = digests(agent, python, bench_py, [tree_dir]).get(str(tree_dir))
             cur_env_dig = env_digest(candidate_env_p) if candidate_env_p.exists() else stopped_env_digest
@@ -940,12 +1245,12 @@ def try_fallback(
             cand, sw_p = _stage_candidate(agent, task, tree_dir, env_map, scratch, f"final-rb-{final_runs:02d}")
             out_f = Path(tempfile.mkdtemp(prefix="rollback-final-", dir=str(logs)))
             os.chown(out_f, *agent_ids(agent))
-            chk, rc = judge(cand, sw_p, out_f)
+            chk, rc = _timed_judge(cand, sw_p, out_f)
             # One automatic retry if timing window spread returned transient INVALID (host/compile warmup jitter)
-            if chk.get("status") == "INVALID":
+            if chk.get("status") == "INVALID" and has_time_for_final():
                 out_f2 = Path(tempfile.mkdtemp(prefix="rollback-final-retry-", dir=str(logs)))
                 os.chown(out_f2, *agent_ids(agent))
-                chk, rc = judge(cand, sw_p, out_f2)
+                chk, rc = _timed_judge(cand, sw_p, out_f2)
                 out_f = out_f2
             entry = {
                 "kind": kind,
@@ -980,13 +1285,30 @@ def try_fallback(
                     result = rescued
                     return result
 
+        stage2_kept_env: dict[str, str] | None = None
+        stage2_revoked: list[str] = []
+        need_revoke_all_fallback = False
+
         if clean_sw and final_runs < MAX_FINAL_ATTEMPTS:
             items = sorted(clean_sw.items())
             reproduced = False
             if stage_probe_kind in ("conformance", "n1"):
                 # `stopped_check` ALREADY failed conformance or statistical/trajectory on `clean_sw`!
                 reproduced = True
-            elif quick_judge is not None:
+            elif stage_probe_kind == "coloc_or_quick":
+                coloc_ok = run_coloc_probe(task_tree, clean_sw, "stopped_switches_coloc")
+                if coloc_ok is False:
+                    stage_probe_kind = "coloc"
+                    report["selected_probe_kind"] = "coloc"
+                    reproduced = True
+                elif coloc_ok is True:
+                    stage_probe_kind = "coloc"
+                    report["selected_probe_kind"] = "coloc"
+                else:
+                    stage_probe_kind = "quick"
+                    report["selected_probe_kind"] = "quick"
+
+            if not reproduced and stage_probe_kind == "quick" and quick_judge is not None:
                 if not run_quick_probe(task_tree, clean_sw, "stopped_switches_quick"):
                     reproduced = True
                 elif n1_judge is not None:
@@ -994,6 +1316,12 @@ def try_fallback(
                     stage_probe_kind = "n1"
                     report["selected_probe_kind"] = "n1 (escalated_after_quick_pass)"
                     if not run_n1_probe(task_tree, clean_sw, "stopped_switches_n1"):
+                        reproduced = True
+                if not reproduced:
+                    coloc_ok = run_coloc_probe(task_tree, clean_sw, "stopped_switches_coloc_escalated")
+                    if coloc_ok is False:
+                        stage_probe_kind = "coloc"
+                        report["selected_probe_kind"] = "coloc (escalated_after_quick_n1_pass)"
                         reproduced = True
 
             if reproduced:
@@ -1004,6 +1332,8 @@ def try_fallback(
                 )
                 if dd is not None:
                     kept_env, revoked_keys, dd_probes = dd
+                    stage2_kept_env = kept_env
+                    stage2_revoked = revoked_keys
                     rescued = run_final_candidate(
                         task_tree,
                         kept_env,
@@ -1018,37 +1348,15 @@ def try_fallback(
                     if rescued is not None:
                         result = rescued
                         return result
-                    # If `kept_env` still failed a later gate (e.g. passed conformance probe, then hit statistical/autotune
-                    # drift on a secondary switch) and `kept_env` was non-empty, try `switches={}` if tree has commits
-                    if kept_env and final_runs < MAX_FINAL_ATTEMPTS:
-                        rescued = run_final_candidate(
-                            task_tree,
-                            {},
-                            "switch_revoke_all",
-                            {
-                                "revoked_switches": sorted(clean_sw.keys()),
-                                "kept_switches": [],
-                                "note": "partial switch_revoke failed final gate; tested empty switches",
-                            },
-                        )
-                        if rescued is not None:
-                            result = rescued
-                            return result
-            elif quick_judge is not None:
-                rescued = run_final_candidate(
-                    task_tree,
-                    {},
-                    "switch_revoke_all",
-                    {"revoked_switches": sorted(clean_sw.keys()), "kept_switches": [], "note": "probes passed on stopped switches; tested empty switches"},
-                )
-                if rescued is not None:
-                    result = rescued
-                    return result
+                    if kept_env:
+                        need_revoke_all_fallback = True
+            elif quick_judge is not None or stage_probe_kind == "coloc":
+                need_revoke_all_fallback = True
 
         # ------------------------------------------------------------------
         # Stage 3: Quick/N1-Record & Git Commit History Rollback
         # ------------------------------------------------------------------
-        if final_runs < MAX_FINAL_ATTEMPTS:
+        if final_runs < MAX_FINAL_ATTEMPTS and has_time_for_final():
             q_records = [
                 (f, p, r)
                 for f, p, r in self_check_records(home=home, include_quick=True)
@@ -1072,11 +1380,30 @@ def try_fallback(
                             result = rescued
                             return result
 
-        if final_runs < MAX_FINAL_ATTEMPTS:
+        hist_trees: list[tuple[str, Path]] = []
+        if final_runs < MAX_FINAL_ATTEMPTS and has_time_for_final():
             hist_trees = _list_historical_trees(agent, task_tree, scratch, reference_commit=reference_commit)
             for how_label, h_tree in hist_trees:
-                if final_runs >= MAX_FINAL_ATTEMPTS or probes_used >= MAX_STAGE_PROBES:
+                if final_runs >= MAX_FINAL_ATTEMPTS or probes_used >= MAX_STAGE_PROBES or not has_time_for_final():
                     break
+                # If Stage 2 already isolated faulty switch(es) on the dirty working tree, test that isolated
+                # `stage2_kept_env` on clean `HEAD` / prior commit first (saving O(k log m) redundant probes).
+                if stage2_kept_env is not None and stage2_kept_env != clean_sw:
+                    if run_stage_probe(h_tree, stage2_kept_env, f"git_stage2_kept:{how_label}"):
+                        rescued = run_final_candidate(
+                            h_tree,
+                            stage2_kept_env,
+                            "git_commit_and_switch_revoke",
+                            {
+                                "from": how_label,
+                                "revoked_switches": stage2_revoked,
+                                "kept_switches": sorted(stage2_kept_env.keys()),
+                                "reused_stage2_ddmin": True,
+                            },
+                        )
+                        if rescued is not None:
+                            result = rescued
+                            return result
                 if run_stage_probe(h_tree, clean_sw, f"git:{how_label}"):
                     rescued = run_final_candidate(
                         h_tree,
@@ -1112,6 +1439,33 @@ def try_fallback(
                         if rescued is not None:
                             result = rescued
                             return result
+
+        # Last-resort fallback: empty switches (`{}`), preferring clean HEAD over a dirty working tree when available.
+        if need_revoke_all_fallback and clean_sw and final_runs < MAX_FINAL_ATTEMPTS and has_time_for_final():
+            base_tree = (
+                hist_trees[0][1]
+                if (hist_trees and hist_trees[0][0].startswith("clean HEAD"))
+                else task_tree
+            )
+            from_note = (
+                {"from": hist_trees[0][0]}
+                if (hist_trees and hist_trees[0][0].startswith("clean HEAD"))
+                else {}
+            )
+            rescued = run_final_candidate(
+                base_tree,
+                {},
+                "switch_revoke_all",
+                {
+                    "revoked_switches": sorted(clean_sw.keys()),
+                    "kept_switches": [],
+                    "note": "tested empty switches after partial switch/git rollback did not pass",
+                    **from_note,
+                },
+            )
+            if rescued is not None:
+                result = rescued
+                return result
 
         return result
     finally:

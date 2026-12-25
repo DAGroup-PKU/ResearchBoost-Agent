@@ -109,7 +109,7 @@ Requires Linux, Docker with NVIDIA GPU support, and the task’s
 
    ```bash
    PYTHONPATH=. harbor run -p tasks -i llava --env-file researchboost.env \
-     -a agents.claude_code_rba:ClaudeCodeRBA -m anthropic/claude-opus-4-6 \
+     -a agents.claude_code_npm:ClaudeCodeNpm -m anthropic/claude-opus-4-6 \
      --ak harness=rba --ak agent_timeout_sec=36000 -n 1
    ```
 

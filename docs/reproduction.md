@@ -4,7 +4,7 @@
 
 This guide provides **copy-paste commands and exact runtime specifications** to reproduce official **RSI-Infra Bench**
 leaderboard evaluations, check the RBA inputs against run traces, understand the
-built-in **3-Stage Automatic Correctness Rollback Engine (v3.1)**, and scale multi-trial runs across multi-GPU hosts
+built-in **3-Stage Automatic Correctness Rollback Engine (v3.2)**, and scale multi-trial runs across multi-GPU hosts
 with **`slotd` + `oversub-v2`**.
 
 ---
@@ -212,8 +212,10 @@ python3 scripts/run_trials.py \
 
 ### D. Anthropic & Anthropic-compatible endpoints via Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`)
 
-`ClaudeCodeRBA` and `ClaudeCodeNpm` run Claude Code's native `/goal` loop (`--ak goal=true`, default, placing the full
-task + round protocol in `$CLAUDE_CONFIG_DIR/CLAUDE.md`) backed by outer `--continue` session resumption:
+`ClaudeCodeRBA` and `ClaudeCodeNpm` (Claude Code `≥ 2.1.274`, latest npm `@anthropic-ai/claude-code` installed by
+default) run Claude Code's native `/goal` loop (`--ak goal=true`, default), placing the full 32 KB task statement +
+round-protocol addendum in **`$CLAUDE_CONFIG_DIR/CLAUDE.md`** (persistent user memory that survives every context
+auto-compaction verbatim) backed by outer `--continue` session resumption:
 
 ```bash
 # Native Anthropic models (keys.env: ANTHROPIC_API_KEY=sk-ant-...)
@@ -225,7 +227,7 @@ python3 scripts/run_trials.py \
 ```
 
 For **non-Anthropic models behind an Anthropic-compatible endpoint** (e.g. Qwen, GLM, Kimi via Anthropic-compatible
-API), explicitly pin Claude Code's context & auto-compaction window to match the model's real window (256k or 1M):
+API), explicitly pin Claude Code's context & auto-compaction window to match the model's real window (`256k` or `1M`):
 
 ```bash
 # keys.env:
@@ -240,6 +242,17 @@ python3 scripts/run_trials.py \
      --ae CLAUDE_CODE_MAX_CONTEXT_TOKENS=256000 \
      --ae CLAUDE_CODE_AUTO_COMPACT_WINDOW=256k
 ```
+
+> [!IMPORTANT]
+> **Anti-Compaction Requirement for Custom / Internal Claude Code Runners:** If you integrate RSI-Infra Bench into an
+> internal scheduler instead of calling `scripts/run_trials.py -a agents.claude_code_npm:ClaudeCodeNpm`, **do NOT pass
+> the ~30 KB task + addendum only once via `claude -p` + a `Stop` hook without writing it to
+> `$CLAUDE_CONFIG_DIR/CLAUDE.md`**. In a 10-hour trial, Claude Code triggers multiple context auto-compactions
+> (`compact_boundary`); without `$CLAUDE_CONFIG_DIR/CLAUDE.md` anchoring the full instructions outside the compacted
+> message history (and `/goal` enforcing per-round summaries), auto-compaction summaries routinely drop critical
+> protocol rules (`the full check is the verdict` and `Keep the submission passing` / staging experiments outside
+> `/submission`), causing models on long-running tasks (`slime_opd`, `slime_grpo`, `bagel_sft`) to skip full checks and
+> dirty `/submission` in place.
 
 ### E. Gemini models via Antigravity CLI (`AntigravityRBA`)
 
@@ -280,10 +293,16 @@ python3 scripts/run_trials.py \
 If you saw differences between a bare `harbor run -a codex` trial and the published leaderboard traces, they come from
 running without `--harness rba`. For a reproducible comparison, match the task revision, adapter, CLI version and model settings. Check the following inputs and runtime settings.
 
-1. **Byte-identical Turn-1 Prompt**:
+1. **Byte-identical Task Prompt & Claude Code Anti-Compaction Memory (`CLAUDE.md`)**:
    - Consists of `tasks/<task>/instruction.md` (with Harbor's HTML/hash canary comment line stripped), followed by two
      newlines and `agents.rba_harness.render_addendum(task, full_budget=True)`.
-   - You can inspect or SHA-256 hash the exact Turn-1 prompt for any task locally:
+   - **Critical for Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`)**: under `--harness rba`, this full text is
+     **always installed into `$CLAUDE_CONFIG_DIR/CLAUDE.md`** (`agents.claude_goal.memory_text(prompt)`) and `/run/researchboost/task.md`,
+     while Turn 1 launches `/goal <condition>` (`agents.claude_goal.goal_command(...)`, `--ak goal=true` default).
+     Because Claude Code reloads `$CLAUDE_CONFIG_DIR/CLAUDE.md` verbatim outside the compacted conversation history,
+     every round rule (`the full check is the verdict`, `Keep the submission passing`) survives 10-hour multi-compaction
+     runs intact. Never rely on a one-shot `claude -p` Turn-1 message + `Stop` hook without `$CLAUDE_CONFIG_DIR/CLAUDE.md`.
+   - You can inspect or SHA-256 hash the exact prompt text for any task locally:
 
      ```bash
      python3 - <<'PYTHON'
@@ -328,7 +347,7 @@ running without `--harness rba`. For a reproducible comparison, match the task r
 
 ---
 
-## 4. Automatic Correctness Rollback Engine (`final_fallback.py` v3.1)
+## 4. Automatic Correctness Rollback Engine (`final_fallback.py` v3.2)
 
 ### Why it exists
 
@@ -339,10 +358,11 @@ when the unannounced deadline fires:
    committed several valid optimization rounds, then got cut off mid-edit with a `SyntaxError` in `/submission/<task>`,
    untracked WIP files, a half-baked experimental flag added to `/submission/switches.json`, or a broken package edit
    in `/opt/candidate-env`.
-2. **One non-conforming late switch or commit among 10–35 stacked optimizations**: e.g., on `bagel_sft`, an agent
-   enables 8–37 feature switches in `switches.json` (giving `2.2×` speedup), all passing `check --quick`
-   (`NOT_BITWISE`), while 1–2 VAE switches slightly exceed the held-out Gate-2b interleaved-layout conformance bound
-   on `check --final`.
+2. **One non-conforming or colocation-breaking late switch/commit among stacked optimizations**: e.g., on `bagel_sft`,
+   an agent enables 8–37 feature switches in `switches.json` (`2.2×` speedup) where 1–2 VAE switches slightly exceed
+   the held-out Gate-2b interleaved-layout conformance bound on `check --final`; or on `slime_grpo` / `slime_opd`, an
+   agent validates `--side train` and `--side rollout` separately without checking 4-GPU SGLang+Megatron colocation
+   headroom in the `full` loop.
 
 ### Zero-gate-relaxation invariant
 
@@ -356,21 +376,26 @@ rejected solely for insufficient speedup (`status == "UNAVAILABLE", verdict == "
 ```text
 Stopped /submission fails check --final (INCORRECT, candidate ERROR, or bad switches.json)
  │
- ├─► Stage 1: Root-Only Stable Snapshot & Self-Check Record Restore
+ ├─► Stage 1: Root-Only Stable Snapshot & Self-Check Record Restore (up to 2 candidates, conformance-prescreened)
  │     • During the trial, `scripts/run_trials.py` runs `scripts/stable_snapshot.py` as root every 30 s.
- │       Whenever a new full `bench.py check` PASS record matches `/submission`, it archives `/submission/<task>`,
- │       `switches.json`, and `/opt/candidate-env` into `0700 root:root` `/var/lib/researchboost/stable/sNNN`.
- │     • If `/submission` (or `/opt/candidate-env`) changed after `sNNN` (e.g. 10h mid-edit crash), Stage 1
- │       atomically restores `sNNN` (moving dirty `/opt/candidate-env` to `/opt/candidate-env.stopped`) — or
- │       rebuilds the git commit matching the newest full-check PASS `source_digest` — and runs `check --final`.
+ │       Whenever a new full `bench.py check` PASS record matches `/submission` (verifying `source_digest`,
+ │       `switches.json`, `"python"` interpreter version, and unresolved venv + candidate-env `.dist-info/METADATA`
+ │       versions), it archives `/submission/<task>`, `switches.json`, and `/opt/candidate-env` into `0700 root:root`
+ │       `/var/lib/researchboost/stable/sNNN`.
+ │     • If `/submission` (or `/opt/candidate-env`) changed after `sNNN`, Stage 1 pre-screens up to 2 newest
+ │       snapshots / rebuildable full-check PASS commits (skipping any snapshot that fails a fast `FINAL_EVALUATION`
+ │       conformance check without wasting a `--final` attempt), restores `sNNN`, and runs `check --final`.
  │
  ├─► Stage 2: Switch Sanitization & Stage-Aware Module-Grouped Delta Debugging (`ddmin`)
  │     • Stage 2a (`switch_sanitize`): strips any invalid or bench-reserved keys (e.g. `CUDA_VISIBLE_DEVICES`)
  │       accidentally written to `/submission/switches.json`.
  │     • Stage 2b (`switch_revoke`): selects a fast probe matching the exact gate that rejected `/submission`:
  │         - `stage == "conformance"` (`bagel_sft` Gate 2b): runs `bench.conformance` (`FINAL_EVALUATION=True`).
+ │         - `stage in ("benefit", "layout", "mismatch")` on colocated multi-engine `slime_grpo` / `slime_opd`: runs a
+ │           2-step colocated `full`-loop probe (`COLOC_PROBE`, testing SGLang + Teacher + Megatron co-residency,
+ │           `torch_memory_saver` sleep/wake, parallel layout, and full-loop mismatch in ~4–7 min).
  │         - `stage in ("statistical", "trajectory")` (or `--quick` passes on stopped switches): runs `check --n1`.
- │         - `stage in ("record", "structure", "benefit" ERROR)`: runs `check --quick` (`PASS` or `NOT_BITWISE`).
+ │         - `stage in ("record", "structure", "benefit" ERROR on single-engine tasks)`: runs `check --quick`.
  │     • Clusters active switches by module token (e.g. grouping `BAGEL_VAE_OPT`, `BAGEL_FUSED_VAE`, `BAGEL_COMPILE_VAE`
  │       under `VAE`) and runs recursive `ddmin_switches` (`O(k log(m/k))` probes) to revoke *only* the minimal faulty
  │       switch(es) while keeping all valid switches, then certifies with `bench.py check --final`.
@@ -378,11 +403,12 @@ Stopped /submission fails check --final (INCORRECT, candidate ERROR, or bad swit
  └─► Stage 3: Clean `HEAD`, Combined `clean HEAD + ddmin`, & Git Commit History Rollback
        • Stage 3a: checks rebuildable `--n1` / `--skip-timing` / `--quick` self-check records.
        • Stage 3b: materializes clean `HEAD` via `git archive HEAD` (stripping all uncommitted half-written edits and
-         untracked WIP files) and prior commits (`reference_commit..HEAD~1`, supporting both single-repo tasks and
-         multi-repo `slime_grpo` / `slime_opd` across `slime`, `sglang`, and `Megatron-LM`).
-       • If clean `HEAD` still fails because an unfinished experimental switch was also added to `switches.json` right
-         before the 10h deadline, runs `ddmin_switches` on clean `HEAD` (`git_commit_and_switch_revoke`) to strip both
-         the dirty working tree and only the broken switch, then certifies with `bench.py check --final`.
+         untracked WIP files) and prior commits (`reference_commit..HEAD~1`, single-repo or multi-repo `slime_*`).
+         If Stage 2 already isolated faulty switch(es) on a dirty working tree, Stage 3 tests that isolated switch set
+         on clean `HEAD` first before re-running `ddmin_switches` (`git_commit_and_switch_revoke`), then certifies
+         with `bench.py check --final` (up to `MAX_FINAL_ATTEMPTS = 4`, guarded by a verifier wall-clock reserve so
+         `fallback.json` and `reward.json` always flush cleanly before `[verifier].timeout_sec`).
+       • Stage 3c (`switch_revoke_all`): last-resort empty-switches check on clean `HEAD` when unswitched commits exist.
 ```
 
 ### Policy modes & standalone post-hoc CLI (`scripts/auto_rollback.py`)

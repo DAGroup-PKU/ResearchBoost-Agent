@@ -343,6 +343,12 @@ class TestSlotdOversubSpec(unittest.TestCase):
             self.assertEqual((s2 / "mod.py").read_text(), "a = 2\n")
             self.assertEqual((s1 / "mod.py").read_text(), "a = 1\n")
 
+            # Verify ClaudeCodeRBA installs `$CLAUDE_CONFIG_DIR/CLAUDE.md` under `harness=rba` even when `goal=False`
+            import inspect
+            run_src = inspect.getsource(ClaudeCodeRBA.run)
+            self.assertIn('if self._rba_mode() == "rba":\n            # Always persist', run_src)
+            self.assertIn("await self._install_task_memory(environment, prompt)", run_src)
+
 
 if __name__ == "__main__":
     unittest.main()

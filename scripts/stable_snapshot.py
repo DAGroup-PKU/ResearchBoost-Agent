@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import pwd
+import re
 import shutil
 import stat
 import subprocess
@@ -38,7 +39,7 @@ MAX_DEPTH = 5
 SKIP_ENV = ("__pycache__",)
 
 DIGEST_PROBE = r"""
-import importlib.util, sys, tempfile
+import importlib.util, json, sys, tempfile
 from pathlib import Path
 bench_p = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(bench_p.parent))
@@ -46,7 +47,8 @@ s = importlib.util.spec_from_file_location('judge_bench', bench_p)
 m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 with tempfile.TemporaryDirectory(prefix='stable-digest-') as tmp:
     arg = m.trees_of(sys.argv[2]) if hasattr(m, 'trees_of') else sys.argv[2]
-    print(m.tree_digest(m.materialize(arg, Path(tmp) / 'tree')))
+    dig = m.tree_digest(m.materialize(arg, Path(tmp) / 'tree'))
+print(json.dumps({'digest': dig, 'python': sys.version.split()[0]}))
 """
 
 
@@ -185,12 +187,115 @@ def copy_env(src: Path, dest: Path, prev: Path | None) -> tuple[int, int]:
     return n_copy, n_link
 
 
-def env_versions(root: Path) -> dict[str, str]:
-    out = {}
-    for di in Path(root).glob("lib*/python*/site-packages/*.dist-info"):
-        name, _, ver = di.name[: -len(".dist-info")].partition("-")
-        out[name.lower().replace("-", "_")] = ver
+def _pyvenv_cfg(root: Path) -> dict[str, str]:
+    cfg_p = Path(root) / "pyvenv.cfg"
+    if not cfg_p.is_file():
+        return {}
+    out: dict[str, str] = {}
+    try:
+        for line in cfg_p.read_text(errors="replace").splitlines():
+            if "=" in line:
+                k, _, v = line.partition("=")
+                out[k.strip().lower()] = v.strip()
+    except OSError:
+        pass
     return out
+
+
+def _include_system_site(root: Path) -> bool:
+    return _pyvenv_cfg(root).get("include-system-site-packages", "").lower() == "true"
+
+
+def _pyvenv_python_version(root: Path) -> str | None:
+    cfg = _pyvenv_cfg(root)
+    for key in ("version", "version_info"):
+        raw = cfg.get(key, "")
+        m = re.match(r"(\d+\.\d+\.\d+)", raw)
+        if m:
+            return m.group(1)
+    return None
+
+
+def _read_metadata_name_version(meta_file: Path) -> tuple[str | None, str | None]:
+    name = ver = None
+    try:
+        with meta_file.open("r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if not line.strip():
+                    break
+                low = line.lower()
+                if low.startswith("name:") and name is None:
+                    name = line.partition(":")[2].strip()
+                elif low.startswith("version:") and ver is None:
+                    ver = line.partition(":")[2].strip()
+                if name is not None and ver is not None:
+                    break
+    except OSError:
+        pass
+    return name, ver
+
+
+def env_versions(root: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    root_p = Path(root)
+    if not root_p.is_dir():
+        return out
+    patterns = (
+        "lib*/python*/site-packages/*.dist-info",
+        "lib*/python*/dist-packages/*.dist-info",
+        "lib/python3/dist-packages/*.dist-info",
+        "lib*/python*/site-packages/*.egg-info",
+        "lib*/python*/dist-packages/*.egg-info",
+        "lib/python3/dist-packages/*.egg-info",
+    )
+    for pat in patterns:
+        for di in root_p.glob(pat):
+            suffix = ".dist-info" if di.name.endswith(".dist-info") else ".egg-info"
+            stem = di.name[: -len(suffix)]
+            fb_name, _, fb_ver = stem.partition("-")
+            fb_ver = fb_ver.partition("-py")[0] if suffix == ".egg-info" and "-py" in fb_ver else fb_ver
+            meta_name = meta_ver = None
+            if di.is_dir():
+                for mf in ("METADATA", "PKG-INFO"):
+                    mp = di / mf
+                    if mp.is_file():
+                        meta_name, meta_ver = _read_metadata_name_version(mp)
+                        break
+            elif di.is_file() and suffix == ".egg-info":
+                meta_name, meta_ver = _read_metadata_name_version(di)
+            pkg_name = meta_name or fb_name
+            pkg_ver = meta_ver or fb_ver
+            if pkg_name and pkg_ver:
+                norm = pkg_name.lower().replace("-", "_").replace(".", "_")
+                out[norm] = pkg_ver
+                out[pkg_name.lower().replace("-", "_")] = pkg_ver
+    return out
+
+
+def effective_env_versions(cand_root: Path, base_python: str | Path, probed_py_ver: str | None = None) -> dict[str, str]:
+    """Build effective package + interpreter version map matching `bench.py`'s `library_versions.candidate` without
+    executing any candidate code, keeping unresolved venv prefixes (e.g. `/opt/bagel-env/bin/python -> /usr/bin/...`)."""
+    base_py = Path(base_python)
+    base_have: dict[str, str] = {}
+    if base_py.is_absolute():
+        # Do NOT call `.resolve()` on `base_py` before taking `.parent.parent`: venv binaries are symlinks to
+        # `/usr/bin/python3.x`, so `.resolve().parents[1]` would jump to `/usr` and miss `<venv>/lib/.../site-packages`.
+        base_root = base_py.parent.parent
+        sys_have: dict[str, str] = {}
+        if base_root in (Path("/usr"), Path("/usr/local")) or _include_system_site(base_root):
+            for sr in (Path("/usr"), Path("/usr/local"), base_py.resolve().parent.parent):
+                sys_have.update(env_versions(sr))
+        base_have = {**sys_have, **env_versions(base_root)}
+    have = env_versions(cand_root)
+    eff = {**base_have, **have}
+    py_ver = (
+        _pyvenv_python_version(cand_root)
+        or (_pyvenv_python_version(base_py.parent.parent) if base_py.is_absolute() else None)
+        or probed_py_ver
+    )
+    if py_ver:
+        eff["python"] = py_ver
+    return eff
 
 
 def main(argv=None) -> None:
@@ -252,7 +357,16 @@ def main(argv=None) -> None:
             text=True,
             timeout=3600,
         )
-        tree_digest = got.stdout.strip().splitlines()[-1] if got.returncode == 0 and got.stdout.strip() else None
+        tree_digest = None
+        probed_py_ver = None
+        if got.returncode == 0 and got.stdout.strip():
+            last_line = got.stdout.strip().splitlines()[-1]
+            try:
+                probe_obj = json.loads(last_line)
+                tree_digest = probe_obj.get("digest")
+                probed_py_ver = probe_obj.get("python")
+            except ValueError:
+                tree_digest = last_line
         meta["tree_digest"] = tree_digest
         if tree_digest != rec["source_digest"]:
             problems.append("tree digest %s, the record checked %s" % ((tree_digest or got.stderr[-200:])[:16], rec["source_digest"][:16]))
@@ -264,12 +378,13 @@ def main(argv=None) -> None:
         if sw_env != {str(k): str(v) for k, v in rec_env.items()}:
             problems.append("switches.json changed after the check")
         want = ((rec.get("performance") or {}).get("library_versions") or {}).get("candidate") or {}
-        have = env_versions(tmp / "candidate-env")
-        base_have = env_versions(Path(py).resolve().parents[1]) if Path(py).is_absolute() else {}
-        eff_have = {**base_have, **have}
+        eff_have = effective_env_versions(tmp / "candidate-env", py, probed_py_ver=probed_py_ver)
         for name, ver in want.items():
             k = name.lower().replace("-", "_")
-            if eff_have and (k not in eff_have or eff_have[k] != ver):
+            if ver is None:
+                if k in eff_have:
+                    problems.append("candidate environment has %s %s, the check ran absent" % (name, eff_have[k]))
+            elif eff_have and (k not in eff_have or eff_have[k] != ver):
                 problems.append("candidate environment has %s %s, the check ran %s" % (name, eff_have.get(k, "absent"), ver))
         src_env_digest = env_digest(CAND_ENV) if CAND_ENV.exists() else "absent"
         meta["env_digest"] = env_digest(tmp / "candidate-env")

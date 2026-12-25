@@ -7,14 +7,15 @@ Install, credentials, command line, logs and the trajectory are Harbor's ClaudeC
 
 - the deadline, kept by the harness for its stop rules and not shown to Claude Code, in both modes;
 - `--ak harness=rba` (default): the round protocol appended to the task statement and the skill cards in
-  /opt/researchboost/skills (plain files named in the prompt, not Claude Code's own skill directory), run in Claude
-  Code's native `/goal` mode (`--ak goal=true`, default; agents/claude_goal.py): the task goes into the user memory
-  `$CLAUDE_CONFIG_DIR/CLAUDE.md`, the first prompt is `/goal <condition>`, and Claude Code keeps taking turns until
-  its evaluator judges the condition met. The harness's continuation stays as the fallback: when the claude process
-  returns while enough time remains, Harbor's own resume path runs `claude --continue --print` in the same working
-  and configuration directories, with the fixed continuation message when the goal is still active (Claude Code
-  restores it) and with `/goal <condition>` again when it was met, judged impossible or cleared. `--ak goal=false`:
-  the task statement as the prompt and the harness's continuation only;
+  /opt/researchboost/skills (plain files named in the prompt, not Claude Code's own skill directory), always written
+  into Claude Code's persistent user memory `$CLAUDE_CONFIG_DIR/CLAUDE.md` (surviving every context auto-compaction) and
+  run in Claude Code's native `/goal` mode (`--ak goal=true`, default; agents/claude_goal.py): the first prompt is
+  `/goal <condition>`, and Claude Code keeps taking turns until its evaluator judges the condition met. The harness's
+  continuation stays as the fallback: when the claude process returns while enough time remains, Harbor's own resume
+  path runs `claude --continue --print` in the same working and configuration directories, with the fixed continuation
+  message when the goal is still active (Claude Code restores it) and with `/goal <condition>` again when it was met,
+  judged impossible or cleared. `--ak goal=false`: keeps `$CLAUDE_CONFIG_DIR/CLAUDE.md` installed against compaction
+  while sending the task statement as the first prompt and using the harness's continuation only;
 - `--ak harness=none`: Harbor's claude-code unchanged (one run);
 
 Each turn's stream-json output is kept: earlier turns as claude-code.turn-NN.txt, the last one as claude-code.txt
@@ -224,8 +225,11 @@ class ClaudeCodeRBA(RBAHarnessMixin, ClaudeCode):
             if note:
                 self._rba_notes.append(note)
             self._goal_off = not supported
-        if self._goal_mode():
+        if self._rba_mode() == "rba":
+            # Always persist the full task + round-protocol addendum in `$CLAUDE_CONFIG_DIR/CLAUDE.md` (even when
+            # `goal=false` or `/goal` is unavailable) so context auto-compaction never summarizes away protocol rules.
             await self._install_task_memory(environment, prompt)
+        if self._goal_mode():
             first = claude_goal.goal_command(self.options.continue_threshold_min, self.options.no_headroom_stop == 0)
 
         async def run_turn(text: str, resume: bool) -> rba_harness.TurnOutcome:

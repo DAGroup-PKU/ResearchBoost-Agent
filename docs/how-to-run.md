@@ -57,9 +57,11 @@ wrapper while keeping each agent's own native tool loop:
      budget remains, the harness automatically resumes **the same agent session** (`claude --continue`,
      `codex exec resume --last`, `kimi -S <id>`, `agy --conversation <id>`, `dsh --session-id <id>`) with a fixed
      continuation prompt (`no_headroom_stop=0`, up to 500 continuations).
-   - For Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`), `--ak goal=true` (default, requires Claude Code ≥ 2.1.274)
-     also places the full task + addendum into `$CLAUDE_CONFIG_DIR/CLAUDE.md` and drives Claude Code's native `/goal`
-     loop with outer `--continue` fallback.
+   - For Claude Code (`ClaudeCodeRBA` / `ClaudeCodeNpm`), `--harness rba` always writes the full task + addendum into
+     `$CLAUDE_CONFIG_DIR/CLAUDE.md` (persistent user memory that is never erased by context auto-compaction), and
+     `--ak goal=true` (default, requires Claude Code ≥ 2.1.274) drives Claude Code's native `/goal` loop with outer
+     `--continue` fallback. Do not replace `$CLAUDE_CONFIG_DIR/CLAUDE.md` + `/goal` with a one-off `claude -p` prompt
+     and a `Stop` hook, or post-compaction summaries will drop full-check and clean-submission rules.
 4. **Long-context compaction, API-error pause credit & credential isolation**:
    - **OpenAI-compatible endpoints in Codex** (`OPENAI_BASE_URL` not pointing to `api.openai.com`, e.g. DeepSeek,
      MiniMax, Hunyuan, StepFun): `CodexRBA` automatically routes the model through a custom `openai-compatible`
@@ -114,27 +116,30 @@ the hidden deadline:
 
 Every task's verifier (`tasks/<task>/tests/verify.py` + `final_fallback.py`) and `scripts/run_trials.py` include a
 built-in, **zero-gate-relaxation** 3-stage Automatic Correctness Rollback engine (`RESEARCHBOOST_AUTO_ROLLBACK=auto`,
-enabled by default; full walkthrough in [docs/reproduction.md §4](reproduction.md#4-automatic-correctness-rollback-engine-final_fallbackpy-v31)):
+enabled by default; full walkthrough in [docs/reproduction.md §4](reproduction.md#4-automatic-correctness-rollback-engine-final_fallbackpy-v32)):
 
 1. **In-trial root-only stable snapshots (`scripts/stable_snapshot.py`)**: `scripts/run_trials.py` snapshots
    `/submission/<task>`, `/submission/switches.json`, and `/opt/candidate-env` into `/var/lib/researchboost/stable/sNNN`
    (`0700`, root-only) every 30 s whenever a new full `check` by the agent passes (`PASS`). If an untested stopped
-   submission fails final verification (e.g. a 10h mid-edit crash or broken `/opt/candidate-env`), Stage 1 restores
-   `sNNN` or rebuilds the newest full-check `PASS` commit.
+   submission fails final verification (e.g. a 10h mid-edit crash or broken `/opt/candidate-env`), Stage 1 pre-screens
+   and restores up to 2 newest snapshots or rebuildable full-check `PASS` commits.
 2. **Switch sanitization & stage-aware module-grouped Delta Debugging (`ddmin`)**: if `/submission` fails
    **correctness** (`INCORRECT`, candidate `ERROR`, or invalid `switches.json` — never `UNAVAILABLE / no_benefit`) and
    `switches.json` activates feature flags, Stage 2 strips any reserved keys (`switch_sanitize`), automatically selects
    a fast probe matching the failing gate (Gate-2b `conformance` probe with `FINAL_EVALUATION=True` when
-   `stage == "conformance"`, `bench.py check --n1` when `stage in ("statistical", "trajectory")` or when `--quick`
-   passes on stopped switches, else `bench.py check --quick` accepting `PASS` / `NOT_BITWISE`), clusters switches by
-   module prefix (`VAE_*`, `COMPILE_*`, `FSDP_*`, etc.), and runs recursive `ddmin` to isolate and revoke *only* the
-   culprit switch(es) while preserving all valid optimizations, certifying the result with `bench.py check --final`.
+   `stage == "conformance"`, 2-step colocated `full`-loop probe on multi-engine `slime_grpo` / `slime_opd` when
+   `stage in ("benefit", "layout", "mismatch")`, `bench.py check --n1` when `stage in ("statistical", "trajectory")` or
+   when `--quick` passes on stopped switches, else `bench.py check --quick` accepting `PASS` / `NOT_BITWISE`), clusters
+   switches by module prefix (`VAE_*`, `COMPILE_*`, `FSDP_*`, etc.), and runs recursive `ddmin` to isolate and revoke
+   *only* the culprit switch(es) while preserving all valid optimizations, certifying the result with
+   `bench.py check --final`.
 3. **Clean `HEAD`, combined `clean HEAD + ddmin`, & git commit history rollback**: if an unswitched source commit,
    untracked WIP file, or half-written uncommitted edit at the 10-hour deadline broke correctness, Stage 3 exports
-   clean `HEAD` via `git archive HEAD` (discarding all uncommitted dirty edits and untracked files — and automatically
-   running `ddmin` on clean `HEAD` if an unfinished experimental switch was also added to `switches.json` right before
-   the deadline) and walks prior round commits (`reference_commit..HEAD~1`, single-repo or multi-repo `slime_*`),
-   certifying the newest passing state with `bench.py check --final`.
+   clean `HEAD` via `git archive HEAD` (discarding all uncommitted dirty edits and untracked files — reusing any
+   Stage-2 `ddmin` switch isolation first or running `ddmin` on clean `HEAD` if an unfinished experimental switch was
+   also added to `switches.json` right before the deadline) and walks prior round commits (`reference_commit..HEAD~1`,
+   single-repo or multi-repo `slime_*`), certifying the newest passing state with `bench.py check --final` within a
+   verifier wall-clock timeout reserve.
 
 Every rolled-back candidate **must still pass the unmodified `bench.py check --final`** (`status == "PASS"`,
 `bitwise` or `equivalent`, full `ref → cand → ref` timing benefit). When rollback rescues a run, the original failed

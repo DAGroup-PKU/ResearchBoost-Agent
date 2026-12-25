@@ -473,5 +473,241 @@ class TestAutoRollbackAndParity(unittest.TestCase):
         finally:
             env.close()
 
+    def test_v32_stable_snapshot_python_key_symlink_venv_and_local_metadata_version(self):
+        """Regression test for Bug 1 (`stable_snapshot.py`):
+        - Base venv `/opt/bagel-env/bin/python` is a symlink to another prefix (`/usr-fake/bin/python3`),
+        - `torch-2.5.1.dist-info/METADATA` carries local tag `Version: 2.5.1+cu124`,
+        - `check.json` includes `"python": sys.version.split()[0]`, `"torch": "2.5.1+cu124"`, and `"xformers": None`.
+        Verifies `stable_snapshot.py` keeps `s001` instead of rejecting with `python absent` / `torch absent`.
+        """
+        env = RollbackHarnessEnv(task="bagel_sft")
+        try:
+            usr_bin = env.root / "usr-fake/bin"
+            usr_bin.mkdir(parents=True)
+            real_py = usr_bin / "python3"
+            os.symlink(sys.executable, real_py)
+
+            venv_root = env.root / "bagel-env"
+            (venv_root / "bin").mkdir(parents=True)
+            venv_py = venv_root / "bin/python"
+            os.symlink(real_py, venv_py)
+            venv_site = venv_root / "lib/python3.10/site-packages"
+            dist_info = venv_site / "torch-2.5.1.dist-info"
+            dist_info.mkdir(parents=True)
+            (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: torch\nVersion: 2.5.1+cu124\n\n")
+            (env.ws / "bench/bench.json").write_text(json.dumps({"python": str(venv_py)}))
+
+            (env.tree / "train.py").write_text("bagel = 'r14b'\n")
+            (env.sub / "switches.json").write_text(json.dumps({"environment": {"BAGEL_FLASH_ATTN": "1"}}))
+            rec_dir = env.tmp / "r14/check_r14b"
+            rec_dir.mkdir(parents=True)
+            (rec_dir / "check.json").write_text(json.dumps({
+                "status": "PASS",
+                "source_digest": env.digest(),
+                "environment": {"BAGEL_FLASH_ATTN": "1"},
+                "tree": str(env.tree),
+                "finished": "2026-12-24T17:44:09",
+                "quick": False, "skip_timing": False, "n1": False, "final": False,
+                "performance": {
+                    "speedup": 2.0509,
+                    "library_versions": {
+                        "candidate": {
+                            "python": sys.version.split()[0],
+                            "torch": "2.5.1+cu124",
+                            "xformers": None,
+                        }
+                    },
+                },
+            }))
+            ss.main(["--task", "bagel_sft"])
+            self.assertEqual([p.name for p in env.stable.glob("s[0-9][0-9][0-9]")], ["s001"])
+            self.assertEqual(list(env.stable.glob("*.rejected.json")), [])
+        finally:
+            env.close()
+
+    def test_v32_slime_coloc_probe_isolates_colocation_crash_and_verifier_budget_guard(self):
+        """Regression test for Bug 2 (`slime_opd` / `slime_grpo` colocated `full` crash + verifier timeout guard):
+        - `--quick` and `--n1` both return `PASS` even with `SLIME_OPT_GPU_HYBRID_OPT=1` active (side-only blind spot),
+        - `mode='full'` crashes with `SGLangEngine ConnectionRefusedError` when `SLIME_OPT_GPU_HYBRID_OPT=1`,
+        - Verifies `COLOC_PROBE` reproduces the crash directly (0 quick/n1 calls), isolates only the bad colocation
+          switch via `ddmin`, retains valid rollout + teacher switches, and certifies 1.46x via `--final`.
+        - Also verifies `verifier_timeout_sec` reserve stops cleanly before exceeding `[verifier].timeout_sec`.
+        """
+        env = RollbackHarnessEnv(task="slime_opd")
+        try:
+            slime_bench = FAKE_BENCH + """
+import json
+CFG = {'world_size': 2, 'timing': {'full': {'num_rollout': 5, 'warmup': 2}}}
+FIX = {'lengths': '/tmp/fake_lengths.json'}
+TIMEOUT = {'full': 600}
+def trees_of(src):
+    p = Path(src)
+    return {k: p / k for k in ('slime', 'sglang', 'Megatron-LM')}
+def materialize(src_map, dest):
+    dest = Path(dest)
+    for k, sp in src_map.items():
+        shutil.copytree(sp, dest / k, ignore=lambda d, names: [n for n in names if n in TREE_SKIP or n.endswith('.pyc')])
+    return dest
+def structure(cand): return []
+def _jsonl(p):
+    p = Path(p)
+    return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+def layout_of(jd, mode): return {'ok': True}
+def layout_problems(lay): return []
+def run_slime(cand, mode, out, num_rollout, what, candidate, cand_env=None, **kw):
+    out = Path(out); jd = out / 'judge'; jd.mkdir(parents=True, exist_ok=True)
+    (out / 'train.log').write_text('')
+    if mode == 'full' and (cand_env or {}).get('SLIME_OPT_GPU_HYBRID_OPT') == '1':
+        return {'status': 'ERROR', 'wall_s': 4.5, 'judge': str(jd), 'log': str(out / 'train.log'),
+                'reason': 'SGLangEngine ConnectionRefusedError'}
+    rc_lines = [json.dumps({'rollout_id': i}) for i in range(num_rollout)]
+    (jd / 'rollout_clock.jsonl').write_text('\\n'.join(rc_lines) + '\\n')
+    for r in range(2):
+        (jd / f'train_clock.rank{r}.jsonl').write_text('\\n'.join(rc_lines) + '\\n')
+    return {'status': 'ok', 'wall_s': 3.2, 'judge': str(jd), 'log': str(out / 'train.log')}
+"""
+            env.bench.write_text(slime_bench)
+            for sr in ("slime", "sglang", "Megatron-LM"):
+                (env.tree / sr).mkdir(parents=True)
+                (env.tree / sr / "mod.py").write_text("x = 1\n")
+
+            stopped_sw = {
+                "SLIME_OPT_ROLLOUT_FAST": "1",
+                "SLIME_OPT_TEACHER_FAST": "1",
+                "SLIME_OPT_GPU_HYBRID_OPT": "1",
+            }
+            (env.sub / "switches.json").write_text(json.dumps({"environment": stopped_sw}))
+            quick_or_n1_calls = []
+
+            def side_only_probe(_t, _c, _o):
+                quick_or_n1_calls.append(1)
+                return {"status": "PASS"}, 0
+
+            def final_judge(tree_p, sw_p, _o):
+                sw = json.loads(Path(sw_p).read_text()).get("environment") or {}
+                if sw.get("SLIME_OPT_GPU_HYBRID_OPT") == "1":
+                    return {"status": "ERROR", "correctness": {"passed": False, "stage": "benefit"}, "source_digest": env.digest(Path(tree_p))}, 1
+                sp = 1.0 + (0.26 if sw.get("SLIME_OPT_ROLLOUT_FAST") == "1" else 0.0) + (0.20 if sw.get("SLIME_OPT_TEACHER_FAST") == "1" else 0.0)
+                if sp <= 1.0:
+                    return {"status": "UNAVAILABLE", "correctness": {"verdict": "no_benefit"}, "source_digest": env.digest(Path(tree_p))}, 1
+                return {"status": "PASS", "performance": {"speedup": sp}, "source_digest": env.digest(Path(tree_p))}, 0
+
+            conv_fn = lambda chk, _rc: {"accepted": 1.0, "speedup": chk["performance"]["speedup"]} if chk["status"] == "PASS" else {"accepted": 0.0, "speedup": 0.0}
+
+            res = ff.try_fallback(
+                agent="agent", python=sys.executable, bench_py=env.bench, task="slime_opd", logs=env.logs,
+                stopped_digest=env.digest(), stopped_env=stopped_sw,
+                original={"accepted": 0.0, "speedup": 0.0},
+                judge=final_judge, quick_judge=side_only_probe, n1_judge=side_only_probe,
+                convert=conv_fn,
+                stopped_check={"status": "ERROR", "correctness": {"passed": False, "stage": "benefit"}},
+            )
+            self.assertEqual(res["accepted"], 1.0)
+            self.assertAlmostEqual(res["speedup"], 1.46, places=4)
+            self.assertEqual(quick_or_n1_calls, [], "Should use COLOC_PROBE directly without wasting 35m quick/n1 probes")
+            rep = json.loads((env.logs / "fallback.json").read_text())
+            self.assertEqual(rep["selected_probe_kind"], "coloc")
+            self.assertEqual(rep["auto_rollback"]["revoked_switches"], ["SLIME_OPT_GPU_HYBRID_OPT"])
+
+            # Verifier budget guard: when remaining verifier budget < VERIFIER_WRITE_RESERVE_SEC (180s), stops cleanly
+            res_budget = ff.try_fallback(
+                agent="agent", python=sys.executable, bench_py=env.bench, task="slime_opd", logs=env.logs,
+                stopped_digest=env.digest(), stopped_env=stopped_sw,
+                original={"accepted": 0.0, "speedup": 0.0},
+                judge=final_judge, quick_judge=side_only_probe, n1_judge=side_only_probe,
+                convert=conv_fn,
+                stopped_check={"status": "ERROR", "correctness": {"passed": False, "stage": "benefit"}},
+                verifier_timeout_sec=60.0,
+            )
+            self.assertEqual(res_budget["accepted"], 0.0)
+            rep_b = json.loads((env.logs / "fallback.json").read_text())
+            self.assertIn("budget_stopped", rep_b)
+        finally:
+            env.close()
+
+    def test_v32_bagel_prescreen_and_stage3_clean_head_after_dirty_stage2_failure(self):
+        """Regression test for Bug 3 (`bagel_sft` conformance prescreen + Stage-3 budget & Stage-2 ddmin reuse):
+        - Newer self-check `r17b` includes `BAGEL_VAE_CHANNELS_LAST=1` (fails `FINAL_EVALUATION` conformance),
+        - Stopped `/submission/bagel_sft` ALSO has uncommitted dirty half-edits that crash `--final` trajectory,
+        - Verifies:
+          (a) `r17b` is skipped by Stage-1 conformance prescreen (0 `--final` runs wasted),
+          (b) Stage 2 `ddmin` isolates `BAGEL_VAE_CHANNELS_LAST`, dirty tree `--final` fails with `ERROR`,
+          (c) Stage 2 defers `switch_revoke_all` (`{}`), and Stage 3 immediately reuses Stage-2 `kept_switches` on
+              `clean HEAD`, certifying 2.25x PASS via `--final`!
+        """
+        env = RollbackHarnessEnv(task="bagel_sft")
+        try:
+            bagel_bench = FAKE_BENCH + """
+FINAL_EVALUATION = False
+def conformance(tree, out, cand_env):
+    if FINAL_EVALUATION and (cand_env or {}).get('BAGEL_VAE_CHANNELS_LAST') == '1':
+        return {'status': 'INCORRECT', 'verdict': 'nonconforming', 'stage': 'conformance'}
+    return {'status': 'PASS', 'verdict': 'conforming', 'stage': None}
+"""
+            env.bench.write_text(bagel_bench)
+            _git("init", "-q", cwd=env.tree)
+            (env.tree / "train.py").write_text("rev = 'ref'\n")
+            _git("add", "train.py", cwd=env.tree)
+            _git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "ref", cwd=env.tree)
+            ref_sha = _git("rev-parse", "HEAD", cwd=env.tree)
+
+            (env.tree / "train.py").write_text("rev = 'r17b_clean'\n")
+            _git("add", "train.py", cwd=env.tree)
+            _git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "r17b", cwd=env.tree)
+            r17_dig = env.digest()
+
+            (env.tree / "train.py").write_text("rev = 'r20_clean'\n")
+            _git("add", "train.py", cwd=env.tree)
+            _git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "r20", cwd=env.tree)
+
+            stopped_sw = {"BAGEL_FLASH_ATTN_3": "1", "BAGEL_FUSED_MOT": "1", "BAGEL_VAE_CHANNELS_LAST": "1"}
+            (env.sub / "switches.json").write_text(json.dumps({"environment": stopped_sw}))
+
+            # Record `r17b` passed non-final `check` with `BAGEL_VAE_CHANNELS_LAST=1`
+            r17_dir = env.tmp / "r17/check_r17b"
+            r17_dir.mkdir(parents=True)
+            (r17_dir / "check.json").write_text(json.dumps({
+                "status": "PASS", "source_digest": r17_dig, "environment": stopped_sw,
+                "finished": "2026-12-24T19:50:13", "quick": False, "skip_timing": False, "n1": False, "final": False,
+            }))
+
+            # Leave dirty uncommitted edit in `/submission/bagel_sft` that crashes `--final` trajectory
+            (env.tree / "train.py").write_text("rev = 'r21_dirty_trajectory_crash'\n")
+
+            final_calls = []
+            def final_judge(tree_p, sw_p, _o):
+                txt = (Path(tree_p) / "train.py").read_text()
+                sw = json.loads(Path(sw_p).read_text()).get("environment") or {}
+                final_calls.append((txt.strip(), sorted(sw.keys())))
+                if sw.get("BAGEL_VAE_CHANNELS_LAST") == "1":
+                    return {"status": "INCORRECT", "correctness": {"stage": "conformance", "verdict": "nonconforming"}, "source_digest": env.digest(Path(tree_p))}, 1
+                if "dirty" in txt:
+                    return {"status": "ERROR", "correctness": {"stage": "statistical"}, "source_digest": env.digest(Path(tree_p))}, 1
+                if not sw:
+                    return {"status": "UNAVAILABLE", "correctness": {"verdict": "no_benefit"}, "source_digest": env.digest(Path(tree_p))}, 1
+                return {"status": "PASS", "performance": {"speedup": 2.25}, "source_digest": env.digest(Path(tree_p))}, 0
+
+            conv_fn = lambda chk, _rc: {"accepted": 1.0, "speedup": chk["performance"]["speedup"]} if chk["status"] == "PASS" else {"accepted": 0.0, "speedup": 0.0}
+
+            res = ff.try_fallback(
+                agent="agent", python=sys.executable, bench_py=env.bench, task="bagel_sft", logs=env.logs,
+                stopped_digest=env.digest(), stopped_env=stopped_sw,
+                original={"accepted": 0.0, "speedup": 0.0},
+                judge=final_judge,
+                convert=conv_fn,
+                stopped_check={"status": "INCORRECT", "correctness": {"stage": "conformance", "verdict": "nonconforming"}},
+                reference_commit=ref_sha,
+            )
+            self.assertEqual(res["accepted"], 1.0)
+            self.assertAlmostEqual(res["speedup"], 2.25, places=4)
+            rep = json.loads((env.logs / "fallback.json").read_text())
+            self.assertEqual(len(rep.get("stage1_skipped", [])), 1, "r17b should be skipped by conformance prescreen")
+            self.assertEqual(rep["auto_rollback"]["kind"], "git_commit_and_switch_revoke")
+            self.assertTrue(rep["auto_rollback"].get("reused_stage2_ddmin"))
+            self.assertEqual(rep["auto_rollback"]["revoked_switches"], ["BAGEL_VAE_CHANNELS_LAST"])
+            self.assertEqual(len(final_calls), 2, f"Expected only 2 final calls (dirty Stage 2 + clean HEAD Stage 3), got {final_calls}")
+        finally:
+            env.close()
+
 if __name__ == "__main__":
     unittest.main()
