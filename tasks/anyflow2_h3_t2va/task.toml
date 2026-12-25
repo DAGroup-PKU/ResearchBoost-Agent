@@ -1,0 +1,36 @@
+schema_version = "1.3"
+artifacts = ["/submission/anyflow2_h3_t2va", "/submission/switches.json", "/opt/candidate-env"]
+
+[task]
+name = "researchboost/anyflow2_h3_t2va"
+description = "End-to-end system optimization of NVlabs AnyFlow 2.0 data-free bidirectional audio-video flow-map distributional trajectory distillation (D-step -> G-step, 4-step stateful rollout carry, 128-basis curvature heads, regression mirror, FP64 DMD surrogate loss) for MiniMax-H3 (33B dense audio-video DiT, single shared frozen BF16 base under FSDP2 + dual FP32 rank-256 LoRA adapters for generator and discriminator) on 2 x H100 GPUs."
+
+[agent]
+# 10 hours default agent budget (override with --hours / --agent-timeout-multiplier).
+timeout_sec = 36000
+user = "agent"
+# Internet access during agent phase; /opt/researchboost/no_credentials.py verifies no host credentials enter the container.
+network_mode = "public"
+
+[environment]
+workdir = "/submission/anyflow2_h3_t2va"
+gpus = 2
+gpu_types = ["H100"]
+cpus = 24
+memory_mb = 262144
+storage_mb = 262144
+build_timeout_sec = 5400
+
+[environment.healthcheck]
+command = "test -f /run/researchboost-ready"
+interval_sec = 10
+timeout_sec = 60
+start_period_sec = 10800
+retries = 3
+
+[verifier]
+timeout_sec = 7200
+# The judge runs inside the agent's container after agent completion; Harbor's Docker egress sidecar switches network to no-network.
+environment_mode = "shared"
+user = "root"
+network_mode = "no-network"
