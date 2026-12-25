@@ -758,7 +758,7 @@
       "bench_run_url": null,
       "is_bench_run": false,
       "featured": true,
-      "hardware": "8 × NVIDIA B200",
+      "hardware": "8 Blackwell GPUs",
       "workload_en": "4B Dense (131k) & 35B-A3B MoE (102k) SFT · merged upstream",
       "workload_zh": "4B 稠密（131k）与 35B-A3B MoE（102k）监督微调 · 已合入上游",
       "trace_url": null,

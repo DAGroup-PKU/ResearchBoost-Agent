@@ -87,7 +87,7 @@ The `hopper_80g` preset keeps peak memory at 74.8 GiB per GPU; it was timed on H
 | Item | Result |
 |---|---|
 | Speedup | **OV2.5-4B Dense:** **2.61×** bench (`24.05 → 9.23 s/it`) · **2.37×** 1,000-iter E2E (`18.51 → 7.81 s/it`; 24-node est. **3.14×**) <br>**OV2.5-35B-A3B MoE:** **2.53×** bench (`17.425 → 6.898 s/it`) · **2.55×** 1,000-iter E2E (`16.545 → 6.476 s/it`; 64-GPU est. **2.89×**) |
-| Hardware | 8 × NVIDIA B200 (180 GiB HBM, Blackwell `sm100`) |
+| Hardware | 8 Blackwell GPUs (`sm100`) |
 | Measurement scope | Hybrid-attention Qwen3.5 GatedDeltaNet + full attention + ViT + Muon recipes on production stage-3 packed fixtures: 4B Dense (`TP=4 + SP + GDN head-parallel, DP=2, GBS=4, seq=131,072`, MFU `2.94% → 6.96%`, peak allocated HBM `48.2 → 45.8 GiB`, reserved `50.3 → 47.8 GiB`, NVML `55.0 → 52.0 GiB`) and 35B-A3B MoE (`TP=1, EP=8, DP=8, GBS=8`, 256 experts top-8, `seq=102,400`, MFU `5.58% → 14.26%`, peak allocated HBM `146.12 → 141.16 GiB`, cross-rank arrival excess `E[max8]` `4.02 → 0.118 s`) |
 | Validation | Statistical equivalence — 1,000-iteration E2E runs match baseline `lm_loss`, MoE `load_balancing_loss`, and `grad_norm` inside run-to-run variance with zero skipped or NaN steps; default-off runs baseline unchanged |
 
