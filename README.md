@@ -32,6 +32,7 @@
 
 ## News
 
+- <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-12-22** · **[LLaVA-OneVision-2.5](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5)** merged RBA's training speedups upstream ([LLaVA-OneVision-2.5#217](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5/pull/217), by [@GONGSHUKAI](https://github.com/GONGSHUKAI)): on 8 × B200, OV2.5-4B Dense (131k packed) runs **2.61×** faster in benchmark / **2.37×** over 1,000-iter E2E (MFU 2.94% → 6.96%, peak HBM 48.2 → 45.8 GiB), and OV2.5-35B-A3B MoE (102k packed) runs **2.53×** in benchmark / **2.55×** over 1,000-iter E2E (MFU 5.58% → 14.26%, peak HBM 146.1 → 141.2 GiB).
 - <img src="https://img.shields.io/badge/ADOPTION-1BAF7A?style=flat-square" alt="ADOPTION" height="18"> **2026-12-03** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** was officially adopted by MiniMax to evaluate **MiniMax M4**'s RSI-Infra capability. See the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html).
 - <img src="https://img.shields.io/badge/RELEASE-6250D6?style=flat-square" alt="RELEASE" height="18"> **2026-11-30** · **[RBA on Ascend 910C](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend)** brings agent-driven optimization to NPUs. On eight 910C NPUs, GLM-5.4 sped up LLaVA-1.5-7B fine-tuning by **6.84×** in a 10-hour run. The [blog post](https://ai4ai-for-anything.github.io/blog/ascend-910c/) compares 910C and H200 results.
 - <img src="https://img.shields.io/badge/RELEASE-6250D6?style=flat-square" alt="RELEASE" height="18"> **2026-11-17** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** preview: eight real training workloads, ten hours each, scored by RBA's frozen judge. See the [leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html) of eight models and the [blog post](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/) on what separates them.
@@ -46,6 +47,7 @@
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-25** · **[G-STAR](https://github.com/DAGroup-PKU/G-STAR)**, an autoregressive text-to-image model that represents images as grouped discrete tokens at 32× / 64× compression, merged RBA's inference speedups upstream ([G-STAR#2](https://github.com/DAGroup-PKU/G-STAR/pull/2)): **6.18×** per image for G-STAR-Pro-8B with its one-step refiner, **2.73×** with the 52-step refiner and **2.72×** for G-STAR-Flash-1.7B on one H200, with bit-identical image codes.
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-24** · **[Faster-Wan22-VSA-MUSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA)** and **[Faster-SANA-WM-MUSA](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA)** by [@JoeyXuquant11](https://github.com/JoeyXuquant11): **5.28×** on Wan2.2-TI2V-5B + VSA fine-tuning and **4.85×** on SANA-WM Stage-1 training, on Moore Threads MTT S5000, our **first cases beyond NVIDIA GPUs**. Thanks [@JoeyXuquant11](https://github.com/JoeyXuquant11)!
 - <img src="https://img.shields.io/badge/UPDATE-0891B2?style=flat-square" alt="UPDATE" height="18"> **2026-11-22** · **Gemini 4 Neon, Carbon and Hydrogen** join the [RSI-Infra Bench leaderboard](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html), now 13 models: Gemini 4 Neon ranks first with 43.19, ahead of Claude Opus 5.5 (40.00); Hydrogen and Carbon rank fourth and fifth. Traces of all 24 runs are on the leaderboard site.
+- <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-20** · **[SolarWM](https://github.com/Junchao-cs/SolarWM)** merged RBA's SolarWM-H3 training speedups upstream ([SolarWM#25](https://github.com/Junchao-cs/SolarWM/pull/25), by [@GONGSHUKAI](https://github.com/GONGSHUKAI)): **1.85×** on Stage0.5 FM (`35.64 → 19.24 s`), **2.12×** on Stage1 TF-AnyFlow (`95.81 → 45.15 s`), and **1.88×** on Stage2 SGF (`79.69 → 42.45 s`) on 8 × Hopper GPUs, with 3-gate statistical verification and 38 CUDA unit tests.
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-09** · **[LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2)** merged RBA's training speedups into main ([LLaVA-OneVision-2#205](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205), by [@GONGSHUKAI](https://github.com/GONGSHUKAI)): 4B SFT runs **3.0×** faster on Blackwell and **2.2×** on Hopper, with MFU up from 11.6% to 32.5% and from 22.1% to 45.5%.
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-07** · With the NextTransformer team, RBA's training speedups are now upstream in **[NextTransformer](https://github.com/Interactive-Active-AI/NextTransformer)** ([NextTransformer#26](https://github.com/Interactive-Active-AI/NextTransformer/pull/26)): **1.38×** per update in the team's 8-GPU re-test, bitwise identical to the default path. Thanks to the NextTransformer team!
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-07** · **[Original 3DGS and PIDG](docs/results/3d-reconstruction.md)** by [@HaoqinHong](https://github.com/HaoqinHong): **1.13×** across three complete 3DGS pipelines and **4.17×** for the PIDG optical-flow module group on one A800.
@@ -90,7 +92,7 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 40 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 42 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -100,11 +102,11 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 15 of 40 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 17 of 42 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
-Browse all **40 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
+Browse all **42 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -122,7 +124,7 @@ Browse all **40 projects** with interactive filtering by **domain, track, chip e
 </details>
 
 <details>
-<summary><strong>MLLM</strong> · 6 projects — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery, Qwen3-VL</summary>
+<summary><strong>MLLM</strong> · 7 projects — LLaVA, BAGEL, R3, LLaVA-OneVision-2, LLaVA-OV-2.5, MetaQuery, Qwen3-VL</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
@@ -130,6 +132,7 @@ Browse all **40 projects** with interactive filtering by **domain, track, chip e
 | [Faster-BAGEL](https://github.com/AI4AI-for-Anything/Faster-BAGEL) | 7B-MoT SFT · BF16 compute, no FP8 | **2.50×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html)) · 1.82× released code |
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL 7B-MoT Tree-RL | **2.41×** ([bench run](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 2.08× released code |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | 4B SFT · one epoch · merged upstream | **2.2–3.0×** |
+| [LLaVA-OneVision-2.5](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5#training-acceleration) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | 4B Dense (131k) & 35B-A3B MoE (102k) SFT · merged upstream | **2.53–2.61×** bench · **2.37–2.55×** 1k-iter E2E |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery) by [@RuiyangSi](https://github.com/RuiyangSi) | MetaQuery-B text-to-image pretraining · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
 | [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl) by [@Lau-pq](https://github.com/Lau-pq) | Full-parameter supervised fine-tuning of Qwen3-VL-2B-Instruct on ALLaVA | **11.05×** |
 
@@ -152,12 +155,13 @@ Browse all **40 projects** with interactive filtering by **domain, track, chip e
 </details>
 
 <details>
-<summary><strong>Video Generation</strong> · 5 projects — Wan2.2-VSA, SANA-WM, Self-Forcing, ForgeWM, MiniMax-H3</summary>
+<summary><strong>Video Generation</strong> · 6 projects — Wan2.2-VSA, SANA-WM, SolarWM-H3, Self-Forcing, ForgeWM, MiniMax-H3</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
 | [Faster-Wan22-VSA-MUSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11) | Wan2.2-TI2V-5B + VSA full fine-tuning · 8× MTT S5000 | **5.28×** |
 | [Faster-SANA-WM-MUSA](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11) | SANA-WM Stage-1 bidirectional 720p FSDP2 · 4× MTT S5000 | **4.85×** |
+| [SolarWM-H3](https://github.com/Junchao-cs/SolarWM) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | MiniMax-H3 33B world model · Stage0.5 FM / Stage1 TF-AnyFlow / Stage2 SGF · merged upstream | **1.85× / 2.12× / 1.88×** (Stage0.5 / Stage1 / Stage2) |
 | [Faster-SelfForcing](https://github.com/AI4AI-for-Anything/Faster-SelfForcing) | Self-Forcing video DMD training | **2.08×** |
 | [Faster-ForgeWM](https://github.com/asdfo123/Faster-ForgeWM) by [@asdfo123](https://github.com/asdfo123) · [DMD](https://github.com/asdfo123/Faster-ForgeWM-DMD) | Wan2.1-1.3B + ActionModule · Stage-1 TF (2× H20) / Stage-3 DMD (4× H20) | **2.01× / 2.06×** |
 | [Faster-MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3) by [@2018cx](https://github.com/2018cx) | MiniMax-H3 FL2VA · BF16 LoRA / ZeRO-3 | **1.8570×** |
@@ -288,8 +292,8 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`cases/`](cases) | Single source of truth for all 40 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
-| [`docs/results/`](docs/results) | Results from 40 projects, grouped by domain, with measurement scope and validation records |
+| [`cases/`](cases) | Single source of truth for all 42 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
+| [`docs/results/`](docs/results) | Results from 42 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |

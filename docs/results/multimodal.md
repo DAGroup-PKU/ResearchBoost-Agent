@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-6 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2) · [MetaQuery](#faster-metaquery) · [Qwen3-VL](#faster-qwen3vl)
+7 projects · [LLaVA](#faster-llava) · [BAGEL](#faster-bagel) · [R3](#faster-r3) · [LLaVA-OneVision-2](#llava-onevision-2) · [LLaVA-OV-2.5](#llava-onevision-25) · [MetaQuery](#faster-metaquery) · [Qwen3-VL](#faster-qwen3vl)
 
 ## Faster-LLaVA
 
@@ -79,6 +79,25 @@ The speedups are opt-in switches covering activation recomputation, FlashAttenti
 The `hopper_80g` preset keeps peak memory at 74.8 GiB per GPU; it was timed on Hopper GPUs with more than 80 GB and has not yet run on 80 GB cards. The `blackwell` preset peaks at 157.6 GiB per GPU.
 
 [Code & project README ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration) · [Switches & presets ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/blob/main/docs/faster_training.md) · [Pull request & review ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205)
+
+## LLaVA-OneVision-2.5
+
+**LLaVA-OneVision-2.5 (4B Dense 131k & 35B-A3B MoE 102k SFT)** · by [@GONGSHUKAI](https://github.com/GONGSHUKAI), merged upstream in [LLaVA-OneVision-2.5#217](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5/pull/217)
+
+| Item | Result |
+|---|---|
+| Speedup | **OV2.5-4B Dense:** **2.61×** bench (`24.05 → 9.23 s/it`) · **2.37×** 1,000-iter E2E (`18.51 → 7.81 s/it`; 24-node est. **3.14×**) <br>**OV2.5-35B-A3B MoE:** **2.53×** bench (`17.425 → 6.898 s/it`) · **2.55×** 1,000-iter E2E (`16.545 → 6.476 s/it`; 64-GPU est. **2.89×**) |
+| Hardware | 8 × NVIDIA B200 (180 GiB HBM, Blackwell `sm100`) |
+| Measurement scope | Hybrid-attention Qwen3.5 GatedDeltaNet + full attention + ViT + Muon recipes on production stage-3 packed fixtures: 4B Dense (`TP=4 + SP + GDN head-parallel, DP=2, GBS=4, seq=131,072`, MFU `2.94% → 6.96%`, peak allocated HBM `48.2 → 45.8 GiB`, reserved `50.3 → 47.8 GiB`, NVML `55.0 → 52.0 GiB`) and 35B-A3B MoE (`TP=1, EP=8, DP=8, GBS=8`, 256 experts top-8, `seq=102,400`, MFU `5.58% → 14.26%`, peak allocated HBM `146.12 → 141.16 GiB`, cross-rank arrival excess `E[max8]` `4.02 → 0.118 s`) |
+| Validation | Statistical equivalence — 1,000-iteration E2E runs match baseline `lm_loss`, MoE `load_balancing_loss`, and `grad_norm` inside run-to-run variance with zero skipped or NaN steps; default-off runs baseline unchanged |
+
+Every optimization sits behind opt-in `OV_2_5_OPT_*` environment variables (strictly isolated from OV2.0's `OV2_OPT_*` switches) and is loaded via `OV_2_5_PRESET=ov25_4b` or `OV_2_5_PRESET=ov25_35b_a3b`:
+
+- **Shared infrastructure & Blackwell kernels:** host-sync-free batch metadata and device-side fp64 grad-norm clipping, deferred logging all-reduces, Blackwell (`sm100`) TMA Triton varlen causal GQA `head_dim=256` attention with branchless 3-phase `dKdV` backward, detached `(o, lse)` caching across activation checkpointing, parameterized coalesced Triton GDN QKVZ/conv/gate-beta layout kernels, vocab-parallel masked chunked bf16 linear + fp32 online-softmax CE on active labels only, bitwise-exact Triton ViT RoPE, and deterministic quadratic-cost (`n + n^2/C`) LPT vision DP balancing.
+- **4B Dense (`ov25_4b`):** hybrid Local-TP / TP4-no-SP ViT execution (eliminating per-layer ViT TP collectives on normal chunks), Blackwell TMA Triton non-causal `head_dim=64` ViT attention, fused ViT QKV unpack + interleaved RoPE, and cuBLAS row-bias epilogue fusion; also achieves **2.80× / 2.37×** at GBS 2 / 8.
+- **35B-A3B MoE (`ov25_35b_a3b`):** batched all-to-all distributed Muon with chunked Newton-Schulz, `sm100`-tuned FLA GDN configs, single-pass Triton zero-centered RMSNorm, sync-free `nonzero_static` + deterministic atomic-free gather-sum MoE permute/unpermute, fused Triton `E=256, K=8` top-k softmax router, `L^2` LPT LM-attention DP balancing across 8 GQA slices (cutting `E[max8]` / `E[max64]` arrival excess by ~34–44×), and budgeted bitwise-exact detached GDN checkpoint caching.
+
+[Code & project README ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5#training-acceleration) · [OV2.5 speedup guide & switches ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5/blob/main/docs/faster_training_ov25.md) · [Pull request & review ↗](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5/pull/217)
 
 ## Faster-MetaQuery
 

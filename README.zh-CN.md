@@ -32,8 +32,14 @@
 
 ## 动态
 
+- <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-12-22** · **[LLaVA-OneVision-2.5](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5)** 已把 RBA 的训练加速合入上游（[LLaVA-OneVision-2.5#217](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5/pull/217)，来自 [@GONGSHUKAI](https://github.com/GONGSHUKAI)）：8 × B200 上，OV2.5-4B 稠密模型（131k packed）基准加速 **2.61×** / 1,000 步端到端加速 **2.37×**（MFU 2.94% → 6.96%，峰值显存 48.2 → 45.8 GiB）；OV2.5-35B-A3B MoE（102k packed）基准加速 **2.53×** / 1,000 步端到端加速 **2.55×**（MFU 5.58% → 14.26%，峰值显存 146.1 → 141.2 GiB）。
 - <img src="https://img.shields.io/badge/采用-1BAF7A?style=flat-square" alt="采用" height="18"> **2026-12-03** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 已被 MiniMax 官方采用，用于评估 **MiniMax M4** 的 RSI-Infra 能力。结果见[排行榜](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html)。
 - <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-11-30** · **[RBA 在昇腾 910C 上的训练加速](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/ascend)**：GLM-5.4 在 8 张 910C 上优化 10 小时，将 LLaVA-1.5-7B 微调速度提升至基线的 **6.84 倍**。[项目博客](https://ai4ai-for-anything.github.io/blog/ascend-910c/)对比了 910C 与 H200 上的优化结果。
+- <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-11-17** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 预览版发布：8 个真实训练任务，每个 10 小时，由 RBA 的冻结评测程序判分。8 个模型的结果见[排行榜](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html)，它们差在哪里见[博客](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/)。
+
+<details>
+<summary>更早</summary>
+
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-29** · **[Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)**，来自 [@RuiyangSi](https://github.com/RuiyangSi)：2 × NVIDIA B300 上 MetaQuery-B 文生图预训练（LLaVA-OneVision-0.5B + Sana-1.6B）加速 **2.62×**，统计评测通过（N1）。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[Faster-State](https://github.com/YHDGD5/Faster-State)**，来自 [@YHDGD5](https://github.com/YHDGD5)：单张 A800 上 State（Arc Institute）在 Tahoe-100M 上的训练加速 **1.68×**。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT)**，来自 [@SuperFCR](https://github.com/SuperFCR)：单张 A100 上 VGGT-1B 微调加速 **2.19×**（N2，峰值显存 −31.7%）/ **1.86×**（纯无损 N1）。
@@ -41,7 +47,7 @@
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-25** · **[G-STAR](https://github.com/DAGroup-PKU/G-STAR)** 是一个自回归文生图模型，用分组的离散 token 表示图像，压缩率 32× / 64×。它已把 RBA 的推理加速合进上游（[G-STAR#2](https://github.com/DAGroup-PKU/G-STAR/pull/2)）：单张 H200 上每张图，G-STAR-Pro-8B 配一步 refiner 加速 **6.18×**，配 52 步 refiner 加速 **2.73×**，G-STAR-Flash-1.7B 加速 **2.72×**，图像 code 逐位一致。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-24** · **[Faster-Wan22-VSA-MUSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA)** 和 **[Faster-SANA-WM-MUSA](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA)**，来自 [@JoeyXuquant11](https://github.com/JoeyXuquant11)：在摩尔线程 MTT S5000 上，Wan2.2-TI2V-5B + VSA 微调加速 **5.28×**，SANA-WM Stage-1 训练加速 **4.85×**，是**第一批 NVIDIA GPU 以外的案例**。感谢 [@JoeyXuquant11](https://github.com/JoeyXuquant11)！
 - <img src="https://img.shields.io/badge/更新-0891B2?style=flat-square" alt="更新" height="18"> **2026-11-22** · **Gemini 4 Neon、Carbon 和 Hydrogen** 加入 [RSI-Infra Bench 排行榜](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html)，现有 13 个模型：Gemini 4 Neon 以 43.19 分排第一，高于 Claude Opus 5.5（40.00）；Hydrogen 和 Carbon 分列第四、第五。24 次运行的 trace 都在排行榜网站上。
-- <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-11-17** · **[RSI-Infra Bench](https://github.com/DAGroup-PKU/ResearchBoost-Agent/tree/bench)** 预览版发布：8 个真实训练任务，每个 10 小时，由 RBA 的冻结评测程序判分。8 个模型的结果见[排行榜](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/index.html)，它们差在哪里见[博客](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/)。
+- <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-20** · **[SolarWM](https://github.com/Junchao-cs/SolarWM)** 已把 RBA 的 SolarWM-H3 训练加速合入上游（[SolarWM#25](https://github.com/Junchao-cs/SolarWM/pull/25)，来自 [@GONGSHUKAI](https://github.com/GONGSHUKAI)）：8 × Hopper GPU 上，Stage0.5 FM 加速 **1.85×**（`35.64 → 19.24 s`）、Stage1 TF-AnyFlow 加速 **2.12×**（`95.81 → 45.15 s`）、Stage2 SGF 加速 **1.88×**（`79.69 → 42.45 s`），通过三道统计等价验证与 38 项 CUDA 单元测试。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-09** · **[LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2)** 已把 RBA 的训练加速合入主分支（[LLaVA-OneVision-2#205](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2/pull/205)，来自 [@GONGSHUKAI](https://github.com/GONGSHUKAI)）：4B SFT 在 Blackwell / Hopper 上分别加速 **3.0×** / **2.2×**，MFU 从 11.6% / 22.1% 提升到 32.5% / 45.5%。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-07** · 与 NextTransformer 团队合作，RBA 的训练加速已合入 **[NextTransformer](https://github.com/Interactive-Active-AI/NextTransformer)**（[NextTransformer#26](https://github.com/Interactive-Active-AI/NextTransformer/pull/26)）：团队 8 卡复测每次更新加速 **1.38×**，与默认训练逐位一致。感谢 NextTransformer 团队！
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-11-07** · **[Original 3DGS 与 PIDG](docs/results/3d-reconstruction.md)**，来自 [@HaoqinHong](https://github.com/HaoqinHong)：单张 A800 上，三场景完整 3DGS 流程合计 **1.13×**，PIDG 光流模块组 **4.17×**。
@@ -54,10 +60,6 @@
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-10-30** · **[Faster-MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3)**，来自 [@2018cx](https://github.com/2018cx)：MiniMax-H3 LoRA 微调加速 **1.86×**。
 - <img src="https://img.shields.io/badge/功能-2A78D6?style=flat-square" alt="功能" height="18"> **2026-10-30** · 大模型支持：数值记录器逐步释放张量，沙箱可把共享路径设为只读，并支持后台运行（[#6](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/6)）。
 - <img src="https://img.shields.io/badge/社区-1BAF7A?style=flat-square" alt="社区" height="18"> **2026-10-29** · **[Faster-NanoChat](https://github.com/AI4AI-for-Anything/Faster-NanoChat)** 和 **[Faster-LLM2Vec](https://github.com/AI4AI-for-Anything/Faster-LLM2Vec)**，来自 [@Bool1020](https://github.com/Bool1020)。案例提交向所有人开放，见[贡献案例](#贡献案例)。
-
-<details>
-<summary>更早</summary>
-
 - <img src="https://img.shields.io/badge/功能-2A78D6?style=flat-square" alt="功能" height="18"> **2026-10-28** · 快速开始把整个流程交给编程 agent：粘贴一段话即可，无需填写任何内容（[#4](https://github.com/DAGroup-PKU/ResearchBoost-Agent/pull/4)）。
 - <img src="https://img.shields.io/badge/发布-6250D6?style=flat-square" alt="发布" height="18"> **2026-10-19** · ResearchBoost-Agent 开源。
 
@@ -90,7 +92,7 @@
 
 ## 亮点
 
-<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 14.71× 加速，覆盖八个研究领域：40 个项目，每个都与自身的基线对比。" width="100%"></a>
+<a href="#已有结果"><img src="docs/assets/readme/card-results-zh.png" alt="最高 14.71× 加速，覆盖八个研究领域：42 个项目，每个都与自身的基线对比。" width="100%"></a>
 
 <a href="#快速开始"><img src="docs/assets/readme/card-prompt-zh.png" alt="在 Codex 或 Claude Code 里粘贴一段话；agent 自己找到代码，只问需要你决定的事，其余全部自己完成。" width="100%"></a>
 
@@ -100,11 +102,11 @@
 
 ## 已有结果
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 15 / 40 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.zh-CN.svg" alt="精选 17 / 42 个项目按相对自身基线的加速比排名，从 9.59×（Motus）到 1.26×（NanoChat），优先展示合入上游与 RSI-Infra Bench 标杆案例" width="100%"></a>
 
 <img src="docs/figures/results-time.zh-CN.svg" alt="6 个项目的基线与优化后耗时对比，例如 Motus 微调每次迭代从 7.47 s 降到 0.78 s，RoboTwin 完整评测从 73.5 h 降到 16.8 h" width="100%">
 
-在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **40 个项目**，或展开下方各领域表格。
+在 **[官网交互式排行榜 ↗](https://ai4ai-for-anything.github.io/#research)** 按**领域、类别、芯片生态与验证等级（N0 / N1 / N2）**浏览全部 **42 个项目**，或展开下方各领域表格。
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -122,7 +124,7 @@
 </details>
 
 <details>
-<summary><strong>多模态模型</strong> · 6 个项目 — LLaVA, BAGEL, R3, LLaVA-OneVision-2, MetaQuery, Qwen3-VL</summary>
+<summary><strong>多模态模型</strong> · 7 个项目 — LLaVA, BAGEL, R3, LLaVA-OneVision-2, LLaVA-OV-2.5, MetaQuery, Qwen3-VL</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
@@ -130,6 +132,7 @@
 | [Faster-BAGEL](https://github.com/AI4AI-for-Anything/Faster-BAGEL) | BAGEL-7B-MoT 监督微调 | **2.50×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-bagel_sft-gneon.html)) · 公开代码 1.82× |
 | [Faster-R3](https://github.com/AI4AI-for-Anything/Faster-R3) | BAGEL-7B-MoT Tree-RL | **2.41×** ([bench 成绩](https://ai4ai-for-anything.github.io/blog/rsi-infra-bench/leaderboard/t-r3-opus.html)) · 公开代码 2.08× |
 | [LLaVA-OneVision-2](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2#training-acceleration)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | 4B 监督微调 · 一个 epoch · 已合入上游 | **2.2–3.0×** |
+| [LLaVA-OneVision-2.5](https://github.com/EvolvingLMMs-Lab/LLaVA-OneVision-2.5#training-acceleration)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | 4B 稠密（131k）与 35B-A3B MoE（102k）监督微调 · 已合入上游 | 基准 **2.53–2.61×** · 1k-iter 端到端 **2.37–2.55×** |
 | [Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)（[@RuiyangSi](https://github.com/RuiyangSi) 贡献） | MetaQuery-B 文生图预训练 · LLaVA-OV-0.5B + Sana-1.6B | **2.62×** |
 | [Faster-qwen3vl](https://github.com/Lau-pq/Faster-qwen3vl)（[@Lau-pq](https://github.com/Lau-pq) 贡献） | 在 ALLaVA 上对 Qwen3-VL-2B-Instruct 进行全参数监督微调 | **11.05×** |
 
@@ -152,12 +155,13 @@
 </details>
 
 <details>
-<summary><strong>视频生成</strong> · 5 个项目 — Wan2.2-VSA, SANA-WM, Self-Forcing, ForgeWM, MiniMax-H3</summary>
+<summary><strong>视频生成</strong> · 6 个项目 — Wan2.2-VSA, SANA-WM, SolarWM-H3, Self-Forcing, ForgeWM, MiniMax-H3</summary>
 
 | 项目 | 工作负载 | 加速比 |
 |---|---|---:|
 | [Faster-Wan22-VSA-MUSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA)（[@JoeyXuquant11](https://github.com/JoeyXuquant11) 贡献） | Wan2.2-TI2V-5B + VSA 全量微调 · 8× MTT S5000 | **5.28×** |
 | [Faster-SANA-WM-MUSA](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA)（[@JoeyXuquant11](https://github.com/JoeyXuquant11) 贡献） | SANA-WM Stage-1 双向 720p FSDP2 · 4× MTT S5000 | **4.85×** |
+| [SolarWM-H3](https://github.com/Junchao-cs/SolarWM)（[@GONGSHUKAI](https://github.com/GONGSHUKAI) 贡献） | MiniMax-H3 33B 世界模型 · Stage0.5 FM / Stage1 TF-AnyFlow / Stage2 SGF · 已合入上游 | **1.85× / 2.12× / 1.88×**（Stage0.5 / Stage1 / Stage2） |
 | [Faster-SelfForcing](https://github.com/AI4AI-for-Anything/Faster-SelfForcing) | 视频 DMD 训练 | **2.08×** |
 | [Faster-ForgeWM](https://github.com/asdfo123/Faster-ForgeWM)（[@asdfo123](https://github.com/asdfo123) 贡献）· [DMD](https://github.com/asdfo123/Faster-ForgeWM-DMD) | Wan2.1-1.3B + ActionModule · Stage-1 TF（2× H20）/ Stage-3 DMD（4× H20） | **2.01× / 2.06×** |
 | [Faster-MiniMax-H3](https://github.com/2018cx/Faster-MiniMax-H3)（[@2018cx](https://github.com/2018cx) 贡献） | MiniMax-H3 FL2VA · BF16 LoRA / ZeRO-3 | **1.8570×** |
@@ -288,8 +292,8 @@
 
 | 路径 | 内容 |
 |---|---|
-| [`cases/`](cases) | 全部 40 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
-| [`docs/results/`](docs/results) | 40 个项目的分类报告、测量范围与验证记录（英文） |
+| [`cases/`](cases) | 全部 42 个案例的单一数据源（`cases/<slug>.yaml`），CI 自动生成中英文 README 表格、`docs/results/*`、SVG、卡片与 `cases.json` |
+| [`docs/results/`](docs/results) | 42 个项目的分类报告、测量范围与验证记录（英文） |
 | [`docs/`](docs) | 英文文档：[方法](docs/methodology.md)、[评测](docs/judge.md)、[goal 模式](docs/goal-mode.md)、[任务运行指南](docs/run-a-task.md)、[四个任务的经验](docs/lessons.md) |
 | [`goal/`](goal) | 在 claw-orchestrator 上运行 Codex、Claude Code 或 Antigravity `/goal` 会话的工具：建任务目录的脚本、沙箱、各引擎的模型访问配置、启动 / 查看状态 / 发送提醒 / 恢复运行的脚本和最终评测、监控脚本，以及任务准备和监督 agent 的说明 |
 | [`numerics/`](numerics) | 各任务评测复制并固定版本的数值等价性检查组件：数据记录、逐位和分级比对、配对随机种子的训练轨迹比对、任务适配器基类及自测 |

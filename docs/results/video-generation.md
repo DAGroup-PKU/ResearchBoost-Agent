@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-5 projects · [Wan2.2-VSA](#faster-wan22-vsa-musa), [SANA-WM](#faster-sana-wm-musa), [Self-Forcing](#faster-selfforcing), [ForgeWM](#faster-forgewm), [MiniMax-H3](#faster-minimax-h3)
+6 projects · [Wan2.2-VSA](#faster-wan22-vsa-musa), [SANA-WM](#faster-sana-wm-musa), [SolarWM-H3](#solarwm-h3), [Self-Forcing](#faster-selfforcing), [ForgeWM](#faster-forgewm), [MiniMax-H3](#faster-minimax-h3)
 
 ## Faster-Wan22-VSA-MUSA
 
@@ -33,6 +33,23 @@ All custom TileLang-MUSA block-sparse VSA kernels and pure-scalar MUSA C++ fused
 All ~12,500 lines of custom MUSA C++ kernels (`Sana/diffusion/model/musa_ops/`: fused bidirectional GDN+UCPE, `GLUMBConvTemp` with backward `y_recomp`, block fusions, fast `Gemma-2-2B-IT`, and 1-pass `float4` FP32 AdamW+clip) plus a 16-byte-aligned FSDP2 collective fix (eliminating a `10.7×` unaligned MCCL `AllGather` slowdown) were written from scratch in a strict read-only 10-hour sandbox (Antigravity + Gemini 4 Neon (XHigh)), lifting effective MFU (`@500T` BF16) from `7.79%` to `37.82%` and cutting kernel launches per step from `74,279` to `6,195` (`-91.7%`).
 
 [Code & reproduction README ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) · [Optimization trace ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/TRACE.md) · [48-step E2E validation ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/docs/e2e_validation.md) · [Final check JSON ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/task/final_check.json)
+
+## SolarWM-H3
+
+**SolarWM-H3 (MiniMax-H3 33B three-stage interactive world-model training)** · by [@GONGSHUKAI](https://github.com/GONGSHUKAI), merged upstream in [SolarWM#25](https://github.com/Junchao-cs/SolarWM/pull/25)
+
+| Item | Result |
+|---|---|
+| Speedup | **Stage0.5 FM:** **1.85×** (`35.64 → 19.24 s/step`, exact `1.8524×`, ref spread `0.05%`) <br>**Stage1 TF-AnyFlow:** **2.12×** (`95.81 → 45.15 s/step`, exact `2.1219×`, ref spread `0.05%`) <br>**Stage2 SGF:** **1.88×** (`79.69 → 42.45 s/outer step`, exact `1.8774×`, ref spread `0.04%`) |
+| Hardware | 8 × Hopper GPUs (single node) |
+| Measurement scope | Upstream `Junchao-cs/SolarWM @ 0193da0`, released recipes unchanged (`stage0p5-158f-lora384-sp2`, `stage1-158f-lora384-w6-sp2`, `stage2-158f-lora384-w6-sp4`), alternating `ref → cand → ref` timing in one session. Peak allocated VRAM per GPU: Stage0.5 `78.0 → 101.0 GiB` (reserved `90.7 → 116.5 GiB`), Stage1 `97.8 → 92.2 GiB` (reserved `125.3 → 125.1 GiB`), Stage2 `116.5 → 112.8 GiB` (reserved `132.6 → 132.6 GiB`) |
+| Validation | **PASS (Tier N1, statistical equivalence)** across all three stages: identical structure & bitwise-identical first batches per rank; two-step deterministic runs match RNG states, call counts, invariants, learning rates, tensor names and shapes; training trajectories (loss, grad norm, weight updates) stay within `3σ` of six reference seeds in every stage; 38 CUDA unit tests (`tests/backends/minimax_h3/test_speedup_*.py`) |
+
+All optimizations are opt-in behind `SOLARWM_H3_*` environment variables inside the MiniMax-H3 backend (default-off runs upstream code paths unchanged). They combine cuDNN fused SDPA for Stage0.5, Stage1, and Stage2 critic/rollout paths, per-run dense cuDNN segment attention replacing FlexAttention for the Stage1 W6 mask, prefix K/V reuse across Stage1 AnyFlow targets and Stage2 rollout denoising steps, single-pass camera/PRoPE/rotary planning and coalesced Triton PRoPE/MM-RoPE kernels, fused Triton RMSNorm+AdaLN, gated residual, Q/K RMSNorm+rotary, and SwiGLU kernels, streamlined PEFT LoRA with GEMM-epilogue `addmm`, single-copy Triton block-transpose Ulysses all-to-all packing, and selective activation-checkpointing skips (`SAVED_ATTENTION_BLOCKS`, `NO_AC_BLOCKS`, which can be lowered or unset on smaller-VRAM GPUs).
+
+Stage2 deliberately keeps FlashAttention-2 for the student's replay and score forwards (`SOLARWM_H3_CUDNN_STAGES=stage0p5,stage1`): because the student's DMD gradient is the difference of two nearly identical score evaluations (critic and teacher), switching that path to cuDNN shifted student weight updates by ~3.5 reference seed standard deviations and was rejected by the trajectory gate.
+
+[Code & project README ↗](https://github.com/Junchao-cs/SolarWM) · [Speedup switches & verification guide ↗](https://github.com/Junchao-cs/SolarWM/blob/main/docs/solar_wm/backends/minimax-h3-speedups.md) · [Pull request & review ↗](https://github.com/Junchao-cs/SolarWM/pull/25)
 
 ## Faster-SelfForcing
 
