@@ -1268,12 +1268,40 @@ def markdown(report):
     return '\n'.join(lines) + '\n'
 
 
+def load_fast_sandbox_module():
+    inserted = False
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+        inserted = True
+    try:
+        import rba_fast_sandbox
+        return rba_fast_sandbox
+    except Exception:
+        return None
+    finally:
+        if inserted and str(REPO_ROOT) in sys.path:
+            sys.path.remove(str(REPO_ROOT))
+
+
 def verify(path, scratch, issue, args):
     git = Git(path) if Git(path).resolve('HEAD') else None
     note = None
+    is_final = bool(getattr(args, 'final', False) or os.environ.get('RBA_FINAL_COLD') == '1')
+    use_fast_cow = bool(getattr(args, 'fast_cow', False) and not is_final)
+    fsbx = load_fast_sandbox_module() if (is_final or use_fast_cow or getattr(args, 'compile_cache_dir', None)) else None
+    if is_final and fsbx is not None:
+        fsbx.WarmProbeDaemon.stop_all()
+    elif not is_final and getattr(args, 'compile_cache_dir', None) and fsbx is not None:
+        fsbx.configure_compile_cache_env(args.compile_cache_dir)
+
     if git is not None:
         ref, commit, note = choose_evidence_ref(git, args.evidence_ref)
-        records = git.materialize(commit, scratch)
+        if use_fast_cow and fsbx is not None:
+            ro_base, _ = fsbx.default_cache().ensure_ro_commit(path, commit)
+            fsbx.hardlink_or_copy_tree(ro_base, scratch, skip_names=('.git',), skip_globs=())
+            records = Path(scratch)
+        else:
+            records = git.materialize(commit, scratch)
     else:
         ref, commit, records = '(working directory)', '', path
     try:
@@ -1303,6 +1331,12 @@ def main(argv=None):
     ap.add_argument('--traj-variant', action='append', help='trajectory directory of a legitimate variant')
     ap.add_argument('--traj-control', action='append', help='trajectory directory of a control arm')
     ap.add_argument('--workdir', help='where to clone (default: a temporary directory)')
+    ap.add_argument('--final', action='store_true',
+                    help='official cold verification (default behavior; disables --fast-cow and --compile-cache-dir)')
+    ap.add_argument('--fast-cow', action='store_true',
+                    help='inner-loop acceleration: cache git commit in SparseCOWCache and overlay via O(1) hardlinks')
+    ap.add_argument('--compile-cache-dir',
+                    help='inner-loop acceleration: configure persistent NVMe compile cache directory')
     ap.add_argument('--out-json', default='case-verify.json')
     ap.add_argument('--out-md', default='case-verify.md')
     args = ap.parse_args(argv)

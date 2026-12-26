@@ -15,6 +15,7 @@ re-verify them on yours before treating them as facts. The verdict is always the
 | `train-opt-fsdp-multi-forward` | several forwards per step under FSDP/DDP |
 | `sglang-diffusion-benchmark-profile` | diffusion models: reproducible benchmark and profile workflow, existing fast paths to check first |
 | `sglang-diffusion-performance` | diffusion models: performance techniques (attention backends, compile, caching, parallelism) |
+| `fast-sandbox-inner-loop` | accelerating inner-loop trial branches and sub-second unit/kernel probes with `rba-sandbox` (`cow`, `warm`, `env`, `check`) while keeping the frozen judge cold |
 
 The two `sglang-diffusion-*` cards are adapted from [SGLang](https://github.com/sgl-project/sglang/tree/main/python/sglang/multimodal_gen/.agents/skills) (Apache-2.0).
 

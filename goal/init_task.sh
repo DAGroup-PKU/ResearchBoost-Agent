@@ -53,6 +53,10 @@ cat > "$T/sandbox.env" <<'EOF'
 # put the task's Python environment, weights and data into $ASSETS first.
 [ -d "$ASSETS/env/bin" ] && export PATH="$ASSETS/env/bin:$PATH"
 export HF_HOME="$ASSETS/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# Export shared task-local NVMe compile caches for inner-loop probing (skipped during cold final-evaluation):
+if [ "${RBA_FINAL_COLD:-0}" != "1" ] && [ ! -e "$PWD/task/final-evaluation" ] && command -v rba-sandbox >/dev/null 2>&1; then
+  eval "$(rba-sandbox env)"
+fi
 EOF
 
 cat > "$F/README.md" <<EOF

@@ -44,12 +44,22 @@
 set -euo pipefail
 TASK=$1; GPUS=$2; shift 2
 HERE=$(cd "$(dirname "$0")" && pwd)
+RBA_ROOT=$(cd "$HERE/../.." && pwd)
 T=${WORK:?set WORK}/$TASK
 A=${ASSETS:-$T/assets}
 L=${LOCAL:-/var/tmp/goal/$TASK}
 [ -d "$T/ws" ] || { echo "no workspace $T/ws"; exit 1; }
 mkdir -p "$L/tmp" "$A" "$T/home"
 B=${BWRAP:-bwrap}
+
+# Cold-judge red line: when judge.sh writes ws/task/final-evaluation for `check --final`, stop any lingering
+# inner-loop warm probe daemons and keep the final evaluation 100% cold-isolated (no shared warm cache/daemon).
+IS_FINAL_EVAL=0
+[ -e "$T/ws/task/final-evaluation" ] && IS_FINAL_EVAL=1
+if [ "$IS_FINAL_EVAL" = 1 ] && [ -x "$RBA_ROOT/bin/rba-sandbox" ]; then
+  RBA_WARM_SOCK_CPU="$L/tmp/rba-warm-cpu.sock" RBA_WARM_SOCK_GPU="$L/tmp/rba-warm-gpu.sock" \
+    "$RBA_ROOT/bin/rba-sandbox" warm stop --mode all >/dev/null 2>&1 || true
+fi
 
 ENVFILES=("${CODEX_ENV:-$HERE/../codex.env}" "${CLAUDE_ENV:-$HERE/../claude.env}" "${AGY_ENV:-$HERE/../agy.env}")
 # Model access comes from the env files only. The agent that set the task up may itself be Claude Code or Codex,
@@ -69,8 +79,8 @@ export DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 # (~/.local/bin, ~/.nvm, ~/.npm-global): link each one found on PATH from a task-local bin directory, and bind
 # what its real path needs (the directory two levels above it: the claude install, the node version, the codex
 # package) read-only. agy is a single executable, usually ~/.local/bin/agy, so only that file is bound.
-P=/usr/local/bin:/usr/bin:/bin
-ro=()
+P=$RBA_ROOT/bin:/usr/local/bin:/usr/bin:/bin
+ro=("$RBA_ROOT/bin" "$RBA_ROOT/rba_fast_sandbox")
 if [ -n "${TOOLS:-}" ]; then
   ro+=("$TOOLS"); P=$TOOLS/bin:$TOOLS:$P
 else
@@ -84,6 +94,17 @@ else
     esac
   done
   ro+=("$L/bin"); P=$L/bin:$P
+fi
+
+RBA_PYPATH="$RBA_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+CACHE_DIR=${RBA_COMPILE_CACHE_DIR:-$L/compile-cache}
+if [ "$IS_FINAL_EVAL" = 1 ]; then
+  export RBA_FINAL_COLD=1
+else
+  mkdir -p "$CACHE_DIR" "$L/tmp/rba_cow_ws" "$L/tmp/rba_base_cache"
+  if [ -x "$RBA_ROOT/bin/rba-sandbox" ]; then
+    eval "$("$RBA_ROOT/bin/rba-sandbox" env --cache-dir "$CACHE_DIR")"
+  fi
 fi
 
 [ $# -gt 0 ] || set -- "${AGENT_TUI:-codex}"
@@ -108,7 +129,19 @@ if [ "$mode" = direct ]; then
   echo "sandbox.sh: direct mode (no namespaces): $TASK sees the whole host; the judge is guarded by its hashes only" >&2
   vis=$(echo $GPUS | tr ' ' ',')
   cd "$T/ws"
-  exec env HOME="$T/home" TMPDIR="$L/tmp" WORK="$WORK" ASSETS="$A" PATH="$P:$PATH" CUDA_VISIBLE_DEVICES="$vis" \
+  direct_extra=()
+  if [ "$IS_FINAL_EVAL" = 1 ]; then
+    direct_extra+=(RBA_FINAL_COLD=1)
+  else
+    direct_extra+=(
+      RBA_WARM_SOCK_CPU="$L/tmp/rba-warm-cpu.sock"
+      RBA_WARM_SOCK_GPU="$L/tmp/rba-warm-gpu.sock"
+      RBA_SPARSE_COW_CACHE="$L/tmp/rba_base_cache"
+      RBA_SPARSE_COW_WS="$L/tmp/rba_cow_ws"
+    )
+  fi
+  exec env HOME="$T/home" TMPDIR="$L/tmp" WORK="$WORK" ASSETS="$A" PATH="$P:$PATH" PYTHONPATH="$RBA_PYPATH" \
+    CUDA_VISIBLE_DEVICES="$vis" "${direct_extra[@]}" \
     bash -c "$INNER" bash "$@"
 fi
 [ "$mode" = bwrap ] || { echo "SANDBOX_MODE must be auto, bwrap or direct"; exit 1; }
@@ -120,6 +153,9 @@ for d in ${RO_PATHS:-}; do [ -e "$d" ] && ro_first+=(--ro-bind "$d" "$d"); done
 args=(${userns[@]+"${userns[@]}"} --die-with-parent --dev-bind / / --dev /dev ${ro_first[@]+"${ro_first[@]}"}
       --tmpfs "$HOME" --tmpfs /var/tmp --bind "$L/tmp" /tmp
       --bind "$T" "$T" --ro-bind "$A" "$A")
+if [ "$IS_FINAL_EVAL" != 1 ]; then
+  args+=(--bind "$CACHE_DIR" "$CACHE_DIR")
+fi
 case ${SANDBOX_NET:-host} in
   host) ;;
   none) args+=(--unshare-net) ;;
@@ -137,7 +173,18 @@ for d in ${ro[@]+"${ro[@]}"}; do args+=(--ro-bind "$d" "$d"); done
 # The run's launch record (the final check's contract, the judge digests accept.py compares against) is the
 # harness's: $T is writable inside, so without this the agent could rewrite it.
 [ -d "$T/clawo" ] && args+=(--ro-bind "$T/clawo" "$T/clawo")
+bwrap_env=(--setenv HOME "$T/home" --setenv TMPDIR /tmp --setenv WORK "$WORK" --setenv ASSETS "$A"
+           --setenv PATH "$P" --setenv PYTHONPATH "$RBA_PYPATH" --setenv IS_SANDBOX 1)
+if [ "$IS_FINAL_EVAL" = 1 ]; then
+  bwrap_env+=(--setenv RBA_FINAL_COLD 1)
+else
+  bwrap_env+=(
+    --setenv RBA_WARM_SOCK_CPU /tmp/rba-warm-cpu.sock
+    --setenv RBA_WARM_SOCK_GPU /tmp/rba-warm-gpu.sock
+    --setenv RBA_SPARSE_COW_CACHE /tmp/rba_base_cache
+    --setenv RBA_SPARSE_COW_WS /tmp/rba_cow_ws
+  )
+fi
 # Claude Code refuses to skip permission prompts as root unless it is told it runs in a sandbox, which it does here.
-exec "$B" "${args[@]}" --chdir "$T/ws" --setenv HOME "$T/home" --setenv TMPDIR /tmp \
-  --setenv WORK "$WORK" --setenv ASSETS "$A" --setenv PATH "$P" --setenv IS_SANDBOX 1 \
+exec "$B" "${args[@]}" --chdir "$T/ws" "${bwrap_env[@]}" \
   bash -c "$INNER" bash "$@"
