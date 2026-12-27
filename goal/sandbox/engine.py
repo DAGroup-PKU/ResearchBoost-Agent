@@ -16,10 +16,10 @@ import time
 from pathlib import Path
 from typing import Any, Iterable
 
-from rba_fast_sandbox.cache_env import NVMeCompileCache
-from rba_fast_sandbox.cow import SparseCOWCache
-from rba_fast_sandbox.lease import TwoStageMicroLease
-from rba_fast_sandbox.warm_slot import (
+from goal.sandbox.cache_env import NVMeCompileCache
+from goal.sandbox.cow import SparseCOWCache
+from goal.sandbox.lease import TwoStageMicroLease
+from goal.sandbox.warm_slot import (
     WarmProbeSlot,
     _recv_frame,
     _send_frame,

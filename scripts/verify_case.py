@@ -1274,8 +1274,8 @@ def load_fast_sandbox_module():
         sys.path.insert(0, str(REPO_ROOT))
         inserted = True
     try:
-        import rba_fast_sandbox
-        return rba_fast_sandbox
+        from goal import sandbox as goal_sandbox
+        return goal_sandbox
     except Exception:
         return None
     finally:

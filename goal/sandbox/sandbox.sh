@@ -56,9 +56,9 @@ B=${BWRAP:-bwrap}
 # inner-loop warm probe daemons and keep the final evaluation 100% cold-isolated (no shared warm cache/daemon).
 IS_FINAL_EVAL=0
 [ -e "$T/ws/task/final-evaluation" ] && IS_FINAL_EVAL=1
-if [ "$IS_FINAL_EVAL" = 1 ] && [ -x "$RBA_ROOT/bin/rba-sandbox" ]; then
+if [ "$IS_FINAL_EVAL" = 1 ] && [ -x "$HERE/rba-sandbox" ]; then
   RBA_WARM_SOCK_CPU="$L/tmp/rba-warm-cpu.sock" RBA_WARM_SOCK_GPU="$L/tmp/rba-warm-gpu.sock" \
-    "$RBA_ROOT/bin/rba-sandbox" warm stop --mode all >/dev/null 2>&1 || true
+    "$HERE/rba-sandbox" warm stop --mode all >/dev/null 2>&1 || true
 fi
 
 ENVFILES=("${CODEX_ENV:-$HERE/../codex.env}" "${CLAUDE_ENV:-$HERE/../claude.env}" "${AGY_ENV:-$HERE/../agy.env}")
@@ -79,8 +79,8 @@ export DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 # (~/.local/bin, ~/.nvm, ~/.npm-global): link each one found on PATH from a task-local bin directory, and bind
 # what its real path needs (the directory two levels above it: the claude install, the node version, the codex
 # package) read-only. agy is a single executable, usually ~/.local/bin/agy, so only that file is bound.
-P=$RBA_ROOT/bin:/usr/local/bin:/usr/bin:/bin
-ro=("$RBA_ROOT/bin" "$RBA_ROOT/rba_fast_sandbox")
+P=$HERE:/usr/local/bin:/usr/bin:/bin
+ro=("$HERE")
 if [ -n "${TOOLS:-}" ]; then
   ro+=("$TOOLS"); P=$TOOLS/bin:$TOOLS:$P
 else
@@ -102,8 +102,8 @@ if [ "$IS_FINAL_EVAL" = 1 ]; then
   export RBA_FINAL_COLD=1
 else
   mkdir -p "$CACHE_DIR" "$L/tmp/rba_cow_ws" "$L/tmp/rba_base_cache"
-  if [ -x "$RBA_ROOT/bin/rba-sandbox" ]; then
-    eval "$("$RBA_ROOT/bin/rba-sandbox" env --cache-dir "$CACHE_DIR")"
+  if [ -x "$HERE/rba-sandbox" ]; then
+    eval "$("$HERE/rba-sandbox" env --cache-dir "$CACHE_DIR")"
   fi
 fi
 

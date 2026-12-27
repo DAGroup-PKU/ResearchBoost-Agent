@@ -1,4 +1,4 @@
-"""Unified CLI for `rba_fast_sandbox` (`rba-sandbox` / `python3 -m rba_fast_sandbox`).
+"""Unified CLI for `goal.sandbox` (`rba-sandbox` / `python3 -m goal.sandbox`).
 
 Subcommands:
   - `rba-sandbox env`: output/export shared NVMe compile cache environment variables
@@ -15,10 +15,10 @@ import sys
 import time
 from typing import Sequence
 
-from rba_fast_sandbox.cache_env import NVMeCompileCache
-from rba_fast_sandbox.cow import SparseCOWCache
-from rba_fast_sandbox.lease import TwoStageMicroLease
-from rba_fast_sandbox.warm_slot import WarmProbeDaemon
+from goal.sandbox.cache_env import NVMeCompileCache
+from goal.sandbox.cow import SparseCOWCache
+from goal.sandbox.lease import TwoStageMicroLease
+from goal.sandbox.warm_slot import WarmProbeDaemon
 
 
 def _split_double_dash(argv: Sequence[str]) -> tuple[list[str], list[str]]:

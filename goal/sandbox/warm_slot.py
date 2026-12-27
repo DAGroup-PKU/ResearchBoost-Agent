@@ -41,12 +41,12 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any, Iterable
 
-PKG_ROOT = str(Path(__file__).resolve().parents[1])
+PKG_ROOT = str(Path(__file__).resolve().parents[2])
 if PKG_ROOT not in sys.path:
     sys.path.insert(0, PKG_ROOT)
 
-from rba_fast_sandbox.cache_env import configure_compile_cache_env  # noqa: E402
-from rba_fast_sandbox.cow import (  # noqa: E402
+from goal.sandbox.cache_env import configure_compile_cache_env  # noqa: E402
+from goal.sandbox.cow import (  # noqa: E402
     DEFAULT_SKIP_GLOBS,
     DEFAULT_SKIP_NAMES,
     _is_skipped,

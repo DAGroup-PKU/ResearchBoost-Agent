@@ -1,4 +1,4 @@
-"""`rba_fast_sandbox` — Zero-dependency universal Fast Sandbox SDK for ResearchBoost-Agent.
+"""`goal.sandbox` — Zero-dependency inner-loop & rollout sandbox runtime for ResearchBoost-Agent.
 
 Unifies the 4 inner-loop & rollout acceleration pillars across:
   1. Single-Agent RBA (`goal/sandbox/sandbox.sh`)
@@ -11,13 +11,13 @@ while preserving strict cold-subprocess isolation for `judge.sh`, `bench.py chec
 """
 from __future__ import annotations
 
-from rba_fast_sandbox.cache_env import (
+from goal.sandbox.cache_env import (
     COMPILE_CACHE_SUBDIRS,
     NVMeCompileCache,
     configure_compile_cache_env,
     resolve_default_compile_cache_dir,
 )
-from rba_fast_sandbox.cow import (
+from goal.sandbox.cow import (
     DEFAULT_SKIP_GLOBS,
     DEFAULT_SKIP_NAMES,
     BaseTreeCache,
@@ -31,11 +31,11 @@ from rba_fast_sandbox.cow import (
     hardlink_or_copy_tree,
     parse_edits,
 )
-from rba_fast_sandbox.engine import (
+from goal.sandbox.engine import (
     FastSandboxEngine,
     serve_unix_socket,
 )
-from rba_fast_sandbox.lease import (
+from goal.sandbox.lease import (
     ManagedLease,
     TimingWindowGuard,
     TimingWindowTaintedError,
@@ -45,7 +45,7 @@ from rba_fast_sandbox.lease import (
     query_owner_state,
     resolve_stage_lease_policy,
 )
-from rba_fast_sandbox.warm_slot import (
+from goal.sandbox.warm_slot import (
     WarmProbeDaemon,
     WarmProbeSlot,
     WarmWorkerSlot,

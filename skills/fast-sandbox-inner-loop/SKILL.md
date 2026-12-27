@@ -1,6 +1,6 @@
 ---
 name: fast-sandbox-inner-loop
-description: Sub-second inner-loop iteration with `rba-sandbox` (`rba_fast_sandbox`): `<2ms` Sparse Copy-on-Write scratch workspaces, pre-warmed CPU Zygote / GPU Warm-CUDA probe workers, persistent NVMe Triton/Inductor/CUDA caches, and Two-Stage GPU Micro-Leases — without ever bypassing the cold frozen judge.
+description: Sub-second inner-loop iteration with `rba-sandbox` (`goal/sandbox`): `<2ms` Sparse Copy-on-Write scratch workspaces, pre-warmed CPU Zygote / GPU Warm-CUDA probe workers, persistent NVMe Triton/Inductor/CUDA caches, and Two-Stage GPU Micro-Leases — without ever bypassing the cold frozen judge.
 ---
 
 # Fast inner-loop probing with `rba-sandbox`

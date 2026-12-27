@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 from urllib.parse import quote
 
-from rba_fast_sandbox.warm_slot import WarmProbeDaemon
+from goal.sandbox.warm_slot import WarmProbeDaemon
 
 DEFAULT_SOCK = os.environ.get("GPU_LEASE_SOCK", "/run/gpu-lease/broker.sock")
 SHARED_SUBSLOT_VRAM_LIMIT_GIB = float(os.environ.get("SWARM_SHARED_VRAM_LIMIT_GIB", "60.0"))

@@ -1,8 +1,8 @@
-"""Comprehensive automated test suite for `rba_fast_sandbox` and RBA framework integration.
+"""Self-test suite for `goal.sandbox` (`goal/sandbox/`) and RBA integration.
 
 Run with either:
-  python3 -m unittest tests/test_rba_fast_sandbox.py
-  pytest tests/test_rba_fast_sandbox.py
+  python3 -m unittest goal/sandbox/selftest.py
+  pytest goal/sandbox/selftest.py
 """
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import rba_fast_sandbox as fsbx  # noqa: E402
-from rba_fast_sandbox import (  # noqa: E402
+import goal.sandbox as fsbx  # noqa: E402
+from goal.sandbox import (  # noqa: E402
     BaseTreeCache,
     FastSandboxEngine,
     ManagedLease,
@@ -46,7 +46,7 @@ from rba_fast_sandbox import (  # noqa: E402
     resolve_stage_lease_policy,
 )
 
-CLI_BIN = str(REPO_ROOT / "bin" / "rba-sandbox")
+CLI_BIN = str(REPO_ROOT / "goal" / "sandbox" / "rba-sandbox")
 GIT_ENV = dict(
     os.environ,
     GIT_CONFIG_GLOBAL=os.devnull,
@@ -749,7 +749,7 @@ class TestCLIEndToEndAndEngineCompat(unittest.TestCase):
                 "bash",
                 "-c",
                 "rba-sandbox warm start --mode cpu --no-preload-heavy >/dev/null && "
-                "python3 -c 'import json, os, rba_fast_sandbox as f; "
+                "python3 -c 'import json, os; from goal import sandbox as f; "
                 "print(json.dumps({\"triton\": os.environ.get(\"TRITON_CACHE_DIR\", \"\"), "
                 "\"cold\": os.environ.get(\"RBA_FINAL_COLD\", \"\"), "
                 "\"warm_running\": f.WarmProbeDaemon(\"cpu\").status().get(\"running\", False)}))'",
