@@ -1,0 +1,40 @@
+slug: movieroll
+project: MovieRoll
+short_name: MovieRoll
+domain: vid
+speedup:
+- 2.55
+- 3.25
+speedup_label: 2.55–3.25×
+speedup_cell_en: '**3.25×** (`32gb`) / **2.55×** (`8gb`, 7.13 GiB)'
+speedup_cell_zh: '**3.25×**（`32gb`）/ **2.55×**（`8gb`，7.13 GiB）'
+tier: N2
+validation: task
+estimate: false
+chip: NVIDIA
+repo_url: https://github.com/Tencent-Hunyuan/MovieRoll#int8-8gb
+contributor: yunyangge
+upstream_pr: https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3
+bench_run_url: null
+featured: true
+order: 25
+hardware: 1 × NVIDIA RTX 5090 (32 GB)
+workload_en: MovieRoll-Distilled 1-min (1,441f, 864×480 @ 24fps) inference · merged upstream
+workload_zh: MovieRoll-Distilled 1 分钟（1,441 帧，864×480 @ 24fps）视频生成推理 · 已合入上游
+trace_url: null
+agent_trace_url: null
+issue: null
+index_linked: true
+report_markdown: |
+  **MovieRoll-Distilled 1-minute consumer-GPU video generation (`1,441` frames, `864×480 @ 24 fps`, T2V & I2V)** · by [@yunyangge](https://github.com/yunyangge), merged upstream in [Tencent-Hunyuan/MovieRoll@993e5d3](https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3)
+
+  | Item | Result |
+  |---|---|
+  | Speedup | **3.25×** in `32gb` mode (`553.9 → 170.2 s`, `25.27 GiB` peak VRAM) · **2.55×** in untiled `8gb` mode (`553.9 → 217.4 s`, **7.13 GiB** peak VRAM) |
+  | Hardware | 1 × NVIDIA RTX 5090 (32 GB); consumer GPU presets span `8gb` / `12gb` / `16gb` / `24gb` / `32gb` |
+  | Measurement scope | Same prompt, warm DiT rollout + untiled streaming VAE decode + MP4 write for 1-minute (`1,441` frames, `864×480 @ 24 fps`) generation against the lossless BF16 + SDPA + FP16 cuDNN VAE baseline (`553.9 s`, `27.46 GiB`; BF16 + FA2 + FP16 cuDNN VAE is `551.4 s`). Intermediate configs: BF16 + SageAttention + FP8 VAE (`356.3 s`, **1.55×**, `17.37 GiB`), INT8 AdaLN-128 + SageAttention + FP8 VAE (`229.1 s`, **2.42×**, `22.95 GiB`) |
+  | Validation | **Tier N2 (inference-only precision / sparsity optimization)** — combines offline rowwise INT8 W8A8 + AdaLN-128 folding, SpargeAttn `stable` structured sparse attention (keeping clean KV writes, KV rebuilds, and event-switch transitions dense), and untiled fused FP8 streaming VAE. Outputs are not bitwise identical to the BF16 baseline; lossless BF16 fused fast path remains available out of the box, and INT8 weights are explicitly guarded from training entry points |
+
+  End-to-end single-GPU consumer optimization assisted by the ResearchBoost-Agent workflow: fused Triton/NVRTC DiT kernels (`fused_int8`, `fused_layernorm`, `fused_streaming`), packed single-sample attention, KV slot reuse with async DtoH and two-slot async block offloading, offline rowwise INT8 W8A8 quantization with AdaLN-128 folding (`movieroll/scripts/quantize_int8.py`), SpargeAttn layered `stable` sparse attention with dense KV/event-transition protection, and an untiled fused NDHWC FP8/FP16 streaming VAE with host-staged low-memory decoding (avoiding spatial tiling seams even at `7.13 GiB` peak VRAM).
+
+  [Code & README ↗](https://github.com/Tencent-Hunyuan/MovieRoll#int8-8gb) · [Upstream commit `993e5d3` ↗](https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3) · [Pre-quantized weights (Hugging Face) ↗](https://huggingface.co/yunyangge/MovieRoll)

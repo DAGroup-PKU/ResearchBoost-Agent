@@ -40,6 +40,7 @@
 <details>
 <summary>Earlier</summary>
 
+- <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-12-18** · **[MovieRoll](https://github.com/Tencent-Hunyuan/MovieRoll)** merged RBA's consumer-GPU inference speedups upstream ([`993e5d3`](https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3), by [@yunyangge](https://github.com/yunyangge)): 1-minute (1,441-frame, 864×480) video generation on one RTX 5090 runs **3.25×** faster (`553.9 → 170.2 s`), and **2.55×** faster in untiled `8gb` mode (`7.13 GiB` peak VRAM).
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-29** · **[Faster-MetaQuery](https://github.com/RuiyangSi/Faster-MetaQuery)** by [@RuiyangSi](https://github.com/RuiyangSi): **2.62×** on MetaQuery-B text-to-image pretraining (LLaVA-OneVision-0.5B + Sana-1.6B) on 2 × NVIDIA B300, statistical judge PASS (tier N1).
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-25** · **[Faster-State](https://github.com/YHDGD5/Faster-State)** by [@YHDGD5](https://github.com/YHDGD5): **1.68×** on State (Arc Institute) training on Tahoe-100M, one A800.
 - <img src="https://img.shields.io/badge/COMMUNITY-1BAF7A?style=flat-square" alt="COMMUNITY" height="18"> **2026-11-25** · **[Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT)** by [@SuperFCR](https://github.com/SuperFCR): **2.19×** (Tier N2, −31.7% peak VRAM) and **1.86×** (pure lossless Tier N1) on VGGT-1B fine-tuning on one A100.
@@ -92,7 +93,7 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 42 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 43 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -102,11 +103,11 @@ Clone it and follow docs/run-a-task.md; ask me which GPUs and work directory to 
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 17 of 42 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="Featured 18 of 43 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.26× (NanoChat), prioritizing Upstream Merged and RSI-Infra Bench flagships" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
-Browse all **42 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
+Browse all **43 projects** with interactive filtering by **domain, track, chip ecosystem, and verification tier (N0 / N1 / N2)** on the **[interactive project page leaderboard ↗](https://ai4ai-for-anything.github.io/#research)**, or expand the domain tables below.
 
 <!-- BEGIN:RESULTS_TABLES -->
 <details>
@@ -155,12 +156,13 @@ Browse all **42 projects** with interactive filtering by **domain, track, chip e
 </details>
 
 <details>
-<summary><strong>Video Generation</strong> · 6 projects — Wan2.2-VSA, SANA-WM, SolarWM-H3, Self-Forcing, ForgeWM, MiniMax-H3</summary>
+<summary><strong>Video Generation</strong> · 7 projects — Wan2.2-VSA, SANA-WM, MovieRoll, SolarWM-H3, Self-Forcing, ForgeWM, MiniMax-H3</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
 | [Faster-Wan22-VSA-MUSA](https://github.com/JoeyXuquant11/Faster-Wan22-VSA-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11) | Wan2.2-TI2V-5B + VSA full fine-tuning · 8× MTT S5000 | **5.28×** |
 | [Faster-SANA-WM-MUSA](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) by [@JoeyXuquant11](https://github.com/JoeyXuquant11) | SANA-WM Stage-1 bidirectional 720p FSDP2 · 4× MTT S5000 | **4.85×** |
+| [MovieRoll](https://github.com/Tencent-Hunyuan/MovieRoll#int8-8gb) by [@yunyangge](https://github.com/yunyangge) | MovieRoll-Distilled 1-min (1,441f, 864×480 @ 24fps) inference · merged upstream | **3.25×** (`32gb`) / **2.55×** (`8gb`, 7.13 GiB) |
 | [SolarWM-H3](https://github.com/Junchao-cs/SolarWM) by [@GONGSHUKAI](https://github.com/GONGSHUKAI) | MiniMax-H3 33B world model · Stage0.5 FM / Stage1 TF-AnyFlow / Stage2 SGF · merged upstream | **1.85× / 2.12× / 1.88×** (Stage0.5 / Stage1 / Stage2) |
 | [Faster-SelfForcing](https://github.com/AI4AI-for-Anything/Faster-SelfForcing) | Self-Forcing video DMD training | **2.08×** |
 | [Faster-ForgeWM](https://github.com/asdfo123/Faster-ForgeWM) by [@asdfo123](https://github.com/asdfo123) · [DMD](https://github.com/asdfo123/Faster-ForgeWM-DMD) | Wan2.1-1.3B + ActionModule · Stage-1 TF (2× H20) / Stage-3 DMD (4× H20) | **2.01× / 2.06×** |
@@ -292,8 +294,8 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`cases/`](cases) | Single source of truth for all 42 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
-| [`docs/results/`](docs/results) | Results from 42 projects, grouped by domain, with measurement scope and validation records |
+| [`cases/`](cases) | Single source of truth for all 43 cases (`cases/<slug>.yaml`); CI generates README tables, `docs/results/*`, SVGs, cards, and `cases.json` |
+| [`docs/results/`](docs/results) | Results from 43 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |

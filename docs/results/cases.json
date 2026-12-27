@@ -1,7 +1,7 @@
 {
   "schema": "rba-cases@1",
   "source": "cases/*.yaml",
-  "total_projects": 42,
+  "total_projects": 43,
   "total_domains": 8,
   "max_speedup": 14.7124,
   "max_speedup_label": "14.71×",
@@ -36,7 +36,7 @@
       "name_zh": "视频生成",
       "color": "#eda100",
       "report_file": "video-generation.md",
-      "count": 6
+      "count": 7
     },
     {
       "id": "emb",
@@ -508,6 +508,40 @@
       "agent_trace_url": null,
       "issue": null,
       "report_url": "docs/results/embodied-ai.md#faster-fastwam"
+    },
+    {
+      "slug": "movieroll",
+      "project": "MovieRoll",
+      "short_name": "MovieRoll",
+      "domain": "vid",
+      "domain_en": "Video Generation",
+      "domain_zh": "视频生成",
+      "speedup": [
+        2.55,
+        3.25
+      ],
+      "speedup_lo": 2.55,
+      "speedup_hi": 3.25,
+      "speedup_label": "2.55–3.25×",
+      "tier": "N2",
+      "validation": "task",
+      "estimate": false,
+      "chip": "NVIDIA",
+      "repo_url": "https://github.com/Tencent-Hunyuan/MovieRoll#int8-8gb",
+      "contributor": "yunyangge",
+      "is_community": true,
+      "upstream_pr": "https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3",
+      "is_upstream_merged": true,
+      "bench_run_url": null,
+      "is_bench_run": false,
+      "featured": true,
+      "hardware": "1 × NVIDIA RTX 5090 (32 GB)",
+      "workload_en": "MovieRoll-Distilled 1-min (1,441f, 864×480 @ 24fps) inference · merged upstream",
+      "workload_zh": "MovieRoll-Distilled 1 分钟（1,441 帧，864×480 @ 24fps）视频生成推理 · 已合入上游",
+      "trace_url": null,
+      "agent_trace_url": null,
+      "issue": null,
+      "report_url": "docs/results/video-generation.md#movieroll"
     },
     {
       "slug": "faster-rf-detr-seg",

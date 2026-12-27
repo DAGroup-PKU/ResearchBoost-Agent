@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-6 projects · [Wan2.2-VSA](#faster-wan22-vsa-musa), [SANA-WM](#faster-sana-wm-musa), [SolarWM-H3](#solarwm-h3), [Self-Forcing](#faster-selfforcing), [ForgeWM](#faster-forgewm), [MiniMax-H3](#faster-minimax-h3)
+7 projects · [Wan2.2-VSA](#faster-wan22-vsa-musa), [SANA-WM](#faster-sana-wm-musa), [MovieRoll](#movieroll), [SolarWM-H3](#solarwm-h3), [Self-Forcing](#faster-selfforcing), [ForgeWM](#faster-forgewm), [MiniMax-H3](#faster-minimax-h3)
 
 ## Faster-Wan22-VSA-MUSA
 
@@ -33,6 +33,21 @@ All custom TileLang-MUSA block-sparse VSA kernels and pure-scalar MUSA C++ fused
 All ~12,500 lines of custom MUSA C++ kernels (`Sana/diffusion/model/musa_ops/`: fused bidirectional GDN+UCPE, `GLUMBConvTemp` with backward `y_recomp`, block fusions, fast `Gemma-2-2B-IT`, and 1-pass `float4` FP32 AdamW+clip) plus a 16-byte-aligned FSDP2 collective fix (eliminating a `10.7×` unaligned MCCL `AllGather` slowdown) were written from scratch in a strict read-only 10-hour sandbox (Antigravity + Gemini 4 Neon (XHigh)), lifting effective MFU (`@500T` BF16) from `7.79%` to `37.82%` and cutting kernel launches per step from `74,279` to `6,195` (`-91.7%`).
 
 [Code & reproduction README ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA) · [Optimization trace ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/TRACE.md) · [48-step E2E validation ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/docs/e2e_validation.md) · [Final check JSON ↗](https://github.com/JoeyXuquant11/Faster-SANA-WM-MUSA/blob/main/task/final_check.json)
+
+## MovieRoll
+
+**MovieRoll-Distilled 1-minute consumer-GPU video generation (`1,441` frames, `864×480 @ 24 fps`, T2V & I2V)** · by [@yunyangge](https://github.com/yunyangge), merged upstream in [Tencent-Hunyuan/MovieRoll@993e5d3](https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3)
+
+| Item | Result |
+|---|---|
+| Speedup | **3.25×** in `32gb` mode (`553.9 → 170.2 s`, `25.27 GiB` peak VRAM) · **2.55×** in untiled `8gb` mode (`553.9 → 217.4 s`, **7.13 GiB** peak VRAM) |
+| Hardware | 1 × NVIDIA RTX 5090 (32 GB); consumer GPU presets span `8gb` / `12gb` / `16gb` / `24gb` / `32gb` |
+| Measurement scope | Same prompt, warm DiT rollout + untiled streaming VAE decode + MP4 write for 1-minute (`1,441` frames, `864×480 @ 24 fps`) generation against the lossless BF16 + SDPA + FP16 cuDNN VAE baseline (`553.9 s`, `27.46 GiB`; BF16 + FA2 + FP16 cuDNN VAE is `551.4 s`). Intermediate configs: BF16 + SageAttention + FP8 VAE (`356.3 s`, **1.55×**, `17.37 GiB`), INT8 AdaLN-128 + SageAttention + FP8 VAE (`229.1 s`, **2.42×**, `22.95 GiB`) |
+| Validation | **Tier N2 (inference-only precision / sparsity optimization)** — combines offline rowwise INT8 W8A8 + AdaLN-128 folding, SpargeAttn `stable` structured sparse attention (keeping clean KV writes, KV rebuilds, and event-switch transitions dense), and untiled fused FP8 streaming VAE. Outputs are not bitwise identical to the BF16 baseline; lossless BF16 fused fast path remains available out of the box, and INT8 weights are explicitly guarded from training entry points |
+
+End-to-end single-GPU consumer optimization assisted by the ResearchBoost-Agent workflow: fused Triton/NVRTC DiT kernels (`fused_int8`, `fused_layernorm`, `fused_streaming`), packed single-sample attention, KV slot reuse with async DtoH and two-slot async block offloading, offline rowwise INT8 W8A8 quantization with AdaLN-128 folding (`movieroll/scripts/quantize_int8.py`), SpargeAttn layered `stable` sparse attention with dense KV/event-transition protection, and an untiled fused NDHWC FP8/FP16 streaming VAE with host-staged low-memory decoding (avoiding spatial tiling seams even at `7.13 GiB` peak VRAM).
+
+[Code & README ↗](https://github.com/Tencent-Hunyuan/MovieRoll#int8-8gb) · [Upstream commit `993e5d3` ↗](https://github.com/Tencent-Hunyuan/MovieRoll/commit/993e5d3) · [Pre-quantized weights (Hugging Face) ↗](https://huggingface.co/yunyangge/MovieRoll)
 
 ## SolarWM-H3
 
